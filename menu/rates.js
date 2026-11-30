@@ -1,1 +1,1 @@
-window.KW_RATES={"d": "29 ноября 2026 15:30", "kgs": 5.33, "kgsb": 4.93, "usd": 456.1, "usds": 458.9, "src": "mig.kz"};
+window.KW_RATES={"d": "30 ноября 2026 10:59", "kgs": 5.33, "kgsb": 4.93, "usd": 455.1, "usds": 457.7, "src": "mig.kz"};
