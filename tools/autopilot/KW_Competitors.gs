@@ -35,14 +35,14 @@ function competitorsRun(force) {
     tours.getRange(2, 3, Math.max(tours.getLastRow() - 1, 1), 11).getDisplayValues().forEach(function (r) { seen[key_(r[0], r[1], r[10])] = 1; });
     var seenD = {};
     dmc.getRange(2, 1, Math.max(dmc.getLastRow() - 1, 1), 1).getDisplayValues().forEach(function (r) { seenD[String(r[0]).toLowerCase().trim()] = 1; });
-    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var today = almatyDay_();   // 01.12: дата по Алматы (раньше писалась по часовому поясу проекта)
     var addT = 0, addM = 0, addD = 0;
     ['ID', 'MY', 'SG', 'DMC'].forEach(function (m) {
       var d = gemComp_(m);
       (d.tours || []).forEach(function (t) {
         if (!t.agency || !t.tour || COMP_EXCLUDE.test(t.agency + ' ' + t.tour)) return;
         var k = key_(t.agency, t.tour, t.url); if (seen[k]) return; seen[k] = 1;
-        var row = tours.getLastRow() + 1;
+        var row = lastFilled_(tours) + 1;   // 01.12: столбцы-формулы делали getLastRow = 1000 → строки уходили вниз
         tours.getRange(row, 1, 1, 8).setValues([[today, t.market || m, t.agency, t.tour, t.countries || '', num_(t.days), num_(t.price), (t.currency || '').toUpperCase()]]);
         tours.getRange(row, 11, 1, 7).setValues([[t.flight_included || '?', t.airline || '', t.dates || '', t.channel || 'сайт', t.url || '', t.dmc_hint ? 'возможно: ' + t.dmc_hint : '', 'робот (Gemini)' + (t.note ? '; ' + t.note : '')]]);
         if (t.nights) tours.getRange(row, 20).setValue(num_(t.nights));
@@ -56,7 +56,9 @@ function competitorsRun(force) {
       });
       (d.dmc || []).forEach(function (x) {
         var n = String(x.name || '').toLowerCase().trim(); if (!n || seenD[n] || COMP_EXCLUDE.test(x.name)) return; seenD[n] = 1;
-        dmc.appendRow([x.name, x.country || '', x.bahasa || '?', x.markets || '', x.b2b || '?', x.offer || '', x.url || '', x.danger || 'средняя', 'робот (Gemini)', today]); addD++;
+        var dr = excludedRow_(dmc);   // новые DMC — выше строки «Исключены из анализа»
+        if (dr) dmc.insertRowBefore(dr); else dr = lastFilled_(dmc) + 1;
+        dmc.getRange(dr, 1, 1, 10).setValues([[x.name, x.country || '', x.bahasa || '?', x.markets || '', x.b2b || '?', x.offer || '', x.url || '', x.danger || 'средняя', 'робот (Gemini)', today]]); addD++;
       });
     });
     var msg = 'Робот аналитики (без Claude): новых туров ' + addT + ', событий рынка ' + addM + ', новых DMC ' + addD + '.';
@@ -73,7 +75,11 @@ function lastUpdate_(ss) {
   var mx = null;
   ['Туры', 'Рынок'].forEach(function (n) {
     var sh = ss.getSheetByName(n); if (!sh || sh.getLastRow() < 2) return;
-    sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { if (r[0] instanceof Date && (!mx || r[0] > mx)) mx = r[0]; });
+    sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(function (r) {
+      var d = r[0];
+      if (!(d instanceof Date)) { var m = String(d).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); d = m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+      if (d && (!mx || d > mx)) mx = d;
+    });
   });
   return mx;
 }
@@ -129,4 +135,17 @@ function upsertAgency_(ss, a, m, today) {
   var row = vals[r].slice(); for (var c = 1; c < 8; c++) if (!row[c] && neu[c] !== '' && neu[c] != null) row[c] = neu[c];
   if (neu[4]) row[4] = neu[4]; row[8] = today;
   sh.getRange(r + 1, 1, 1, 9).setValues([row]);
+}
+
+// 01.12.2026: сегодня по Алматы; последняя заполненная строка по столбцу A; строка «Исключены из анализа» в DMC
+function almatyDay_() { var p = Utilities.formatDate(new Date(), 'Asia/Almaty', 'yyyy-MM-dd').split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function lastFilled_(sh) {
+  var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getDisplayValues();
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]).trim()) return i + 1;
+  return 1;
+}
+function excludedRow_(sh) {
+  var v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getDisplayValues();
+  for (var i = 0; i < v.length; i++) if (/^Исключены/i.test(v[i][0])) return i + 1;
+  return 0;
 }
