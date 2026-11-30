@@ -365,18 +365,22 @@ function geminiCall_(parts) {
   var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
   if (!key) throw new Error('нет GEMINI_KEY в свойствах скрипта');
   var body = { contents: [{ role: 'user', parts: parts }],
-               generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.1, maxOutputTokens: 32768 } };
+               generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.1, maxOutputTokens: 65536,
+                                   thinkingConfig: { thinkingBudget: 4096 } } };   // 01.12: «размышления» съедали лимит → JSON обрывался
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(key);
+  var last = '';
   for (var a = 0; a < 3; a++) {
     var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
     if (r.getResponseCode() === 200) {
-      var j = JSON.parse(r.getContentText());
-      return JSON.parse(j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''));
+      var j = JSON.parse(r.getContentText()), c = (j.candidates || [])[0] || {};
+      var txt = ((c.content || {}).parts || []).map(function (p) { return p.text || ''; }).join('');
+      try { return JSON.parse(txt); }
+      catch (x) { last = 'ответ оборван (' + (c.finishReason || '?') + ', ' + txt.length + ' знаков)'; Logger.log('Gemini: ' + last + ' — повтор'); continue; }
     }
     if (r.getResponseCode() !== 429 && r.getResponseCode() < 500) throw new Error('Gemini ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
     Utilities.sleep(8000 * (a + 1));
   }
-  throw new Error('Gemini не ответил');
+  throw new Error('Gemini не ответил' + (last ? ': ' + last : ''));
 }
 
 // два прохода: 1) собрать путеводитель; 2) проверить себя по файлам и дописать пропущенное
