@@ -98,7 +98,7 @@ function gemComp_(m) {
     '"dmc":[{"name":"","country":"UZ|KZ|KG|TJ|TM","bahasa":"да|нет|?","markets":"","b2b":"да|нет|?","offer":"short","url":"","danger":"высокая|средняя|низкая"}]}' +
     '\nFor every agency in tours, also find where it advertises (official Instagram, TikTok, Facebook, YouTube) — only accounts linked from its own site or clearly the same brand.' +
     '\nAt most 15 tours, 15 agencies, 5 events, 5 dmc.';
-  var body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.2, maxOutputTokens: 16384 } };
+  var body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.2, maxOutputTokens: 65536, thinkingConfig: { thinkingBudget: 4096 } } };
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + COMP_MODEL + ':generateContent?key=' + encodeURIComponent(key);
   for (var a = 0; a < 3; a++) {
     var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
@@ -108,8 +108,9 @@ function gemComp_(m) {
       var t = (((j.candidates || [])[0] || {}).content || {}).parts || [];
       var s = t.map(function (p) { return p.text || ''; }).join('');
       var i = s.indexOf('{'), k = s.lastIndexOf('}');
-      if (i < 0 || k < i) return {};
-      try { return JSON.parse(s.slice(i, k + 1)); } catch (x) { return {}; }
+      if (i >= 0 && k > i) { try { return JSON.parse(s.slice(i, k + 1)); } catch (x) {} }
+      Logger.log('Gemini (' + m + '): ответ без целого JSON (' + (((j.candidates || [])[0] || {}).finishReason || '?') + ') — повтор');
+      continue;
     }
     if (c !== 429 && c < 500) throw new Error('Gemini ' + c + ': ' + r.getContentText().slice(0, 200));
     Utilities.sleep(10000 * (a + 1));
