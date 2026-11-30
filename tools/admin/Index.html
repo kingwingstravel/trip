@@ -108,6 +108,7 @@ table.pt td.g{min-width:190px}table.pt td.g b{display:block}table.pt td small{di
 table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor:pointer;font:inherit}.pc:hover .pill{filter:brightness(.95);outline:2px solid var(--line)}
 .grid.mks{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.card.mk{text-align:left;cursor:pointer;border:2px solid transparent;font:inherit;color:inherit}
 .card.mk b{display:block;font-size:22px;margin:4px 0}.card.mk small{color:var(--muted)}.card.mk.on{border-color:var(--teal);background:#F3FAFB}
+.list .item.ag>div:last-child{flex:0 0 auto}
 .chs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ch{font-size:12px;font-weight:600;padding:3px 9px;border-radius:8px;background:#EEF0F5;color:var(--deep);text-decoration:none;white-space:nowrap}
 .ch.ig{background:#FBE7F1;color:#A3215F}.ch.tt{background:#E6F6F8;color:#16707D}.ch.yt{background:#FCE6E4;color:#B3261E}.ch.fb{background:#E7EEFB;color:#1F4FA8}
 @media (max-width:820px){table.pt{min-width:0}table.pt thead{display:none}table.pt tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}table.pt td{display:flex;gap:10px;align-items:center;border:0;padding:6px 12px;flex-wrap:wrap}table.pt td[data-c]::before{content:attr(data-c);flex:0 0 130px;font-size:13px;color:var(--muted)}table.pt td small{max-width:none;flex-basis:100%;margin:0 0 0 140px}table.pt td.g{display:block}table.pt td.g small{margin:4px 0 0}}
@@ -498,9 +499,10 @@ function probs(x,today){const p=[],dl=daysTo(x,today),d=bkD(x);if(dl===null||dl>
 const PREP_COLS=[['hotel','Гостиница'],['meal','Рестораны'],['guide','Гид'],['drv','Водитель с машиной'],['water','Вода'],['spec','Особые места']];
 const PREP_ST={ok:['Готово','ok'],wip:['В работе','warn'],no:['Нет','bad'],pt:['Делает партнёр','pt'],na:['Не нужно','off']};
 let prepF='all';
-function prepAuto(x){const d=bkD(x),r={};
- const hs=d.hotels;r.hotel=!hs.length?['no','не внесены']:hs.every(h=>h.ok)?['ok',hs.map(h=>h.name||h.city).join(', ')]:['wip',hs.filter(h=>h.ok).length+' из '+hs.length+' подтверждено'];
- const ms=d.meals,mo=ms.filter(q=>q.ok).length;r.meal=!ms.length?['no','не внесены']:mo===ms.length?['ok',ms.length+' из '+ms.length]:['wip',mo+' из '+ms.length+' забронировано'];
+const KZ_RE=/алмат|almaty|кольс|kolsa|саты|saty|астан|astana|шымкент|shymkent|туркест|turkest|чарын|charyn|кайынд|kaindy|медеу|medeu|шымбулак|shymbulak|алакол|alakol|балхаш|balkhash|бурабай|burabay|кеген|kegen|^\s*$/i;
+function prepAuto(x){const d=bkD(x),r={},our=a=>a.filter(h=>KZ_RE.test(String(h.city||''))),oth=(a,b)=>a.length-b.length?' · ещё '+(a.length-b.length)+' у партнёра':'';
+ const hA=d.hotels,hs=our(hA);r.hotel=!hA.length?['no','не внесены']:!hs.length?['pt','все отели у партнёра']:hs.every(h=>h.ok)?['ok',hs.map(h=>h.name||h.city).join(', ')+oth(hA,hs)]:['wip',hs.filter(h=>h.ok).length+' из '+hs.length+' подтверждено'+oth(hA,hs)];
+ const mA=d.meals,ms=our(mA),mo=ms.filter(q=>q.ok).length;r.meal=!mA.length?['no','не внесены']:!ms.length?['pt','все рестораны у партнёра']:mo===ms.length?['ok',ms.length+' из '+ms.length+oth(mA,ms)]:['wip',mo+' из '+ms.length+' забронировано'+oth(mA,ms)];
  r.guide=d.guide.name?['ok',d.guide.name]:['no','не назначен'];
  r.drv=d.transport.name?['ok',d.transport.name]:['no','не назначен'];
  r.water=['no','не отмечено'];r.spec=['na',''];return r}
@@ -514,7 +516,7 @@ async function vPrep(){m.innerHTML=`<div class="view"><div class="row"><h1>✅ �
  const tag=x=>{if(x.st==='tour')return'<span class="pill ok">В туре</span>';const n=daysTo(x,t);return n===null?'<span class="pill off">даты ?</span>':`<span class="pill">${n===0?'сегодня':n===1?'завтра':'через '+n+' дн.'}</span>`};
  $('#pp').innerHTML=`<div class="tabs">${Object.keys(F).map(k=>`<button class="tab ${prepF===k?'on':''}" data-pf="${k}">${F[k][0]}</button>`).join('')}<span class="sp"></span><span class="pill ${bad?'bad':'ok'}">Не готово пунктов: ${bad}</span></div>
  ${list.length?`<div class="card prep"><table class="pt"><thead><tr><th>Группа</th>${PREP_COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${list.map(x=>`<tr><td class="g"><a href="#" data-bk="${esc(x.id)}"><b>${esc(x.title||x.agent)}</b></a><small>${x.title?esc(x.agent)+' · ':''}${x.n?x.n+' чел. · ':''}${dates(x)}</small>${tag(x)}</td>${PREP_COLS.map(c=>{const z=prepCell(x,c[0]);return `<td data-c="${c[1]}"><button class="pc" data-id="${esc(x.id)}" data-k="${c[0]}">${pill(z.st)}${z.man?' <small title="поставлено вручную">✎</small>':''}</button>${z.note?`<small>${esc(z.note)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="card"><p>Групп по этому фильтру нет.</p></div>'}
- <p style="color:var(--muted);font-size:14px;margin-top:10px">«Готово» ставится само по карточке брони (отели ✓, рестораны забронированы, гид и транспорт назначены). ✎ — поставлено вручную.</p>`;
+ <p style="color:var(--muted);font-size:14px;margin-top:10px">«Готово» ставится само по карточке брони (отели ✓, рестораны забронированы, гид и транспорт назначены). Считаются только отели и рестораны в Казахстане — остальные у партнёра. ✎ — поставлено вручную.</p>`;
  m.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{prepF=b.dataset.pf;vPrep()});
  m.querySelectorAll('[data-bk]').forEach(a=>a.onclick=e=>{e.preventDefault();view='bk:'+a.dataset.bk;render();window.scrollTo(0,0)});
  m.querySelectorAll('.pc').forEach(b=>b.onclick=()=>prepEdit(BK.list.find(x=>x.id===b.dataset.id),b.dataset.k))}
