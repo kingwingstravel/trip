@@ -178,9 +178,30 @@ function photoReg_(p) {
  * Галочку «Опубликовать» (B23) скрипт НЕ ставит — это решает владелец.
  * ===================================================================================== */
 var TEMPLATE_ID = '1Y9k964UtNJy3zHszDJ2bjpOH7LIemwdB_Lkj7JGxHWA';   // «ШАБЛОН путеводителя (не заполнять)»
-var GEMINI_MODEL = 'gemini-flash-latest';
-var SKIP_FOLDERS = /^(Quotation|Initial Info|Hotel|WhatsApp|Фото|Photos?)$/i;
+// 30.11.2026: модель можно сменить без правки кода — свойство скрипта GEMINI_MODEL (например gemini-2.5-pro)
+var GEMINI_MODEL = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-flash-latest';
+// ОБРАЗЕЦ «как надо» (обучение Gemini): готовый путеводитель, проверенный владельцем. Свойство EXAMPLE_SHEET_ID — сменить образец.
+var EXAMPLE_ID = PropertiesService.getScriptProperties().getProperty('EXAMPLE_SHEET_ID') || '1E0fjaf1hwhu3VUgpIfH_Go6E283_20-ozEs2cfecw9U';   // Singapore 3 Stan, 26.11–07.12.2026
+var SKIP_FOLDERS = /^(Quotation|Initial Info|WhatsApp|Фото|Photos?|Modified|Old|Старое|Архив|Archive)$/i;
+// папки ВНУТРИ группы — это не группы (28.11 автопилот принял «from Sanjar» и «Personal» за группы)
+var NOT_GROUP = /^(from\b|Personal|Initial Info|Hotel|Restaurant|Food|WhatsApp|Quotation|Фото|Photos?|Modified|Directly|Tickets?|Билеты|Visa|Виза)/i;
+var MONTHS_RE = /(january|february|march|april|may|june|july|august|september|october|november|december|январ|феврал|март|апрел|май|мая|июн|июл|август|сентябр|октябр|ноябр|декабр)/i;
+var MAX_FILES = 10, MAX_BYTES = 18e6;
 var LANG_NAME = { id: 'Bahasa', en: '', ru: 'Русский', ms: 'Melayu', ko: '한국어', tr: 'Türkçe', ar: 'العربية', es: 'Español', hi: 'हिन्दी' };
+
+function monthIdx_(name) {
+  var m = String(name).toLowerCase().match(MONTHS_RE); if (!m) return -1;
+  var k = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'], r = ['январ','феврал','март','апрел','ма','июн','июл','август','сентябр','октябр','ноябр','декабр'];
+  for (var i = 0; i < 12; i++) if (m[1].indexOf(k[i]) === 0 || m[1].indexOf(r[i]) === 0) return i;
+  return -1;
+}
+// группа слишком старая? (по папкам года и месяца — без лишних денег на Gemini)
+function tooOld_(year, month) {
+  var now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+  if (year && year < y && !(year === y - 1 && mo === 0 && month === 11)) return true;
+  if (year === y && month >= 0 && month < mo - 1) return true;   // месяц папки раньше прошлого — тур давно прошёл
+  return false;
+}
 
 // список групп, которым нужно автозаполнение (новые файлы партнёра после прошлого заполнения или нет таблицы)
 function fillList_() {
@@ -189,46 +210,55 @@ function fillList_() {
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var tops = DriveApp.getFoldersByName('1. Confirmed');
   while (tops.hasNext()) {
-    var top = tops.next(), partner = '';
-    try { var y = top.getParents().next(); partner = y.getParents().next().getName(); } catch (x) {}
-    var months = top.getFolders();
-    while (months.hasNext()) {
-      var groups = months.next().getFolders();
-      while (groups.hasNext()) {
-        var gf = groups.next();
-        if (gf.getLastUpdated().getTime() < Date.now() - 200 * 864e5) continue;
-        var src = sources_(gf, 0, []);
-        if (!src.length) continue;
-        var sig = src.map(function (f) { return f.getId() + ':' + f.getLastUpdated().getTime(); }).sort().join('|');
-        var key = 'fill_' + gf.getId();
-        if (props.getProperty(key) === Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, sig))) continue;
-        var sheet = guideSheet_(gf);
-        if (sheet) {   // тур уже закончился — не трогаем
-          var end = endDate_(sheet);
-          if (end && end < today) continue;
-        }
-        out.push({ folder: gf.getId(), name: gf.getName(), partner: partner });
-      }
+    var top = tops.next(), partner = '', year = 0;
+    try { var yf = top.getParents().next(); year = +(yf.getName().match(/20\d\d/) || [0])[0]; partner = yf.getParents().next().getName(); } catch (x) {}
+    var cands = [], subs = top.getFolders();
+    while (subs.hasNext()) {
+      var sf = subs.next(), mi = monthIdx_(sf.getName());
+      if (mi >= 0 && !/\d/.test(sf.getName().replace(/^\d+\.\s*/, ''))) {   // папка месяца → группы внутри
+        if (tooOld_(year, mi)) continue;
+        var gs = sf.getFolders();
+        while (gs.hasNext()) { var g = gs.next(); if (!NOT_GROUP.test(g.getName())) cands.push(g); }
+      } else if (!NOT_GROUP.test(sf.getName())) cands.push(sf);   // группа лежит прямо в «1. Confirmed»
     }
+    cands.forEach(function (gf) {
+      if (gf.getLastUpdated().getTime() < Date.now() - 120 * 864e5) return;
+      var src = sources_(gf, 0, []);
+      if (!src.length) return;
+      var key = 'fill_' + gf.getId();
+      if (props.getProperty(key) === sig_(src)) return;
+      var sheet = guideSheet_(gf);
+      if (sheet) { var end = endDate_(sheet); if (end && end < today) return; }   // тур уже закончился — не трогаем
+      out.push({ folder: gf.getId(), name: gf.getName(), partner: partner });
+    });
   }
   return out;
 }
+function sig_(src) {
+  var s = src.map(function (f) { return f.getId() + ':' + f.getLastUpdated().getTime(); }).sort().join('|');
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s));
+}
 
+var DOC_MT = [MimeType.GOOGLE_DOCS, MimeType.PDF, MimeType.GOOGLE_SHEETS, MimeType.MICROSOFT_WORD, MimeType.MICROSOFT_EXCEL, MimeType.JPEG, MimeType.PNG,
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'image/webp', 'text/plain'];
 function sources_(folder, depth, acc) {
   var fs = folder.getFiles();
   while (fs.hasNext()) {
     var f = fs.next(), n = f.getName(), mt = f.getMimeType();
-    if (/Путеводитель|KW_Restorany|Quotation|Quote|Budget|Calculator|Калькулятор|Passport|Паспорт/i.test(n)) continue;
-    if (mt === MimeType.GOOGLE_DOCS || mt === MimeType.PDF || mt === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || mt === MimeType.MICROSOFT_WORD) acc.push(f);
+    // никогда: цены, калькуляторы, паспорта, сам путеводитель
+    if (/Путеводитель|KW_Restorany|Quotation|Quote|Budget|Calculator|Калькулятор|Бюджет|Цены|Price|Invoice|Счёт|Счет|Passport|Паспорт|Заявка/i.test(n)) continue;
+    if (DOC_MT.indexOf(mt) >= 0) acc.push(f);
   }
-  if (depth < 2) {
+  if (depth < 3) {
     var ds = folder.getFolders();
     while (ds.hasNext()) {
       var d = ds.next(), dn = d.getName();
       if (SKIP_FOLDERS.test(dn)) continue;
-      if (/^Personal$/i.test(dn)) {   // из Personal — только «Вводные данные»
+      if (/^Personal$/i.test(dn)) {   // из Personal — «Вводные данные» и подтверждения отелей (Hotel/Directly…), без цен
         var pf = d.getFiles();
         while (pf.hasNext()) { var x = pf.next(); if (/Вводные данные/i.test(x.getName()) && x.getMimeType() !== MimeType.GOOGLE_SHEETS) acc.push(x); }
+        var hs = d.getFoldersByName('Hotel');
+        while (hs.hasNext()) sources_(hs.next(), depth + 1, acc);
         continue;
       }
       sources_(d, depth + 1, acc);
@@ -249,57 +279,93 @@ function endDate_(file) {
     return m ? new Date(+m[6], +m[5] - 1, +m[4]) : null;
   } catch (x) { return null; }
 }
+function parseDate_(s) { var m = String(s || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
 
-// текст файла для Gemini: Google Doc / Word → текст, PDF → как есть (Gemini читает PDF сам)
+// содержимое файла для Gemini: PDF и картинки — как есть (Gemini читает сам), Word/Doc → текст, Excel/Sheets → таблица текстом
 function part_(f) {
-  var mt = f.getMimeType();
-  if (mt === MimeType.PDF) return { inline_data: { mime_type: 'application/pdf', data: Utilities.base64Encode(f.getBlob().getBytes()) } };
+  var mt = f.getMimeType(), head = '=== FILE: ' + f.getName() + ' (updated ' + f.getLastUpdated().toISOString().slice(0, 10) + ', in folder «' + parentName_(f) + '») ===\n';
+  if (mt === MimeType.PDF || /^image\//.test(mt)) {
+    var b = f.getBlob(); if (b.getBytes().length > 7e6) return null;
+    return [{ text: head }, { inline_data: { mime_type: mt === MimeType.PDF ? 'application/pdf' : mt, data: Utilities.base64Encode(b.getBytes()) } }];
+  }
+  if (mt === 'text/plain') return [{ text: head + f.getBlob().getDataAsString().slice(0, 60000) }];
+  var sheet = (mt === MimeType.GOOGLE_SHEETS || mt === MimeType.MICROSOFT_EXCEL || /spreadsheetml/.test(mt));
   var id = f.getId(), tmp = null;
-  if (mt !== MimeType.GOOGLE_DOCS) {
+  if (mt !== MimeType.GOOGLE_DOCS && mt !== MimeType.GOOGLE_SHEETS) {
     var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/copy?supportsAllDrives=true', {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
-      payload: JSON.stringify({ name: 'tmp-autofill', mimeType: MimeType.GOOGLE_DOCS })
+      payload: JSON.stringify({ name: 'tmp-autofill', mimeType: sheet ? MimeType.GOOGLE_SHEETS : MimeType.GOOGLE_DOCS })
     });
     tmp = JSON.parse(r.getContentText()).id; id = tmp;
   }
   var t = '';
-  try { t = DocumentApp.openById(id).getBody().getText(); } finally { if (tmp) DriveApp.getFileById(tmp).setTrashed(true); }
-  return { text: '=== FILE: ' + f.getName() + ' (' + f.getLastUpdated().toISOString().slice(0, 10) + ') ===\n' + t.slice(0, 60000) };
+  try {
+    if (sheet) {
+      SpreadsheetApp.openById(id).getSheets().forEach(function (sh) {
+        var v = sh.getDataRange().getDisplayValues().filter(function (row) { return row.join('').trim(); });
+        t += '--- sheet «' + sh.getName() + '» ---\n' + v.map(function (row) { return row.join(' | '); }).join('\n') + '\n';
+      });
+    } else t = DocumentApp.openById(id).getBody().getText();
+  } finally { if (tmp) DriveApp.getFileById(tmp).setTrashed(true); }
+  return [{ text: head + clean_(t).slice(0, 60000) }];
+}
+function parentName_(f) { try { return f.getParents().next().getName(); } catch (x) { return ''; } }
+
+// образец готового путеводителя (обучение): лист «Путеводитель» как таблица, без служебных строк 22–27
+function example_() {
+  try {
+    var v = SpreadsheetApp.openById(EXAMPLE_ID).getSheetByName('Путеводитель').getRange('A1:L45').getDisplayValues();
+    return v.filter(function (r, i) { return i < 21 || i >= 27; }).filter(function (r) { return r.join('').trim(); })
+      .map(function (r) { while (r.length && r[r.length - 1] === '') r.pop(); return r.join(' | '); }).join('\n').slice(0, 30000);
+  } catch (x) { return ''; }
 }
 
 var SCHEMA = {
   type: 'OBJECT', properties: {
-    group: { type: 'STRING' }, guests: { type: 'STRING' }, date_from: { type: 'STRING' }, date_to: { type: 'STRING' },
+    group: { type: 'STRING' }, guests: { type: 'STRING' }, date_from: { type: 'STRING' }, date_to: { type: 'STRING' }, countries: { type: 'STRING' },
     language: { type: 'STRING' }, leader: { type: 'STRING' }, arrival: { type: 'STRING' }, departure: { type: 'STRING' },
-    hotels: { type: 'STRING' }, booking: { type: 'STRING' }, guide: { type: 'STRING' }, driver: { type: 'STRING' },
+    hotels: { type: 'STRING' }, booking: { type: 'STRING' }, guide: { type: 'STRING' }, guide_phone: { type: 'STRING' }, driver: { type: 'STRING' },
     days: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
       date: { type: 'STRING' }, title: { type: 'STRING' }, meet_time: { type: 'STRING' }, meet_place: { type: 'STRING' },
-      plan: { type: 'STRING' }, important: { type: 'STRING' }, night: { type: 'STRING' }, lunch: { type: 'STRING' }, dinner: { type: 'STRING' }, other_meal: { type: 'STRING' },
+      plan: { type: 'STRING' }, important: { type: 'STRING' }, night: { type: 'STRING' }, back: { type: 'STRING' }, lunch: { type: 'STRING' }, dinner: { type: 'STRING' }, other_meal: { type: 'STRING' },
       title_l: { type: 'STRING' }, meet_place_l: { type: 'STRING' }, plan_l: { type: 'STRING' }, important_l: { type: 'STRING' },
       night_l: { type: 'STRING' }, lunch_l: { type: 'STRING' }, dinner_l: { type: 'STRING' }, other_meal_l: { type: 'STRING' } },
-      required: ['date', 'title', 'plan', 'night'] } },
-    tourists: { type: 'ARRAY', items: { type: 'STRING' } }
-  }, required: ['date_from', 'date_to', 'days']
+      required: ['date', 'title', 'plan', 'important', 'night'] } },
+    tourists: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, room: { type: 'STRING' } }, required: ['name'] } },
+    missing: { type: 'ARRAY', items: { type: 'STRING' } }
+  }, required: ['date_from', 'date_to', 'days', 'missing']
 };
 
-function gemini_(parts, lang) {
+// ПРАВИЛА King Wings — те же, по которым путеводители заполняет Claude (обучение Gemini, 30.11.2026)
+var RULES = [
+  'You are the operations assistant of King Wings Travel (Almaty), a B2B DMC for all of Central Asia (Kazakhstan, Uzbekistan, Kyrgyzstan, Tajikistan, Turkmenistan).',
+  'From the tour files below build the COMPLETE day-by-day travel guide for the tourists of ONE group. Return JSON only.',
+  'QUALITY BAR: the result must look exactly like the EXAMPLE (a finished guide of another group, approved by the owner): same level of detail, same style, every day full. Read EVERY file completely before answering — programs, rooming lists, tickets, hotel confirmations, «Вводные данные» (owner\'s notes in Russian), screenshots of messages.',
+  'NEWEST INFORMATION WINS: if files disagree, take the newest (see "updated" date and dates inside the document); folders named «Initial Info», «old» hold older versions. A hotel confirmation beats the program; a later agent message beats both.',
+  'WHOLE ROUTE: one item per calendar day, from the day the group leaves home / arrives in Central Asia until the flight home — all countries, not only Kazakhstan. date_from/date_to dd.mm.yyyy, days[].date dd.mm. countries: e.g. "Uzbekistan 26–27.11, Kyrgyzstan 27–29.11, Kazakhstan 29.11–01.12".',
+  'guests: count, rooms and origin, e.g. "11 guests: 10 adults + tour leader (6 rooms: 1 SGL, 2 TWN, 3 DBL), Singapore". Infants up to 2 years are not counted: "6 adults + 1 infant (2 y.)".',
+  'leader: tour leader name and phone if present. arrival/departure: "Airline FLIGHT · dd.mm.yyyy · HH:MM City (IATA) → City (IATA) HH:MM", every leg; several legs separated by "; ".',
+  'hotels: every hotel with city and nights; for Kazakhstan hotels also the exact street address. booking: hotel booking numbers. guide / guide_phone / driver: names (and phone) per country/days if in the files.',
+  'plan: one line per item "HH:MM — text" (or "HH:MM–HH:MM — text"), times exactly as in the files; add realistic times only when the file gives a clear sequence (breakfast, check-out). Flights and trains always with number, route, departure and arrival time. Arrival day: flight, passport control, meeting the guide, transfer, check-in. Border days: border point and "(waiting time depends on the border)".',
+  'DEPARTURE DAY (home flight) always: check-out, transfer, "HH:MM — At <Airport> (3 hours before the flight)", the flight; important = "Departure day. Passport in your hand luggage."; for a morning flight other_meal = "Breakfast take-away at the hotel reception (order the evening before)". Domestic/regional flights: at the airport 2–3 hours before.',
+  'important: 1–3 short practical tips EVERY day: passport on border/flight/train days, modest dress and headscarf for mosques/mausoleums/ziarah, warm clothes for mountains/canyons in cold months, comfortable shoes, long drive → water and snacks, time difference when it changes (Kyrgyzstan UTC+6, Kazakhstan/Uzbekistan/Tajikistan/Turkmenistan UTC+5).',
+  'Every day when the group arrives in Uzbekistan, the first line of plan after landing/crossing must be: "Welcome to the land of Imam al-Bukhari, Imam at-Tirmizi and Imam al-Turdi" (and "Welcome back …" if they were there before).',
+  'night: "Hotel name, City, Country"; "" for the last day (night flight / home); unknown hotel → "Hotel ?, City, Country". back: return time/place if given.',
+  'lunch / dinner / other_meal: "Restaurant · HH:MM · dishes" when known, or the meal from the program ("Welcome dinner · 18:30 · local restaurant"); breakfast at the hotel is never written. Never write prices or portions.',
+  'meet_time "HH:MM" and meet_place (e.g. "Hotel lobby", "Arrivals hall, Tashkent International Airport") for every day with a program.',
+  '*_l fields: the same texts translated into %LANG% (natural, simple, for tourists 30–60 years old); hotel, place and restaurant names, flight numbers and times not translated. Leave *_l empty if the language is English.',
+  'language: the tourists\' language in English ("Bahasa Indonesia", "Bahasa Melayu", "English", "Russian", "Turkish"…) — from where the group comes from.',
+  'tourists: full names exactly as in the rooming list, and room type / roommate if given (no passport numbers, no dates of birth).',
+  'missing: list in Russian, short, what is still unknown and must be asked from the agent (e.g. "номер рейса Ташкент → Бишкек 27.11", "отель в Бухаре").',
+  'NEVER: prices, costs, net rates, margins, discounts, supplier phone numbers, passport numbers, dates of birth, internal notes. Unknown fact → "?" — NEVER invent.'
+].join('\n');
+
+function geminiCall_(parts) {
   var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY');
   if (!key) throw new Error('нет GEMINI_KEY в свойствах скрипта');
-  var prompt = [
-    'You prepare a day-by-day TRAVEL GUIDE for tourists of a group tour in Central Asia (King Wings Travel, Almaty), from the tour operator files below.',
-    'Return JSON only. Rules:',
-    '- Dates: date_from / date_to as dd.mm.yyyy; days[].date as dd.mm. One item per calendar day of the tour, in order, first day = arrival day.',
-    '- English texts: title (short day name, e.g. "Almaty city tour" or "Almaty ✈ Tashkent"), meet_place, important (1-3 short practical tips), night ("Hotel name, City, Country"; "—" for a night flight/no hotel; unknown hotel → "Hotel ?, City, Country").',
-    '- plan: lines "HH:MM — text" or "HH:MM–HH:MM — text", one per line, times exactly as in the files. Flights: airline, flight number, route, arrival time. Arrival at the airport 3 hours before international flights.',
-    '- meet_time: first meeting time of the day "HH:MM". lunch/dinner/other_meal: "HH:MM–HH:MM · lunch" style, only if in the files; breakfast at hotel is not written.',
-    '- *_l fields: the same texts translated into ' + (lang || 'the tourists\' language') + ' (leave empty if that language is English).',
-    '- language: tourists\' language name in English (e.g. "Bahasa Indonesia", "English", "Malay", "Russian"); guests: e.g. "12 guests (6 twin), Indonesia".',
-    '- tourists: full names only, as written in the files.',
-    '- NEVER write prices, costs, net rates, margins, passport numbers, dates of birth, supplier phone numbers. If a fact is unknown write "?" — never invent.'
-  ].join('\n');
-  var body = { contents: [{ role: 'user', parts: [{ text: prompt }].concat(parts) }],
-               generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.1 } };
+  var body = { contents: [{ role: 'user', parts: parts }],
+               generationConfig: { responseMimeType: 'application/json', responseSchema: SCHEMA, temperature: 0.1, maxOutputTokens: 32768 } };
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(key);
   for (var a = 0; a < 3; a++) {
     var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
@@ -308,86 +374,140 @@ function gemini_(parts, lang) {
       return JSON.parse(j.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join(''));
     }
     if (r.getResponseCode() !== 429 && r.getResponseCode() < 500) throw new Error('Gemini ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
-    Utilities.sleep(5000 * (a + 1));
+    Utilities.sleep(8000 * (a + 1));
   }
   throw new Error('Gemini не ответил');
+}
+
+// два прохода: 1) собрать путеводитель; 2) проверить себя по файлам и дописать пропущенное
+function gemini_(files, lang, current) {
+  var rules = RULES.replace('%LANG%', lang || 'the tourists\' language');
+  var ex = example_();
+  var base = [{ text: rules }];
+  if (ex) base.push({ text: '=== EXAMPLE (another group, finished and approved — copy this level of detail; do NOT copy its facts) ===\n' + ex });
+  if (current) base.push({ text: '=== CURRENT GUIDE TABLE OF THIS GROUP (filled by people — keep their facts, fill only what is empty or "?") ===\n' + current });
+  base = base.concat(files);
+  var d = geminiCall_(base.concat([{ text: 'Now return the JSON for THIS group.' }]));
+  var review = base.concat([{ text: '=== YOUR DRAFT ===\n' + JSON.stringify(d) + '\n\nCHECK YOUR DRAFT against EVERY file above and the rules, item by item: every day present (no gaps in dates), every flight/train number and time, every hotel and night, meet time and place, important tips every day, departure day rules, Uzbekistan welcome line, meals from the program, tourists from the rooming list, translation of every text. Replace "?" wherever a file gives the answer. Return the corrected COMPLETE JSON.' }]);
+  try { var d2 = geminiCall_(review); if (d2 && d2.days && d2.days.length >= (d.days || []).length) d = d2; } catch (x) {}
+  return d;
 }
 
 function clean_(s) {
   s = String(s || '');
   s = s.replace(/\b[A-Z]{1,2}\d{6,8}\b/g, '');                                  // похоже на паспорт
-  s = s.replace(/(\d[\d\s.,]*\s?(USD|EUR|KZT|UZS|KGS|тг|тенге|сум|\$))|(\$\s?\d[\d.,]*)/gi, '');  // цены
+  s = s.replace(/(\d[\d\s.,]*\s?(USD|EUR|KZT|UZS|KGS|SGD|MYR|IDR|тг|тенге|сум|\$|₸))|(\$\s?\d[\d.,]*)/gi, '');  // цены
   return s.trim();
 }
 
 // заполнить одну группу. testFolderId — куда положить таблицу при проверке (иначе — в папку группы)
 function fillOne_(folderId, partner, testFolderId) {
-  if (!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY')) throw new Error('нет GEMINI_KEY — автозаполнение выключено');
+  var props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('GEMINI_KEY')) throw new Error('нет GEMINI_KEY — автозаполнение выключено');
   var gf = DriveApp.getFolderById(folderId);
+  if (NOT_GROUP.test(gf.getName())) return 'не группа: ' + gf.getName();
   var src = sources_(gf, 0, []);
   if (!src.length) return 'нет файлов';
   src.sort(function (a, b) { return b.getLastUpdated() - a.getLastUpdated(); });
   var file = testFolderId ? null : guideSheet_(gf);
+  var langName = '', current = '';
+  if (file) {
+    var sh0 = SpreadsheetApp.openById(file.getId()).getSheetByName('Путеводитель');
+    langName = sh0.getRange('B8').getDisplayValue();
+    current = sh0.getRange('A1:T80').getDisplayValues().filter(function (r, i) { return (i < 21 || i >= 27) && r.join('').trim(); })
+      .map(function (r) { while (r.length && r[r.length - 1] === '') r.pop(); return r.join(' | '); }).join('\n').slice(0, 30000);
+  }
+  // файлы: самые свежие первыми, до MAX_FILES и MAX_BYTES
+  var parts = [], used = [], bytes = 0;
+  for (var i = 0; i < src.length && used.length < MAX_FILES; i++) {
+    var sz = src[i].getSize() || 0; if (bytes + sz > MAX_BYTES) continue;
+    try { var p = part_(src[i]); if (p) { parts = parts.concat(p); used.push(src[i]); bytes += sz; } } catch (x) {}
+  }
+  if (!parts.length) return 'файлы не прочитались';
+  var d = gemini_(parts, langName, current);
+  // тур уже прошёл — ничего не создаём (28.11 автопилот сделал таблицы для июньских и октябрьских туров)
+  var to = parseDate_(d.date_to), today = new Date(); today.setHours(0, 0, 0, 0);
+  if (!testFolderId && to && to < today) { props.setProperty('fill_' + folderId, sig_(src)); return 'тур уже прошёл (' + d.date_to + ') — пропущено'; }
   var created = false;
   if (!file) {
     file = DriveApp.getFileById(TEMPLATE_ID).makeCopy('🟡 Путеводитель — ' + gf.getName(), testFolderId ? DriveApp.getFolderById(testFolderId) : gf);
     created = true;
   }
   var ss = SpreadsheetApp.openById(file.getId()), sh = ss.getSheetByName('Путеводитель');
-  var langName = sh.getRange('B8').getDisplayValue();
-  var parts = src.slice(0, 4).map(part_);
-  var d = gemini_(parts, langName);
   var lang = langName || d.language || '';
   var lk = /indonesia/i.test(lang) ? 'Bahasa' : /english/i.test(lang) ? '' : lang;
   var did = [];
   function put(a1, v) {
-    v = clean_(v); if (!v) return;
+    v = clean_(v); if (!v || v === '?') { if (v === '?' && String(sh.getRange(a1).getDisplayValue()).trim() === '') { sh.getRange(a1).setValue('?'); } return; }
     var r = sh.getRange(a1), cur = String(r.getDisplayValue()).trim();
-    if (cur === '' || cur === '?' || (/\?/.test(cur) && cur.length < 40)) { r.setValue(v); did.push(a1); }
+    if (cur === '' || cur === '?' || (/\?/.test(cur) && cur.length < 40)) { r.setValue(/^\d{1,2}:\d\d$/.test(v) ? "'" + v : v); did.push(a1); }
   }
   if (created) sh.getRange('A1').setValue('Путеводитель — ' + (d.group || gf.getName()) + ', ' + d.date_from + ' – ' + d.date_to);
-  put('B5', d.guests); put('B6', partner); put('B7', d.date_from + ' – ' + d.date_to); put('B8', lang);
+  put('B5', d.guests); put('B6', partner); put('B7', d.date_from + ' – ' + d.date_to + (d.countries ? ' · ' + d.countries : '')); put('B8', lang);
   if (created) put('B9', 'King Wings');
   put('B11', d.leader); put('B12', d.arrival); put('B13', d.departure); put('B14', d.hotels); put('B15', d.booking);
-  put('B16', d.guide); put('B19', d.driver);
-  // дни: строка «День», дальше по строкам
+  put('B16', d.guide); put('B17', d.guide_phone); put('B19', d.driver);
   var colA = sh.getRange('A1:A80').getDisplayValues(), hdr = 0;
-  for (var i = 0; i < colA.length; i++) if (colA[i][0] === 'День') { hdr = i + 1; break; }
+  for (var k = 0; k < colA.length; k++) if (colA[k][0] === 'День') { hdr = k + 1; break; }
   if (!hdr) throw new Error('нет строки «День»');
   if (lk) {
     var h = sh.getRange(hdr, 13, 1, 8);
     if (!String(h.getCell(1, 1).getDisplayValue())) h.setValues([['Название дня (' + lk + ')', 'Место встречи (' + lk + ')', 'План дня (' + lk + ')', 'Важно сегодня (' + lk + ')', 'Ночлег (' + lk + ')', 'Обед (' + lk + ')', 'Ужин (' + lk + ')', 'Другое питание (' + lk + ')']]);
   }
-  var wd = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'], y = +(String(d.date_from).match(/\d{4}/) || [new Date().getFullYear()])[0];
-  (d.days || []).forEach(function (x, k) {
-    var row = hdr + 1 + k, m = String(x.date || '').match(/(\d{1,2})\.(\d{1,2})/), dd = '';
-    if (m) { var dt = new Date(y, +m[2] - 1, +m[1]); dd = ('0' + m[1]).slice(-2) + '.' + ('0' + m[2]).slice(-2) + ' ' + wd[dt.getDay()]; }
-    var cols = { A: String(k + 1), B: dd, C: x.title, D: x.meet_time, E: x.meet_place, F: x.plan, G: x.important, H: x.night, J: x.lunch, K: x.dinner, L: x.other_meal };
+  var wd = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], y = +(String(d.date_from).match(/\d{4}/) || [new Date().getFullYear()])[0];
+  var m0 = String(d.date_from).match(/(\d{1,2})\.(\d{1,2})/);
+  (d.days || []).forEach(function (x, n) {
+    var row = hdr + 1 + n, m = String(x.date || '').match(/(\d{1,2})\.(\d{1,2})/), dd = '';
+    if (m) {
+      var yy = (m0 && +m[2] < +m0[2]) ? y + 1 : y;   // тур через Новый год
+      var dt = new Date(yy, +m[2] - 1, +m[1]); dd = ('0' + m[1]).slice(-2) + '.' + ('0' + m[2]).slice(-2) + ' ' + wd[dt.getDay()];
+    }
+    var cols = { A: String(n + 1), B: dd, C: x.title, D: x.meet_time, E: x.meet_place, F: x.plan, G: x.important, H: x.night, I: x.back, J: x.lunch, K: x.dinner, L: x.other_meal };
     if (lk) { cols.M = x.title_l; cols.N = x.meet_place_l; cols.O = x.plan_l; cols.P = x.important_l; cols.Q = x.night_l; cols.R = x.lunch_l; cols.S = x.dinner_l; cols.T = x.other_meal_l; }
     Object.keys(cols).forEach(function (c) { put(c + row, cols[c]); });
   });
-  // туристы — только имена, только если листа ещё нет
-  if (d.tourists && d.tourists.length && !ss.getSheetByName('Туристы')) {
+  // туристы — имена и тип номера, только если листа ещё нет
+  var tl = (d.tourists || []).filter(function (t) { return t && t.name; });
+  if (tl.length && !ss.getSheetByName('Туристы')) {
     var ts = ss.insertSheet('Туристы');
     ts.getRange('A1').setValue('Туристы — личная часть путеводителя (каждый один раз нажимает своё имя)');
     ts.getRange('A2').setValue('Имена заполнил автопилот из файлов группы — проверьте. Комнаты, билеты, сообщения — по мере появления. НЕ писать: номер паспорта, дату рождения.');
     ts.getRange('A4:K4').setValues([['№', 'Имя (латиницей, как в списке группы)', 'Комната', '', '', '', '', '', 'Билеты (дата · рейс · место · бронь)', 'Личное сообщение (EN)', 'Личное сообщение (' + (lk || 'EN') + ')']]);
-    ts.getRange(5, 1, d.tourists.length, 2).setValues(d.tourists.map(function (n, i) { return [String(i + 1), clean_(n)]; }));
+    ts.getRange(5, 1, tl.length, 3).setValues(tl.map(function (t, i) { return [String(i + 1), clean_(t.name), clean_(t.room || '')]; }));
     did.push('Туристы');
   }
-  var note = '🟡 Заполнил автопилот (Gemini) ' + Utilities.formatDate(new Date(), 'Asia/Almaty', 'dd.MM HH:mm') + ' из файлов: ' +
-    src.slice(0, 4).map(function (f) { return '«' + f.getName() + '»'; }).join(', ') + '. Клеток: ' + did.length + '. Проверьте всё, «?» замените; потом галочка «Опубликовать».';
+  var miss = (d.missing || []).slice(0, 12);
+  var note = '🟡 Заполнил автопилот (Gemini, 2 прохода) ' + Utilities.formatDate(new Date(), 'Asia/Almaty', 'dd.MM HH:mm') + ' из ' + used.length + ' файлов: ' +
+    used.map(function (f) { return '«' + f.getName() + '»'; }).join(', ') + '. Клеток: ' + did.length + '.' +
+    (miss.length ? ' Не хватает: ' + miss.join('; ') + '.' : '') + ' Проверьте всё; потом галочка «Опубликовать».';
   var b24 = sh.getRange('B24'); b24.setValue((String(b24.getValue() || '') ? b24.getValue() + '\n' : '') + note);
-  if (!testFolderId) {
-    var sig = src.map(function (f) { return f.getId() + ':' + f.getLastUpdated().getTime(); }).sort().join('|');
-    PropertiesService.getScriptProperties().setProperty('fill_' + folderId, Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, sig)));
+  if (!testFolderId) props.setProperty('fill_' + folderId, sig_(src));
+  return (created ? 'создана таблица, ' : '') + 'заполнено клеток: ' + did.length + (miss.length ? ', не хватает: ' + miss.length : '') + ' · ' + file.getUrl();
+}
+
+// УБОРКА ошибки 28.11.2026: таблицы, которые автопилот создал не там (в «from …», «Personal») или для прошедших туров.
+// Убирает в корзину ТОЛЬКО таблицы автопилота (есть «Заполнил автопилот» в B24), без галочки «Опубликовать» и без ссылки в B25.
+function cleanupAutoJunk() {
+  var it = DriveApp.searchFiles("title contains 'Путеводитель' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false");
+  var today = new Date(); today.setHours(0, 0, 0, 0); var n = 0;
+  while (it.hasNext()) {
+    var f = it.next();
+    try {
+      var sh = SpreadsheetApp.openById(f.getId()).getSheetByName('Путеводитель'); if (!sh) continue;
+      var b24 = sh.getRange('B24').getDisplayValue(), b23 = sh.getRange('B23').getValue(), b25 = sh.getRange('B25').getDisplayValue();
+      if (b24.indexOf('Заполнил автопилот') < 0 || b23 === true || /\/g\//.test(b25)) continue;
+      if (b24.indexOf('Claude') >= 0) continue;   // таблицу вёл Claude — не трогать
+      var parent = parentName_(f), end = endDate_(f);
+      if (NOT_GROUP.test(parent) || (end && end < today)) { f.setTrashed(true); n++; Logger.log('в корзину: ' + f.getName() + ' (папка «' + parent + '»)'); }
+    } catch (x) {}
   }
-  return (created ? 'создана таблица, ' : '') + 'заполнено клеток: ' + did.length + ' · ' + file.getUrl();
+  Logger.log('Убрано в корзину: ' + n);
+  return n;
 }
 
 // ПРОВЕРКА без риска: заполнить копию шаблона в папке «Claude Testing» по файлам одной группы (название папки группы)
 function testFill() {
-  var NAME = 'Ilham';   // ← часть названия папки группы
+  var NAME = PropertiesService.getScriptProperties().getProperty('TEST_GROUP') || 'Zoir';   // ← часть названия папки группы
   var test = DriveApp.getFoldersByName('Claude Testing').next().getId();
   var tops = DriveApp.getFoldersByName('1. Confirmed');
   while (tops.hasNext()) {
