@@ -49,6 +49,7 @@ function competitorsRun(force) {
         if (t.nights_kz) tours.getRange(row, 21).setValue(num_(t.nights_kz));
         addT++;
       });
+      (d.agencies || []).forEach(function (a) { if (a.agency && !COMP_EXCLUDE.test(a.agency)) upsertAgency_(ss, a, m, today); });
       (d.events || []).forEach(function (e) {
         if (!e.fact) return;
         mk.appendRow([today, e.market || m, e.fact, e.meaning || '', (e.source || '') + ' · робот (Gemini)']); addM++;
@@ -93,8 +94,10 @@ function gemComp_(m) {
     '\nFind only offers and facts published in the last 12 months, from the actual pages. Never invent: unknown field = "". Exclude Ziarah Travel and ZTS.' +
     '\nReturn ONLY a JSON object, no other text: {"tours":[{"market":"ID|MY|SG","agency":"","tour":"","countries":"e.g. UZ+KZ+KG","days":"","nights":"","nights_kz":"","price":"number only","currency":"IDR|MYR|SGD|USD","flight_included":"да|нет|?","airline":"","dates":"","channel":"сайт|Instagram|TikTok|Facebook","url":"","dmc_hint":"only if the page names a ground partner","note":"short, Russian"}],' +
     '"events":[{"market":"ID|MY|SG|DMC UZ|DMC KZ|DMC KG","fact":"in Russian, 1 sentence","meaning":"what it means for King Wings, Russian, 1 short sentence","source":"site domain"}],' +
+    '"agencies":[{"agency":"same name as in tours","website":"","instagram":"@handle","instagram_followers":"number","tiktok":"@handle","facebook":"page url","youtube":"channel url"}],' +
     '"dmc":[{"name":"","country":"UZ|KZ|KG|TJ|TM","bahasa":"да|нет|?","markets":"","b2b":"да|нет|?","offer":"short","url":"","danger":"высокая|средняя|низкая"}]}' +
-    '\nAt most 15 tours, 5 events, 5 dmc.';
+    '\nFor every agency in tours, also find where it advertises (official Instagram, TikTok, Facebook, YouTube) — only accounts linked from its own site or clearly the same brand.' +
+    '\nAt most 15 tours, 15 agencies, 5 events, 5 dmc.';
   var body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.2, maxOutputTokens: 16384 } };
   var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + COMP_MODEL + ':generateContent?key=' + encodeURIComponent(key);
   for (var a = 0; a < 3; a++) {
@@ -112,4 +115,17 @@ function gemComp_(m) {
     Utilities.sleep(10000 * (a + 1));
   }
   throw new Error('Gemini не ответил (' + m + ')');
+}
+
+// Лист «Агентства»: где каждая турфирма рекламирует. Пустые клетки робот дописывает, заполненные не трогает.
+function upsertAgency_(ss, a, m, today) {
+  var sh = ss.getSheetByName('Агентства');
+  if (!sh) { sh = ss.insertSheet('Агентства'); sh.appendRow(['Агентство', 'Рынок', 'Сайт', 'Instagram', 'Подписчики IG', 'TikTok', 'Facebook', 'YouTube', 'Проверено']); sh.setFrozenRows(1); }
+  var vals = sh.getDataRange().getDisplayValues(), name = String(a.agency).trim(), r = -1;
+  for (var i = 1; i < vals.length; i++) if (String(vals[i][0]).toLowerCase().trim() === name.toLowerCase()) { r = i; break; }
+  var neu = [name, a.market || m, a.website || '', a.instagram || '', num_(a.instagram_followers), a.tiktok || '', a.facebook || '', a.youtube || '', today];
+  if (r < 0) { sh.appendRow(neu); return; }
+  var row = vals[r].slice(); for (var c = 1; c < 8; c++) if (!row[c] && neu[c] !== '' && neu[c] != null) row[c] = neu[c];
+  if (neu[4]) row[4] = neu[4]; row[8] = today;
+  sh.getRange(r + 1, 1, 1, 9).setValues([row]);
 }
