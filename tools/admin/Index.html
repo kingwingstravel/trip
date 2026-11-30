@@ -86,7 +86,7 @@ code.kb{background:#0F172A;color:#E2E8F0;display:block;padding:14px;border-radiu
 .kv{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.kv:last-of-type{border-bottom:0}.kv>div:first-child,.kv>div:nth-child(2):not(:last-child){flex:1;min-width:0}.kv>div:last-child{flex:none}
 .bk h2{margin-bottom:4px}.x2{border:0;background:#F1F3F7;color:var(--muted);width:36px;height:36px;border-radius:10px;cursor:pointer;flex:none}
 @media (max-width:820px){
-  .sec,.nav.x{display:none}.nav.more{display:flex}
+  .sec,.nav.x,.nav.m2{display:none}.nav.more{display:flex}
   .hello{padding:20px;border-radius:18px}.sites{grid-template-columns:1fr}
   .gl .list .item>div{flex:1 1 calc(100% - 80px)}.gl .list .item>a.btn{flex:1 1 100%}.hello .kpis{grid-template-columns:1fr 1fr}
   .app{grid-template-columns:1fr}
@@ -98,6 +98,19 @@ code.kb{background:#0F172A;color:#E2E8F0;display:block;padding:14px;border-radiu
   .list .item{flex-wrap:wrap}.list .item>div{flex:1 1 60%;min-width:0}.list .item .sp{display:none}.list .item>.btn{flex:1}
   .save{position:static}
 }
+
+/* готовность и аналитика (01.12.2026) */
+.pill.pt{background:#E8ECF7;color:#4B5A8C}
+.card.prep{padding:0;overflow-x:auto}table.pt{width:100%;border-collapse:collapse;min-width:860px}
+table.pt th{text-align:left;font-size:13px;font-weight:600;color:var(--muted);padding:14px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.pt td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}table.pt tr:last-child td{border-bottom:0}
+table.pt td.g{min-width:190px}table.pt td.g b{display:block}table.pt td small{display:block;color:var(--muted);font-size:12px;margin-top:4px;max-width:180px}
+table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor:pointer;font:inherit}.pc:hover .pill{filter:brightness(.95);outline:2px solid var(--line)}
+.grid.mks{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.card.mk{text-align:left;cursor:pointer;border:2px solid transparent;font:inherit;color:inherit}
+.card.mk b{display:block;font-size:22px;margin:4px 0}.card.mk small{color:var(--muted)}.card.mk.on{border-color:var(--teal);background:#F3FAFB}
+.chs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ch{font-size:12px;font-weight:600;padding:3px 9px;border-radius:8px;background:#EEF0F5;color:var(--deep);text-decoration:none;white-space:nowrap}
+.ch.ig{background:#FBE7F1;color:#A3215F}.ch.tt{background:#E6F6F8;color:#16707D}.ch.yt{background:#FCE6E4;color:#B3261E}.ch.fb{background:#E7EEFB;color:#1F4FA8}
+@media (max-width:820px){table.pt{min-width:0}table.pt thead{display:none}table.pt tr{display:block;border-bottom:1px solid var(--line);padding:6px 0}table.pt td{display:flex;gap:10px;align-items:center;border:0;padding:6px 12px;flex-wrap:wrap}table.pt td[data-c]::before{content:attr(data-c);flex:0 0 130px;font-size:13px;color:var(--muted)}table.pt td small{max-width:none;flex-basis:100%;margin:0 0 0 140px}table.pt td.g{display:block}table.pt td.g small{margin:4px 0 0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -107,16 +120,18 @@ code.kb{background:#0F172A;color:#E2E8F0;display:block;padding:14px;border-radiu
     <div class="brand">King Wings<small>Админка сайта</small></div>
     <button class="nav on" data-v="hub"><i>⌂</i><span>Главная</span></button>
     <button class="nav" data-v="bookings"><i>📋</i><span>Брони</span></button>
+    <button class="nav" data-v="prep"><i>✅</i><span>Готовность</span></button>
+    <button class="nav" data-v="ana"><i>📊</i><span>Аналитика</span></button>
     <div class="sec">🧭 Сайт программ</div>
     <button class="nav x" data-v="home"><i>◎</i><span>Обзор</span></button>
-    <button class="nav" data-v="prices"><i>$</i><span>Цены</span></button>
-    <button class="nav" data-v="progs"><i>▤</i><span>Программы</span></button>
+    <button class="nav m2" data-v="prices"><i>$</i><span>Цены</span></button>
+    <button class="nav m2" data-v="progs"><i>▤</i><span>Программы</span></button>
     <button class="nav x" data-v="pins"><i>🔑</i><span>PIN агентов</span></button>
     <button class="nav x" data-v="sales"><i>✓</i><span>Продажи</span></button>
     <button class="nav x" data-v="google"><i>G</i><span>Google</span></button>
     <div class="sec">Другие сайты</div>
     <button class="nav x" data-v="gallery"><i>📸</i><span>Галерея</span></button>
-    <button class="nav" data-v="groups"><i>✈</i><span>Группы</span></button>
+    <button class="nav m2" data-v="groups"><i>✈</i><span>Группы</span></button>
     <button class="nav x" data-v="sites"><i>◫</i><span>Все сайты</span></button>
     <div class="grow"></div>
     <button class="nav x" data-v="key"><i>⚙︎</i><span>Ключ</span></button>
@@ -155,6 +170,8 @@ async function render(){
  if(view==='more')return vMore();
  if(view==='pins')return vPins();
  if(view==='bookings')return vBookings();
+ if(view==='prep')return vPrep();
+ if(view==='ana')return vAna();
  if(view.indexOf('bk:')===0)return vBooking(view.slice(3));
  if(view.indexOf('site:')===0)return vSite(view.slice(5));
  if(!await load())return;
@@ -328,8 +345,10 @@ function vKey(){m.innerHTML=`<div class="view"><h1>Ключ GitHub${qb('key')}</
  <div class="hint">Ключ хранится только в вашем Google-скрипте. Когда срок закончится, админка попросит новый.</div></div></div>`;
  $('#tks').onclick=async()=>{$('#tks').disabled=true;try{await call('api_setToken',$('#tk').value);toast('Ключ принят ✓');S=null;go('home')}catch(e){err(e)}$('#tks').disabled=false}}
 /* ================= Версия 2: пульт всех сайтов ================= */
-const MORE=[['gallery','📸','Галерея'],['home','◎','Обзор сайта программ'],['pins','🔑','PIN агентов'],['sales','✓','Продажи'],['google','G','Google'],['sites','◫','Все сайты'],['key','⚙︎','Ключ GitHub']];
+const MORE=[['prices','$','Цены программ'],['progs','▤','Программы'],['groups','✈','Группы (путеводители)'],['gallery','📸','Галерея'],['home','◎','Обзор сайта программ'],['pins','🔑','PIN агентов'],['sales','✓','Продажи'],['google','G','Google'],['sites','◫','Все сайты'],['key','⚙︎','Ключ GitHub']];
 const HELP={
+ prep:['Готовность групп','Все предстоящие группы и 6 пунктов: гостиница, рестораны, гид, водитель с машиной, вода, особые места. Админка сама ставит «Готово», если в карточке брони всё подтверждено (отели ✓, рестораны забронированы, гид и транспорт назначены). Нажмите на любой пункт, чтобы поставить вручную: Готово, В работе, Нет, Делает партнёр или Не нужно. «Делает партнёр» и «Не нужно» — серые и не считаются в «не готово». «Авто» — вернуть как считает админка.'],
+ ana:['Аналитика','Конкуренты и цены. Нажмите на рынок (Индонезия, Малайзия, Сингапур, DMC) — внизу список турфирм: сколько туров, какие страны, цена, где рекламируют (сайт, Instagram, TikTok, Facebook, YouTube). Данные из таблицы «Конкуренты»: Claude обновляет по четвергам, если Claude молчит — робот Gemini по пятницам. Строки «робот (Gemini)» — проверяйте. Ниже — цены отелей: наша цена против самой дешёвой на сайтах (Booking, Agoda, Trip.com…). Плюс — мы дешевле.'],
  hub:['Главная','Здесь все сайты King Wings на одном экране. Зелёная метка — сайт работает и обновлён. Жёлтая — обновляется прямо сейчас. Красная — что-то сломалось: нажмите «Подробнее».<br><br>Новый сайт появится здесь сам, когда у него будет «паспорт» (файл kw-site.json). Делать ничего не надо.'],
  home:['Сайт программ','Короткий обзор: сколько программ показано, есть ли цены, включена ли бронь и виден ли сайт в Google. Внизу — что сделать дальше.'],
  prices:['Цены','Цена за одного человека в долларах. Выберите программу, впишите цены для разного размера группы и нажмите «Сохранить». Если ячейка подсветилась жёлтым — цена для большой группы выше, чем для маленькой: проверьте.'],
@@ -475,6 +494,73 @@ function probs(x,today){const p=[],dl=daysTo(x,today),d=bkD(x);if(dl===null||dl>
   const bad=d.hotels.filter(h=>!h.ok);if(!d.hotels.length)p.push('отели не внесены');else if(bad.length)p.push('не подтверждён отель: '+bad.map(h=>h.city).join(', '));
   if(!(d.docs.rooming&&d.docs.voucher&&d.docs.invoice))p.push('документы не готовы')}
  return p.length?['До тура '+dl+' дн.: '+p.join(', ')]:p}
+/* ===== Готовность групп (01.12.2026) ===== */
+const PREP_COLS=[['hotel','Гостиница'],['meal','Рестораны'],['guide','Гид'],['drv','Водитель с машиной'],['water','Вода'],['spec','Особые места']];
+const PREP_ST={ok:['Готово','ok'],wip:['В работе','warn'],no:['Нет','bad'],pt:['Делает партнёр','pt'],na:['Не нужно','off']};
+let prepF='all';
+function prepAuto(x){const d=bkD(x),r={};
+ const hs=d.hotels;r.hotel=!hs.length?['no','не внесены']:hs.every(h=>h.ok)?['ok',hs.map(h=>h.name||h.city).join(', ')]:['wip',hs.filter(h=>h.ok).length+' из '+hs.length+' подтверждено'];
+ const ms=d.meals,mo=ms.filter(q=>q.ok).length;r.meal=!ms.length?['no','не внесены']:mo===ms.length?['ok',ms.length+' из '+ms.length]:['wip',mo+' из '+ms.length+' забронировано'];
+ r.guide=d.guide.name?['ok',d.guide.name]:['no','не назначен'];
+ r.drv=d.transport.name?['ok',d.transport.name]:['no','не назначен'];
+ r.water=['no','не отмечено'];r.spec=['na',''];return r}
+function prepCell(x,k){const d=bkD(x),a=prepAuto(x)[k],o=(d.prep||{})[k],st=o&&o.s?o.s:a[0],note=o&&o.t!=null&&o.t!==''?o.t:(o&&o.s&&o.s!==a[0]&&['pt','na'].includes(o.s)?'':a[1]);return{st,note,man:!!(o&&o.s)}}
+async function vPrep(){m.innerHTML=`<div class="view"><div class="row"><h1>✅ Готовность групп ${qb('prep')}</h1></div><p class="lead">Все предстоящие группы, по дате заезда. Нажмите на пункт, чтобы поменять.</p><div id="pp"><div class="skel"></div></div></div>`;
+ if(!BK)try{BK=await call('api_bookings')}catch(e){return err(e)}
+ const t=BK.today,L=BK.list.filter(x=>['ok','tour','wait','offer','new'].includes(x.st)&&(!x.end||x.end>=t)).sort((a,b)=>((a.st==='tour'?0:1)-(b.st==='tour'?0:1))||((a.start||'9')<(b.start||'9')?-1:1));
+ const F={all:['Все предстоящие',x=>1],w7:['7 дней',x=>{const n=daysTo(x,t);return n!==null&&n<=7}],w30:['30 дней',x=>{const n=daysTo(x,t);return n!==null&&n<=30}],gap:['Только где не готово',x=>PREP_COLS.some(c=>['no','wip'].includes(prepCell(x,c[0]).st))]};
+ const list=L.filter(F[prepF][1]),bad=list.reduce((s,x)=>s+PREP_COLS.filter(c=>['no','wip'].includes(prepCell(x,c[0]).st)).length,0);
+ const pill=(st)=>`<span class="pill ${PREP_ST[st][1]}" style="white-space:nowrap">${PREP_ST[st][0]}</span>`;
+ const tag=x=>{if(x.st==='tour')return'<span class="pill ok">В туре</span>';const n=daysTo(x,t);return n===null?'<span class="pill off">даты ?</span>':`<span class="pill">${n===0?'сегодня':n===1?'завтра':'через '+n+' дн.'}</span>`};
+ $('#pp').innerHTML=`<div class="tabs">${Object.keys(F).map(k=>`<button class="tab ${prepF===k?'on':''}" data-pf="${k}">${F[k][0]}</button>`).join('')}<span class="sp"></span><span class="pill ${bad?'bad':'ok'}">Не готово пунктов: ${bad}</span></div>
+ ${list.length?`<div class="card prep"><table class="pt"><thead><tr><th>Группа</th>${PREP_COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${list.map(x=>`<tr><td class="g"><a href="#" data-bk="${esc(x.id)}"><b>${esc(x.title||x.agent)}</b></a><small>${x.title?esc(x.agent)+' · ':''}${x.n?x.n+' чел. · ':''}${dates(x)}</small>${tag(x)}</td>${PREP_COLS.map(c=>{const z=prepCell(x,c[0]);return `<td data-c="${c[1]}"><button class="pc" data-id="${esc(x.id)}" data-k="${c[0]}">${pill(z.st)}${z.man?' <small title="поставлено вручную">✎</small>':''}</button>${z.note?`<small>${esc(z.note)}</small>`:''}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="card"><p>Групп по этому фильтру нет.</p></div>'}
+ <p style="color:var(--muted);font-size:14px;margin-top:10px">«Готово» ставится само по карточке брони (отели ✓, рестораны забронированы, гид и транспорт назначены). ✎ — поставлено вручную.</p>`;
+ m.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{prepF=b.dataset.pf;vPrep()});
+ m.querySelectorAll('[data-bk]').forEach(a=>a.onclick=e=>{e.preventDefault();view='bk:'+a.dataset.bk;render();window.scrollTo(0,0)});
+ m.querySelectorAll('.pc').forEach(b=>b.onclick=()=>prepEdit(BK.list.find(x=>x.id===b.dataset.id),b.dataset.k))}
+function prepEdit(x,k){const d=bkD(x),cur=(d.prep||{})[k]||{},a=prepAuto(x)[k],nm=PREP_COLS.find(c=>c[0]===k)[1];
+ dlg(`<h2>${nm} · ${esc(x.title||x.agent)}</h2><p style="color:var(--muted);margin-top:-4px">Сейчас: <b>${PREP_ST[cur.s||a[0]][0]}</b>${cur.s?' (вручную)':' (авто)'}</p>
+ <div class="row" style="flex-wrap:wrap;gap:8px">${Object.keys(PREP_ST).map(s=>`<button class="btn ${cur.s===s?'main':''}" data-s="${s}">${PREP_ST[s][0]}</button>`).join('')}<button class="btn ghost" data-s="">Авто</button></div>
+ <label style="display:block;margin-top:14px;font-weight:600">Заметка (необязательно)</label><input class="t" id="pnt" value="${esc(cur.t||'')}" placeholder="например: Санжар даёт гида, Чарын 30.11">
+ <div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" onclick="close_()">Закрыть</button></div>`);
+ $('#dlg').querySelectorAll('[data-s]').forEach(b=>b.onclick=async()=>{const s=b.dataset.s,tx=$('#pnt').value.trim();d.prep=d.prep||{};if(!s&&!tx)delete d.prep[k];else d.prep[k]={s:s,t:tx};
+  $('#dlg').querySelectorAll('button').forEach(z=>z.disabled=true);
+  try{await call('api_bookingSave',x,'Готовность: '+nm+' → '+(s?PREP_ST[s][0]:'авто')+(tx?' ('+tx+')':''));close_();toast('Сохранено ✓');BK=null;vPrep()}catch(e){err(e);close_()}})}
+
+/* ===== Аналитика (01.12.2026) ===== */
+let anaM='ID';
+const MK_NAME={ID:'Индонезия',MY:'Малайзия',SG:'Сингапур',DMC:'DMC (наземка)'};
+function chLink(v,kind){if(!v)return'';const t=String(v).trim();let u=t;
+ if(/^@/.test(t))u=kind==='ig'?'https://instagram.com/'+t.slice(1):kind==='tt'?'https://www.tiktok.com/'+t:t;
+ else if(!/^https?:/.test(t))u=/\./.test(t)&&!/\s/.test(t)?'https://'+t:'';
+ return u?u:''}
+async function vAna(fresh){m.innerHTML=`<div class="view"><div class="row"><h1>📊 Аналитика ${qb('ana')}</h1><span class="sp"></span><button class="btn ghost" id="arf">⟳ Обновить</button></div><div id="aa"><div class="skel"></div></div></div>`;
+ $('#arf').onclick=()=>vAna(true);
+ let A;try{A=await call('api_analytics',!!fresh)}catch(e){return err(e)}
+ const mk=anaM,isD=mk==='DMC',T=A.tours.filter(x=>!isD&&(x.mk===mk||String(x.mk).split('/').includes(mk)));
+ const AG={};T.forEach(x=>{const g=AG[x.ag]=AG[x.ag]||{n:0,cc:new Set(),usd:[],ex:[]};g.n++;String(x.cc).split(/[+,\s]+/).filter(Boolean).forEach(c=>g.cc.add(c.replace(/[()]/g,'')));if(+x.usd)g.usd.push(+x.usd);g.ex.push(x)});
+ const chOf=n=>A.agencies.find(a=>a.ag.toLowerCase()===n.toLowerCase())||A.agencies.find(a=>a.ag.toLowerCase().indexOf(n.toLowerCase().split(' ')[0])===0)||{};
+ const chips=c=>{const o=[];const add=(v,k,lab)=>{const u=chLink(v,k);if(v)o.push(u?`<a class="ch ${k}" href="${esc(u)}" target="_blank">${lab}</a>`:`<span class="ch ${k}">${lab}</span>`)};
+  add(c.site,'web','Сайт');add(c.ig,'ig','Instagram'+(+c.igF?' '+(c.igF>=1000?Math.round(c.igF/1000)+'K':c.igF):''));add(c.tt,'tt','TikTok');add(c.fb,'fb','Facebook');add(c.yt,'yt','YouTube');return o.join('')||'<span style="color:var(--muted);font-size:13px">соцсети ищем</span>'};
+ const rows=Object.keys(AG).sort((a,b)=>AG[b].n-AG[a].n).map(n=>{const g=AG[n],c=chOf(n),mn=g.usd.length?Math.min(...g.usd):0,mx=g.usd.length?Math.max(...g.usd):0,rb=g.ex.some(x=>/робот/.test(x.note||''));
+  return `<div class="item ag" data-ag="${esc(n)}" style="cursor:pointer"><div style="flex:1;min-width:0"><div class="tt">${esc(n)}${rb?' <small class="pill off" title="найдено роботом Gemini — проверьте">робот</small>':''}</div><small>${g.n} ${g.n===1?'тур':g.n<5?'тура':'туров'} · ${[...g.cc].join('+')}</small><div class="chs">${chips(c)}</div></div><div style="text-align:right;white-space:nowrap"><b>${mn?'$'+mn.toLocaleString('ru')+(mx>mn?'–'+mx.toLocaleString('ru'):''):'—'}</b><br><small>all-in с перелётом</small></div></div>`}).join('');
+ const dm=A.dmc.map(x=>`<div class="item"><div style="flex:1;min-width:0"><div class="tt">${esc(x.name)} <span class="pill ${x.danger==='высокая'?'bad':x.danger==='средняя'?'warn':'off'}">${esc(x.danger||'?')}</span></div><small>${esc(x.cc)} · бахаса: ${esc(x.bahasa||'?')} · рынки: ${esc(x.markets||'?')}</small><div style="font-size:14px;margin-top:4px">${esc(x.offer||'')}</div></div>${x.url?`<a class="btn ghost" href="${esc(x.url)}" target="_blank">Сайт ↗</a>`:''}</div>`).join('');
+ const ev=A.events.filter(e=>isD?/^DMC/.test(e.mk):e.mk===mk).slice(0,6).map(e=>`<div class="item"><div style="flex:1;min-width:0"><small>${esc(e.date)}</small><div>${esc(e.fact)}</div>${e.mean?`<small style="color:var(--tealdk,#2B8796)">→ ${esc(e.mean)}</small>`:''}</div></div>`).join('');
+ const mc=k=>{const s=A.markets[k]||{},on=mk===k,n=k==='DMC'?A.dmc.length:new Set(A.tours.filter(x=>x.mk===k||String(x.mk).split('/').includes(k)).map(x=>x.ag)).size;
+  return `<button class="card mk ${on?'on':''}" data-mk="${k}"><small>${MK_NAME[k]}</small><b>${n} ${k==='DMC'?'':'турфирм'}</b><small>${k==='DMC'?A.dmc.filter(x=>x.danger==='высокая').length+' опасных':(s.tours||0)+' туров · '+(s.kz||0)+' с Казахстаном'+(s.perDay?' · ~$'+s.perDay+'/день':'')}</small></button>`};
+ const P=A.prices||[],pr=P.slice(-12).reverse().map(p=>{const v=+p.pct,hasV=p.pct!==''&&!isNaN(v);return `<div class="item"><div style="flex:1;min-width:0"><div class="tt">${esc(p.hotel)} · ${esc(p.room)}${+p.qty>1?' ×'+p.qty:''}</div><small>${esc(p.grp)}${p.from?' · '+esc(p.from)+'–'+esc(p.to):''} · проверено ${esc(p.checked)}</small></div><div style="text-align:right;white-space:nowrap">${(+p.our||0).toLocaleString('ru')} ₸<br><small>${p.min?'сайты от '+(+p.min).toLocaleString('ru')+' ₸ · '+esc(p.where):'на сайтах нет цены'}</small></div><b style="width:56px;text-align:right;color:${!hasV?'var(--muted)':v>=0?'var(--ok)':'var(--bad)'}">${hasV?(v>0?'+':'')+v+'%':'—'}</b></div>`}).join('');
+ $('#aa').innerHTML=`<p class="lead" style="margin-top:-4px">${esc(A.updated)} · <a href="${esc(A.compUrl)}" target="_blank">таблица конкурентов ↗</a></p>
+ <div class="grid mks">${['ID','MY','SG','DMC'].map(mc).join('')}</div>
+ <div class="card" style="margin-top:14px"><h2>${isD?'DMC в Центральной Азии':'Кто продаёт Центральную Азию — '+MK_NAME[mk]}</h2><p class="hint" style="margin-top:0">${isD?'Наземные компании в Узбекистане, Казахстане, Кыргызстане. Красный — опасный конкурент.':'Нажмите на турфирму — увидите все её туры. Цена — за человека, вместе с перелётом.'}</p><div class="list">${isD?dm:rows||'<p>Пока пусто.</p>'}</div></div>
+ ${ev?`<div class="card" style="margin-top:14px"><h2>Что происходит на рынке</h2><div class="list">${ev}</div></div>`:''}
+ <div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+  <div class="card"><small style="color:var(--muted)">Земля в Казахстане за ночь</small><div style="font-size:26px;font-weight:700;margin-top:4px">$${esc(A.landMarket||'?')} <small style="font-size:14px;color:var(--muted)">рынок</small> · $${esc(A.landKW||'?')} <small style="font-size:14px;color:var(--muted)">мы</small></div><small style="color:var(--muted)">${esc(A.landMarketNote)} · ${esc(A.landKWNote)}</small></div>
+ </div>
+ <div class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">🏨 Цены отелей: мы и сайты</h2><span class="sp"></span>${A.priceUrl?`<a href="${esc(A.priceUrl)}" target="_blank">вся база ↗</a>`:''}</div><p class="hint" style="margin-top:6px">За 1 номер за ночь. Плюс — мы дешевле самого дешёвого сайта, минус — сайт дешевле нас.</p><div class="list">${pr||'<p>Цен пока нет.</p>'}</div></div>`;
+ m.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{anaM=b.dataset.mk;vAna()});
+ m.querySelectorAll('.ag').forEach(b=>b.onclick=e=>{if(e.target.closest('a'))return;const g=AG[b.dataset.ag];
+  dlg(`<h2>${esc(b.dataset.ag)}</h2><div class="chs" style="margin-bottom:10px">${chips(chOf(b.dataset.ag))}</div><div class="list">${g.ex.map(x=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(x.tour)}</b><br><small>${esc(x.cc)}${x.days?' · '+esc(x.days)+' дн.':''}${x.air?' · '+esc(x.air):''}${x.dates?' · '+esc(x.dates):''}</small>${x.note?`<br><small style="color:var(--muted)">${esc(x.note)}</small>`:''}</div><div style="text-align:right;white-space:nowrap">${x.usd?'<b>$'+(+x.usd).toLocaleString('ru')+'</b>':'—'}<br>${x.url?`<a href="${esc(x.url)}" target="_blank">открыть ↗</a>`:''}</div></div>`).join('')}</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn ghost" onclick="close_()">Закрыть</button></div>`);$('#dlg').style.maxWidth='720px'})}
+
 async function vBookings(){m.innerHTML=`<div class="view"><div class="row"><h1>📋 Брони ${qb('bookings')}</h1><span class="sp"></span><button class="btn main" id="bnew">＋ Новая группа</button></div><p class="lead">Все группы и их статус. Нажмите на группу, чтобы открыть карточку.</p><div id="bb"><div class="skel"></div></div></div>`;
  $('#bnew').onclick=()=>bkEdit(null);
  try{BK=await call('api_bookings')}catch(e){return err(e)}

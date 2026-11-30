@@ -853,3 +853,29 @@ function api_saveIntro(id, name, blocks) {
   var s = bkSheets_(); bkLog_(s.h, id, 'Вводные данные сохранены: ' + name + '.docx (Personal)');
   return { url: f.getUrl(), folder: dir.getUrl() };
 }
+
+// ===================== АНАЛИТИКА (01.12.2026): конкуренты + цены отелей. Только чтение таблиц. =====================
+var COMP_SS_ = '10TOiFdFwo5Rs2Oq4-l_a7ynsWNGOOO_mN943ODaroSE', PRICE_SS_ = '1CrnsyWPX6mAQB4Yvpy_lGfACzlWlrTKKBnjV9-fjPNg';
+function api_analytics(fresh) {
+  var c = CacheService.getScriptCache();
+  if (!fresh) { var h = c.get('ana2'); if (h) return JSON.parse(h); }
+  var ss = SpreadsheetApp.openById(COMP_SS_), out = { at: new Date().toISOString(), compUrl: ss.getUrl(), priceUrl: '' };
+  var dv = function (n, r) { var sh = ss.getSheetByName(n); return sh ? sh.getRange(r).getDisplayValues() : []; };
+  var main = dv('Главное', 'A1:E12');
+  out.updated = (main[1] && main[1][0]) || '';
+  out.markets = {}; [5, 6, 7].forEach(function (i) { var r = main[i] || []; if (r[0]) out.markets[r[0]] = { tours: +r[1] || 0, kz: +r[2] || 0, perDay: +r[3] || 0, week: +r[4] || 0 }; });
+  out.landMarket = (main[9] || [])[1] || ''; out.landMarketNote = (main[9] || [])[2] || ''; out.landKW = (main[10] || [])[1] || ''; out.landKWNote = (main[10] || [])[2] || '';
+  var t = dv('Туры', 'A2:W400').filter(function (r) { return r[2]; });
+  out.tours = t.map(function (r) { return { date: r[0], mk: r[1], ag: r[2], tour: r[3], cc: r[4], days: r[5], price: r[6], cur: r[7], usd: r[8], day: r[9], fl: r[10], air: r[11], dates: r[12], ch: r[13], url: r[14], note: r[16] }; });
+  out.agencies = dv('Агентства', 'A2:I300').filter(function (r) { return r[0]; }).map(function (r) { return { ag: r[0], mk: r[1], site: r[2], ig: r[3], igF: r[4], tt: r[5], fb: r[6], yt: r[7] }; });
+  var dm = dv('DMC', 'A2:J300'), stop = false;
+  out.dmc = []; dm.forEach(function (r) { if (/^Исключены/i.test(r[0])) stop = true; if (!stop && r[0]) out.dmc.push({ name: r[0], cc: r[1], bahasa: r[2], markets: r[3], offer: r[5], url: r[6], danger: r[7] }); });
+  out.events = dv('Рынок', 'A2:E500').filter(function (r) { return r[2]; }).map(function (r) { return { date: r[0], mk: r[1], fact: r[2], mean: r[3], src: r[4] }; }).reverse().slice(0, 40);
+  try {
+    var ps = SpreadsheetApp.openById(PRICE_SS_), pv = ps.getSheetByName('Цены').getRange('A2:T300').getDisplayValues();
+    out.priceUrl = ps.getUrl();
+    out.prices = pv.filter(function (r) { return r[2] && r[8]; }).map(function (r) { return { checked: r[0], grp: r[1], hotel: r[2], city: r[3], from: r[4], to: r[5], room: r[6], qty: r[7], our: r[8], min: r[16], where: r[17], pct: r[18] }; });
+  } catch (e) { out.prices = []; out.priceErr = String(e); }
+  try { c.put('ana2', JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
