@@ -97,7 +97,13 @@ select:focus,input:focus{outline:2px solid var(--teal);outline-offset:1px}
 .toast.on{opacity:1}
 .foot{color:var(--mut);font-size:13px;text-align:center;margin-top:24px}
 .ponly{display:none}
-@media print{.hero,.noprint,.dact,.handle,.dsel,.ex,.lang{display:none!important}body{background:#fff}.card{border:0;padding:0}.ponly{display:block}main{margin:0}}
+@media print{@page{size:A4;margin:14mm 12mm}.hero,.noprint,.dact,.handle,.dsel,.ex,.lang,.ctl,#fmsg,#pmsg,#rmsg,.foot,#xing{display:none!important}
+body{background:#fff;font-size:12.5px}.card{border:0;padding:0;margin:0 0 10px}.ponly{display:block}main{margin:0;max-width:none;padding:0}
+.day{break-inside:avoid;padding:7px 0}.dt{font-size:13px}.px{font-size:12px}.route,.pbar{background:none!important;padding:0}
+.sh h2{font-size:17px}.num{display:none}input,select{border:0;padding:0;height:auto;-webkit-appearance:none;appearance:none;background:none}
+.phd{display:flex!important;align-items:center;gap:14px;border-bottom:2px solid #E9B13F;padding-bottom:10px;margin-bottom:12px}
+.pft{display:block!important;margin-top:14px;padding-top:8px;border-top:1px solid #D9E4F2;font-size:11px;color:#5D6A8C}}
+.phd,.pft{display:none}
 </style>
 </head>
 <body>
@@ -107,7 +113,7 @@ select:focus,input:focus{outline:2px solid var(--teal);outline-offset:1px}
  <h1 data-t="h1"></h1><p class="sub" data-t="sub"></p>
 </div></header>
 <main>
- <div class="ponly"><h1 style="color:var(--ink);margin:0 0 4px">King Wings Planner</h1><p id="pHead" style="margin:0 0 12px"></p></div>
+ <div class="phd"><img src="https://trip.kingwingstravel-dmc.com/logo.png" alt="King Wings Travel" style="height:46px"><div><div style="font-family:'Source Serif 4',Georgia,serif;font-size:20px;color:#1A1F47">King Wings Travel · Central Asia DMC</div><div id="pHead" style="font-size:12.5px;color:#5D6A8C"></div></div></div>
 
  <section class="card noprint">
   <div class="sh"><span class="num">1</span><div><h2 data-t="s1"></h2><p class="hint" data-t="s1h"></p></div></div>
@@ -145,7 +151,7 @@ select:focus,input:focus{outline:2px solid var(--teal);outline-offset:1px}
   <div class="stay" id="stay"></div>
  </section>
 
- <section class="card">
+ <section class="card noprint">
   <div class="sh"><span class="num noprint">4</span><div><h2 data-t="s4"></h2><p class="hint noprint" data-t="s4h"></p></div></div>
   <div class="row2">
    <div><label class="l" for="pax" data-t="pax"></label><input type="number" id="pax" min="1" max="200" value="20"></div>
@@ -153,6 +159,7 @@ select:focus,input:focus{outline:2px solid var(--teal);outline-offset:1px}
    <div><label class="l" for="ml" data-t="meals"></label><select id="ml"></select></div>
    <div><label class="l" for="ag" data-t="agency"></label><input type="text" id="ag" autocomplete="organization"></div>
   </div>
+  <label class="l" for="ct" data-t="contact"></label><input type="text" id="ct" autocomplete="tel" inputmode="email">
   <div id="rmsg"></div>
   <div class="btns noprint">
    <a class="bt main" id="wa" href="#" target="_blank" rel="noopener" style="text-decoration:none"></a>
@@ -162,6 +169,7 @@ select:focus,input:focus{outline:2px solid var(--teal);outline-offset:1px}
   </div>
  </section>
  <p class="foot" data-t="foot"></p>
+ <div class="pft">King Wings Travel · partnerships@kingwingstravel-dmc.com · WhatsApp +7 778 313 8201 · kingwingstravel-dmc.com</div>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -201,7 +209,7 @@ d1:(x)=>`Morning program · check-out · transfer, ${x}`,
 d2:(x)=>`Check-out · transfer, ${x}`,
 nightTr:(x)=>`farewell dinner · night transfer, ${x}`,
 fly:(a,b)=>`Flight ${a} → ${b} (about 1.5 h)`,road:(a,b)=>`Road ${a} → ${b} via the Korday border (5–6 h with the border)`,
-eve:c=>`evening walk in ${c}`,co:'Check-out',dd:'days',d1n:'day',lnk:'Copy link',lnkOk:'Link copied — send it to a colleague or to us',det:'Photos and details ↗',freeI:'Free time instead of:',nt:'night',
+eve:c=>`evening walk in ${c}`,co:'Check-out',dd:'days',d1n:'day',contact:'Your WhatsApp or e-mail (so we can reply)',lnk:'Copy link',lnkOk:'Link copied — send it to a colleague or to us',det:'Photos and details ↗',freeI:'Free time instead of:',nt:'night',
 xL:'Border crossings',kk:'Kazakhstan ↔ Kyrgyzstan',kor:'Korday border (Almaty – Bishkek)',keg:'Kegen–Karkara border (Kolsai – Karakol), one way',ku:'Uzbekistan ↔ Kazakhstan',fl1:'Flight Tashkent – Almaty',tur:'By road via Turkistan (ziarah Khoja Ahmed Yasawi)',
 kegKZKG:'Morning at Kolsai lake · Kegen–Karkara border → Karakol (4–5 h on the road)',kegKGKZ:'Karakol → Kegen–Karkara border → Saty village near Kolsai (4–5 h on the road)',
 tu1:'Road Tashkent → Kaplanbek border (on foot, our car waits on each side) → Shymkent → Turkistan: ziarah Khoja Ahmed Yasawi',tu2:'Turkistan → Shymkent city tour · evening flight Shymkent → Almaty',
@@ -239,7 +247,7 @@ d1:(x)=>`Program pagi · check-out · transfer, ${x}`,
 d2:(x)=>`Check-out · transfer, ${x}`,
 nightTr:(x)=>`makan malam perpisahan · transfer malam, ${x}`,
 fly:(a,b)=>`Penerbangan ${a} → ${b} (sekitar 1,5 jam)`,road:(a,b)=>`Jalan darat ${a} → ${b} melalui perbatasan Korday (5–6 jam termasuk perbatasan)`,
-eve:c=>`jalan sore di ${c}`,co:'Check-out',dd:'hari',d1n:'hari',lnk:'Salin tautan',lnkOk:'Tautan disalin — kirim ke rekan atau ke kami',det:'Foto dan detail ↗',freeI:'Waktu bebas, menggantikan:',nt:'malam',
+eve:c=>`jalan sore di ${c}`,co:'Check-out',dd:'hari',d1n:'hari',contact:'WhatsApp atau e-mail Anda (agar kami bisa membalas)',lnk:'Salin tautan',lnkOk:'Tautan disalin — kirim ke rekan atau ke kami',det:'Foto dan detail ↗',freeI:'Waktu bebas, menggantikan:',nt:'malam',
 xL:'Perlintasan perbatasan',kk:'Kazakhstan ↔ Kirgizstan',kor:'Perbatasan Korday (Almaty – Bishkek)',keg:'Perbatasan Kegen–Karkara (Kolsai – Karakol), satu arah',ku:'Uzbekistan ↔ Kazakhstan',fl1:'Penerbangan Tashkent – Almaty',tur:'Jalan darat via Turkistan (ziarah Khoja Ahmed Yasawi)',
 kegKZKG:'Pagi di Danau Kolsai · perbatasan Kegen–Karkara → Karakol (4–5 jam perjalanan)',kegKGKZ:'Karakol → perbatasan Kegen–Karkara → desa Saty dekat Kolsai (4–5 jam perjalanan)',
 tu1:'Jalan darat Tashkent → perbatasan Kaplanbek (jalan kaki, mobil kami menunggu di kedua sisi) → Shymkent → Turkistan: ziarah Khoja Ahmed Yasawi',tu2:'Turkistan → tur kota Shymkent · penerbangan sore Shymkent → Almaty',
@@ -347,7 +355,7 @@ const cname=k=>({UZ:'Uzbekistan',KZ:'Kazakhstan',KG:L==='id'?'Kirgizstan':'Kyrgy
 const lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function nextWd(from,days,ofs){let s=addD(iso(Date.now()),ofs);for(let i=0;i<7;i++){if(!days||days.includes(wd(s)))return s;s=addD(s,1)}return s}
-function def(){const a=nextWd(0,[1],60);return{lang:'en',on:{UZ:true,KZ:true,KG:false},af:'OD751',ac:'TAS',at:'21:00',ad:a,df:'KC8131',dcy:'ALA',dtm:'22:00',dd:addD(a,7),pax:20,ht:'4',ml:'2',ag:'',ord:0,cnt:null,cntKey:'',edits:{},mode:{kgkz:'korday',kzuz:'fly'}}}
+function def(){const a=nextWd(0,[1],60);return{lang:'en',on:{UZ:true,KZ:true,KG:false},af:'OD751',ac:'TAS',at:'21:00',ad:a,df:'KC8131',dcy:'ALA',dtm:'22:00',dd:addD(a,7),pax:20,ht:'4',ml:'2',ag:'',ct:'',ord:0,cnt:null,cntKey:'',edits:{},mode:{kgkz:'korday',kzuz:'fly'}}}
 function load(){try{const x=JSON.parse(localStorage.getItem('kw_builder_v1')||'null');if(x&&x.ad){const d=Object.assign(def(),x);d.mode=Object.assign({kgkz:'korday',kzuz:'fly'},x.mode||{});return d}}catch(e){}return def()}
 function save(){try{localStorage.setItem('kw_builder_v1',JSON.stringify(S))}catch(e){}}
 
@@ -365,14 +373,14 @@ function fillStatic(){
  $('ht').innerHTML=`<option value="4">${t('h4')}</option><option value="3">${t('h3')}</option>`;$('ht').value=S.ht;
  $('ml').innerHTML=['m2','m1','m0'].map((k,i)=>`<option value="${2-i}">${t(k)}</option>`).join('');$('ml').value=S.ml;
  $('wa').textContent=t('wa');$('cp').textContent=t('cp');$('lk').textContent=t('lnk');$('pr').textContent=t('pr');
- $('ad').value=S.ad;$('dd').value=S.dd;$('at').value=S.at;$('dtm').value=S.dtm;$('pax').value=S.pax;$('ag').value=S.ag;
+ $('ad').value=S.ad;$('dd').value=S.dd;$('at').value=S.at;$('dtm').value=S.dtm;$('pax').value=S.pax;$('ag').value=S.ag;$('ct').value=S.ct||'';
  $('exs').innerHTML=PROGS.map(g=>`<button class="pc ${S.prog===g.k?'on':''}" data-ex="${g.k}"><span class="ty ${g.type}">${t('ty')[g.type]}</span><b>${esc(g[L])}</b><small>${g.n} ${t('dd')} · ${g.cs.join(' · ')}${g.season?' · '+g.season[L]:''}</small></button>`).join('');
  document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>loadProg(b.dataset.ex));
  $('dd').readOnly=!!S.prog;
 }
 function loadProg(k){
  const g=PROGS.find(x=>x.k===k);if(!g)return;
- const keep={lang:S.lang,pax:S.pax,ht:S.ht,ml:S.ml,ag:S.ag};
+ const keep={lang:S.lang,pax:S.pax,ht:S.ht,ml:S.ml,ag:S.ag,ct:S.ct};
  S=Object.assign(def(),keep);S.prog=k;S.porder=null;S.poff={};
  S.on={UZ:g.cs.includes('UZ'),KZ:g.cs.includes('KZ'),KG:g.cs.includes('KG')};
  if(k==='03')S.mode.kzuz='turk';
@@ -583,6 +591,7 @@ function text(){
  `${t('depL')}: ${pl(Dp.c)} ${fmtD(S.dd,{weekday:'short',day:'numeric',month:'short',year:'numeric'})} ${Dp.t}${Dp.f?' ('+Dp.f.f+')':''}`];
  if(S.prog){const g=PROGS.find(x=>x.k===S.prog);lines.splice(2,0,`${t('ready')}: ${g[L]} (${g.n} ${t('dd')})`)}
  if(S.ag)lines.push(`${t('agL')}: ${S.ag}`);
+ if(S.ct)lines.push(`Contact: ${S.ct}`);
  lines.push('');
  P.forEach((d,i)=>lines.push(`${t('day')} ${i+1} (${fmtD(addD(S.ad,i))}): ${dayText(d)}`));
  lines.push('',t('ask'));
@@ -593,9 +602,21 @@ function run(){build();if(P.length)draw();else{$('days').innerHTML='';$('stay').
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{L=S.lang=b.dataset.l;fillStatic();run()});
 const bind=(id,k,reset)=>$(id).addEventListener('change',()=>{S[k]=$(id).value;if(reset){S.cnt=null;S.edits={};S.order=null}fillStatic();run()});
 bind('af','af',1);bind('df','df',1);bind('ac','ac',1);bind('dcy','dcy',1);bind('at','at',1);bind('dtm','dtm',1);bind('ad','ad',1);bind('dd','dd',1);
-['pax','ht','ml','ag'].forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;msgs('rmsg',[]);save();waLink();$('pHead').textContent=headLine()}));
+['pax','ht','ml','ag','ct'].forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;msgs('rmsg',[]);save();waLink();$('pHead').textContent=headLine()}));
 function waLink(){if(P.length)$('wa').href='https://wa.me/'+WA[L]+'?text='+encodeURIComponent(text())}
-$('wa').addEventListener('click',e=>{if(!P.length||!(+S.pax>0)){e.preventDefault();msgs('rmsg',[['bad',t('ePax')]]);return}waLink()});
+const API='https://script.google.com/macros/s/AKfycbyTRoxbw9rRlwUbWw06zlaZxLTizIoYfIYXwujAWFemXn_5wO6IukS6QlVaL-qjMa7x/exec';
+function devId(){try{let d=localStorage.getItem('kw_dev');if(!d){d=Math.random().toString(36).slice(2,12);localStorage.setItem('kw_dev',d)}return d}catch(e){return''}}
+let lastSent='';
+function sendReq(){try{
+ const g=S.prog?PROGS.find(x=>x.k===S.prog):null,A=arrInfo(),Dp=depInfo();
+ const title=g?g[L]+' · '+g.n+' '+t('dd'):(['UZ','KZ','KG'].filter(k=>S.on[k]).join('+')+' · '+P.length+' '+t('dd'));
+ const o={};SK.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
+ const q={act:'req',d:devId(),ag:S.ag||'',c:S.ct||'',n:S.pax,h:S.ht,m:S.ml,l:L,p:g?g.slug:'planner',t:title,a:S.ad,z:S.dd,x:text().slice(0,3500),u:BURL+'#p='+enc(o)};
+ const key=JSON.stringify(q);if(key===lastSent)return;lastSent=key;
+ const url=API+'?'+Object.keys(q).map(k=>k+'='+encodeURIComponent(q[k])).join('&');
+ if(window.fetch)fetch(url,{mode:'no-cors'}).catch(()=>{});else (new Image()).src=url;
+}catch(e){}}
+$('wa').addEventListener('click',e=>{if(!P.length||!(+S.pax>0)){e.preventDefault();msgs('rmsg',[['bad',t('ePax')]]);return}waLink();sendReq()});
 let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
 if(framed)$('pr').hidden=true;
 $('cp').onclick=async()=>{if(!P.length)return;const s=text();try{await navigator.clipboard.writeText(s)}catch(e){const a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}toast(t('copied'))};
