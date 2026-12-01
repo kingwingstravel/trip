@@ -19,7 +19,7 @@ self.addEventListener("fetch",e=>{
  let u;try{u=new URL(e.request.url)}catch(x){return}
  if(BOT.test(u.hostname))return;
  /* 22.11.2026: меню, сайт программ, админка и значки — не через этот кэш (иначе браузер показывал старую версию меню) */
- if(u.origin===self.location.origin && /^\/(menu|programs|apps|admin)\//.test(u.pathname))return;
+ if(u.origin===self.location.origin && /^\/(menu|programs|apps|admin|planner)\//.test(u.pathname))return;
  /* 23.11.2026: страница группы всегда проверяется заново (no-cache), иначе значок на экране iPhone долго показывал старую версию */
  const req=e.request.mode==="navigate"?new Request(e.request.url,{cache:"no-cache",credentials:"same-origin"}):e.request;
  const net=caches.open(C).then(c=>fetch(req).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}));
