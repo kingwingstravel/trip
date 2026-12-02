@@ -105,6 +105,7 @@ body{background:#fff;font-size:12.5px}.card{border:0;padding:0;margin:0 0 10px}.
 .pft{display:block!important;margin-top:14px;padding-top:8px;border-top:1px solid #D9E4F2;font-size:11px;color:#5D6A8C}}
 .phd,.pft{display:none}
 
+.help{margin:12px 0 0;padding-left:20px;color:#D3DFEE;font-size:14px;line-height:1.55;max-width:640px}.help li::marker{color:#E9B13F;font-weight:700}
 .agbar{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:#D3DFEE;flex-wrap:wrap}
 .agbar b{color:#fff}.agbar .pro{background:var(--gold);color:var(--navy);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;letter-spacing:.4px}
 .agbar button{background:transparent;border:1px solid rgba(211,223,238,.5);color:#D3DFEE;border-radius:8px;padding:3px 10px;cursor:pointer;font-size:13px}
@@ -152,6 +153,7 @@ body{background:#fff;font-size:12.5px}.card{border:0;padding:0;margin:0 0 10px}.
  <div class="top"><div class="brand">KING <b>WINGS</b> PLANNER</div>
   <div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="id">ID</button></div></div>
  <h1 data-t="h1" id="h1"></h1><p class="sub" data-t="sub" id="sub"></p>
+ <ol class="help" id="help" hidden><li data-t="hp1"></li><li data-t="hp2"></li><li data-t="hp3"></li><li data-t="hp4"></li></ol>
  <div class="agbar" id="agbar" hidden><span class="pro">PRO</span><span data-t="agL2"></span> <b id="agn"></b><button id="agout" data-t="out"></button></div>
 </div></header>
 <div class="gate" id="gate" hidden><div class="gbox"><div class="brand">KING <b>WINGS</b> PLANNER <span class="pro" style="background:#E9B13F;color:#1C2642;font-size:11px;padding:2px 7px;border-radius:6px">PRO</span></div><h2 data-t="gT"></h2><p class="hint" data-t="gH"></p><label class="l" for="gc" data-t="gC"></label><input type="text" id="gc" inputmode="numeric" autocomplete="off" maxlength="12"><div id="gmsg"></div><div class="btns"><button class="bt main" id="gb" data-t="gB" style="width:100%"></button></div><p class="hint" style="margin-top:12px" data-t="gF"></p></div></div>
@@ -343,7 +345,7 @@ rS:'Single',rSs:'1 person',rD:'Twin / Double',rDs:'2 people',rTr:'Triple',rTrs:'
 bedOk:(n)=>`✓ Rooms fit everyone: ${n} beds for ${n} guests aged 6+.`,bedBad:(b,n)=>`Rooms give ${b} beds, but ${n} guests aged 6+ need a bed.`,
 fT:'Who books the international flights?',fA:'Our agency books them',fAs:'We send you the tickets. Internal flights in Central Asia are booked by King Wings.',
 fK:'King Wings books them (group fare)',fKs:'Group fare with fixed price. Internal flights are booked by King Wings too.',
-s6p:'Check and send',s6hp:'Check the list and send it. The price is made from this exact data.',wTtl:n=>`Traveller ${n} is a child: title should be MSTR (boy) or MISS (girl) — airlines need it.`,wTtl2:n=>`Traveller ${n} is 12+: title should be MR, MRS or MS.`,chT:'Ready to send?',
+s6p:'Check and send',hp1:'Choose a ready program or your countries, then the flights.',hp2:'Add travellers: name as in the passport + date of birth (or paste the list from Excel).',hp3:'Check rooms and who books the international flights.',hp4:'When all 6 checks are green — send to King Wings. Done.',s6hp:'Check the list and send it. The price is made from this exact data.',wTtl:n=>`Traveller ${n} is a child: title should be MSTR (boy) or MISS (girl) — airlines need it.`,wTtl2:n=>`Traveller ${n} is 12+: title should be MR, MRS or MS.`,chT:'Ready to send?',
 c1:'Flights and dates',c2:'Program days',c3:'Travellers — names and dates of birth',c4:'Rooms fit everyone',c5:'Who books international flights',c6:'Agency and contact',
 cFix:'Fix this above',
 pbT:'Price',pbX:'King Wings prices this exact list — every age, room and flight is already correct, so there are no re-quotes.',
@@ -351,7 +353,7 @@ waP:'Send to King Wings',csv:'Passenger list (Excel)',eChk:'Something is missing
 trvL:'Travellers',rmL:'Rooms',flL:'International flights',flA:'booked by the agency',flK:'booked by King Wings (group fare)',agentL:'Agent'});
 Object.assign(T.id,{pax:'Dewasa (12+)',kids:'Anak di bawah 12 — umur (mis. 4, 9)',eKids:'Umur anak: tulis angka 0 sampai 11, pisahkan dengan koma.',
 h1p:'Harga rombongan yang tepat dalam 15 menit',subp:'Isi data peserta sekali saja — nama dan tanggal lahir. Umur, kamar dan penerbangan kami cek untuk Anda. Tanpa hitung ulang, tanpa salah tiket.',
-agL2:'Agen:',out:'Keluar',gT:'Planner Pro',gH:'Untuk agen mitra King Wings. Masukkan kode agen pribadi Anda.',gC:'Kode agen',gB:'Masuk',gF:'Belum punya kode? Hubungi King Wings via WhatsApp +7 702 542 39 23.',gBad:'Kode tidak ditemukan. Cek kodenya atau tanya King Wings.',
+agL2:'Agen:',out:'Keluar',gT:'Planner Pro',gH:'Untuk agen mitra King Wings. Masukkan kode agen pribadi Anda.',gC:'Kode agen',gB:'Masuk',gF:'Belum punya kode? Hubungi King Wings via WhatsApp +7 778 313 8201.',gBad:'Kode tidak ditemukan. Cek kodenya atau tanya King Wings.',
 pT:'Peserta',pTh:'Nama persis seperti di paspor + tanggal lahir. Umur dihitung pada tanggal kedatangan — aturan yang sama dengan maskapai dan hotel.',
 cT:'Sapaan',cN:'Nama lengkap (sesuai paspor)',cB:'Tanggal lahir',cA:'Kategori',tAdd:'+ Tambah peserta',tPst:'Tempel daftar dari Excel',
 pstL:'Tempel dari Excel atau WhatsApp: satu peserta per baris — sapaan, nama, tanggal lahir (mis. 12.03.1985).',pstOk:'Tambahkan ke daftar',cancel:'Batal',
@@ -365,7 +367,7 @@ rS:'Single',rSs:'1 orang',rD:'Twin / Double',rDs:'2 orang',rTr:'Triple',rTrs:'3 
 bedOk:(n)=>`✓ Kamar cukup untuk semua: ${n} tempat tidur untuk ${n} peserta usia 6+.`,bedBad:(b,n)=>`Kamar memberi ${b} tempat tidur, tetapi ${n} peserta usia 6+ butuh tempat tidur.`,
 fT:'Siapa yang memesan penerbangan internasional?',fA:'Travel kami yang memesan',fAs:'Kami kirim tiketnya ke King Wings. Penerbangan dalam Asia Tengah dipesan oleh King Wings.',
 fK:'King Wings yang memesan (tarif grup)',fKs:'Tarif grup dengan harga tetap. Penerbangan dalam Asia Tengah juga dipesan oleh King Wings.',
-s6p:'Cek dan kirim',s6hp:'Cek daftarnya lalu kirim. Harga dibuat dari data persis ini.',wTtl:n=>`Peserta ${n} adalah anak: sapaan harus MSTR (laki-laki) atau MISS (perempuan) — maskapai memerlukannya.`,wTtl2:n=>`Peserta ${n} berusia 12+: sapaan harus MR, MRS atau MS.`,chT:'Siap dikirim?',
+s6p:'Cek dan kirim',hp1:'Pilih program siap atau negara, lalu penerbangannya.',hp2:'Isi peserta: nama sesuai paspor + tanggal lahir (atau tempel daftar dari Excel).',hp3:'Cek kamar dan siapa yang memesan penerbangan internasional.',hp4:'Jika 6 cek sudah hijau — kirim ke King Wings. Selesai.',s6hp:'Cek daftarnya lalu kirim. Harga dibuat dari data persis ini.',wTtl:n=>`Peserta ${n} adalah anak: sapaan harus MSTR (laki-laki) atau MISS (perempuan) — maskapai memerlukannya.`,wTtl2:n=>`Peserta ${n} berusia 12+: sapaan harus MR, MRS atau MS.`,chT:'Siap dikirim?',
 c1:'Penerbangan dan tanggal',c2:'Hari program',c3:'Peserta — nama dan tanggal lahir',c4:'Kamar cukup untuk semua',c5:'Siapa memesan penerbangan internasional',c6:'Travel dan kontak',
 cFix:'Perbaiki di atas',
 pbT:'Harga',pbX:'King Wings menghitung harga dari daftar persis ini — setiap umur, kamar dan penerbangan sudah benar, jadi tidak ada hitung ulang.',
@@ -738,7 +740,10 @@ function proInit(){
  if(!Array.isArray(S.trv))S.trv=[];if(!S.trv.length)S.trv=[{t:'MR',n:'',b:'',f:false}];
  if(!S.rm)sugRooms();
  try{const a=JSON.parse(localStorage.getItem('kw_pro_agent')||'null');if(a&&AGH[a.h])AGENT={h:a.h,n:AGH[a.h]}}catch(e){}
- gateShow();
+ let lk=null;try{lk=new URLSearchParams(location.search).get('k')}catch(e){}
+ if(lk&&!AGENT){$('gate').hidden=true;sha(lk).then(h=>{if(AGH[h]){AGENT={h,n:AGH[h]};try{localStorage.setItem('kw_pro_agent',JSON.stringify({h}))}catch(e){}if(!S.ag&&AGENT.n!=='King Wings')S.ag=AGENT.n;fillStatic();run()}gateShow()}).catch(()=>gateShow())}else gateShow();
+ if(lk){try{const u=new URL(location.href);u.searchParams.delete('k');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}catch(e){}}
+ $('help').hidden=false;
  $('gb').onclick=gateTry;$('gc').addEventListener('keydown',e=>{if(e.key==='Enter')gateTry()});
  $('agout').onclick=()=>{try{localStorage.removeItem('kw_pro_agent')}catch(e){}AGENT=null;gateShow()};
  $('tadd').onclick=()=>{PMSG=null;S.trv.push({t:'MR',n:'',b:'',f:false});proDraw(true);save();const ins=document.querySelectorAll('#trl .nm input');if(ins.length)ins[ins.length-1].focus()};
@@ -831,7 +836,7 @@ document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{L=S.lang=b.d
 const bind=(id,k,reset)=>$(id).addEventListener('change',()=>{S[k]=$(id).value;if(reset){S.cnt=null;S.edits={};S.order=null}fillStatic();run()});
 bind('af','af',1);bind('df','df',1);bind('ac','ac',1);bind('dcy','dcy',1);bind('at','at',1);bind('dtm','dtm',1);bind('ad','ad',1);bind('dd','dd',1);
 ['pax','kids','ht','ml','ag','ct'].forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;msgs('rmsg',[]);save();waLink();$('pHead').textContent=headLine();if(PRO)proChk()}));
-function waLink(){if(P.length)$('wa').href='https://wa.me/'+WA[L]+'?text='+encodeURIComponent(text())}
+function waLink(){if(P.length)$('wa').href='https://wa.me/'+(PRO?WA.en:WA[L])+'?text='+encodeURIComponent(text())}
 const API='https://script.google.com/macros/s/AKfycbyTRoxbw9rRlwUbWw06zlaZxLTizIoYfIYXwujAWFemXn_5wO6IukS6QlVaL-qjMa7x/exec';
 function devId(){try{let d=localStorage.getItem('kw_dev');if(!d){d=Math.random().toString(36).slice(2,12);localStorage.setItem('kw_dev',d)}return d}catch(e){return''}}
 let lastSent='';
