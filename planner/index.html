@@ -156,7 +156,7 @@ body{background:#fff;font-size:12.5px}.card{border:0;padding:0;margin:0 0 10px}.
 </head>
 <body>
 <header class="hero noprint"><div class="hin">
- <div class="top"><div class="brand">KING <b>WINGS</b> PLANNER</div>
+ <div class="top"><div class="brand" id="brandT">KING <b>WINGS</b> PLANNER</div>
   <div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="id">ID</button></div></div>
  <h1 data-t="h1" id="h1"></h1><p class="sub" data-t="sub" id="sub"></p>
  <ol class="help" id="help" hidden><li data-t="hp1"></li><li data-t="hp2"></li><li data-t="hp3"></li><li data-t="hp4"></li></ol>
@@ -739,7 +739,7 @@ function bedNeed(){const c=cats();return c.a+c.c6}
 function sugRooms(){const c=cats();const tr=Math.min(c.c6,Math.floor(c.a/2));const rest=(c.a-2*tr)+(c.c6-tr);S.rm={s:rest%2,d:Math.floor(rest/2),tr}}
 function proInit(){
  if(!PRO)return;
- document.title='King Wings Planner Pro';$('appT').content='Planner Pro';
+ document.title='King Wings Planner Pro';$('brandT').innerHTML='KING <b>WINGS</b> PLANNER <span style="background:#E9B13F;color:#1C2642;font-size:11px;padding:2px 7px;border-radius:6px;margin-left:4px;vertical-align:2px">PRO</span>';$('appT').content='Planner Pro';
  $('h1').dataset.t='h1p';$('sub').dataset.t='subp';
  ['proT','proR','proChk','csv'].forEach(i=>$(i).hidden=false);$('paxw').hidden=true;$('kidsw').hidden=true;
  $('sendN').textContent='6';$('sendH').dataset.t='s6p';$('sendHint').dataset.t='s6hp';
