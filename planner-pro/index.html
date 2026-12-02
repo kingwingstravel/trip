@@ -746,6 +746,7 @@ function proInit(){
  if(!Array.isArray(S.trv))S.trv=[];if(!S.trv.length)S.trv=[{t:'MR',n:'',b:'',f:false}];
  if(!S.rm)sugRooms();
  try{const a=JSON.parse(localStorage.getItem('kw_pro_agent')||'null');if(a&&AGH[a.h])AGENT={h:a.h,n:AGH[a.h]}}catch(e){}
+ if(/\/planner-pro\/kw(\/|$)/.test(location.pathname)){const h='5116fb200c3a296086cbf41ec15d05b1362bc157e3b958fa031b2810d8cd5a33';AGENT={h,n:AGH[h]};try{localStorage.setItem('kw_pro_agent',JSON.stringify({h}))}catch(e){}}
  let lk=null;try{lk=new URLSearchParams(location.search).get('k')}catch(e){}
  if(lk&&!AGENT){$('gate').hidden=true;sha(lk).then(h=>{if(AGH[h]){AGENT={h,n:AGH[h]};try{localStorage.setItem('kw_pro_agent',JSON.stringify({h}))}catch(e){}if(!S.ag&&AGENT.n!=='King Wings')S.ag=AGENT.n;fillStatic();run()}gateShow()}).catch(()=>gateShow())}else gateShow();
  if(lk&&!/\/planner-pro\/kw(\/|$)/.test(location.pathname)){try{const u=new URL(location.href);u.searchParams.delete('k');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}catch(e){}}
