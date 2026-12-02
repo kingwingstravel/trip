@@ -104,14 +104,57 @@ body{background:#fff;font-size:12.5px}.card{border:0;padding:0;margin:0 0 10px}.
 .phd{display:flex!important;align-items:center;gap:14px;border-bottom:2px solid #E9B13F;padding-bottom:10px;margin-bottom:12px}
 .pft{display:block!important;margin-top:14px;padding-top:8px;border-top:1px solid #D9E4F2;font-size:11px;color:#5D6A8C}}
 .phd,.pft{display:none}
+
+.agbar{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:#D3DFEE;flex-wrap:wrap}
+.agbar b{color:#fff}.agbar .pro{background:var(--gold);color:var(--navy);font-weight:700;font-size:11px;padding:2px 7px;border-radius:6px;letter-spacing:.4px}
+.agbar button{background:transparent;border:1px solid rgba(211,223,238,.5);color:#D3DFEE;border-radius:8px;padding:3px 10px;cursor:pointer;font-size:13px}
+.gate{position:fixed;inset:0;background:radial-gradient(120% 90% at 80% 10%,#1A4375 0%,#2D3B62 50%,#1C2642 100%);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.gbox{background:#fff;border-radius:16px;padding:24px;max-width:400px;width:100%}
+.gbox .brand{color:var(--navy);margin-bottom:10px}
+.gbox input{font-size:22px;letter-spacing:6px;text-align:center}
+.trh,.tr{display:grid;grid-template-columns:24px 92px 1fr 150px 112px 50px 34px;grid-template-areas:"n t nm dob bd foc x";gap:6px;align-items:center}
+.trh{font-size:12px;color:var(--mut);font-weight:600;padding:0 0 4px}
+.tr{padding:7px 0;border-top:1px solid var(--line)}
+.tr .n{grid-area:n;color:var(--mut);font-size:13px}.tr .t{grid-area:t}.tr .nm{grid-area:nm}.tr .dob{grid-area:dob}.tr .bd{grid-area:bd}.tr .foc{grid-area:foc;font-size:12px;display:flex;align-items:center;gap:4px;color:var(--mut)}.tr .x{grid-area:x}
+.tr input,.tr select{height:38px}
+.tr input.err{border-color:var(--bad);background:var(--badbg)}
+@media(max-width:640px){.trh{display:none}.tr{grid-template-columns:24px 1fr 1fr 40px;grid-template-areas:"n t t x" ". nm nm nm" ". dob bd foc"}}
+.bdg{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;white-space:nowrap}
+.bdg.a{background:#E6F1FB;color:#185FA5}.bdg.c6{background:#E1F5EE;color:#0F6E56}.bdg.c2{background:#FAEEDA;color:#633806}.bdg.i{background:#FAECE7;color:#993C1D}.bdg.q{background:#EEF1F6;color:#8A94AD}
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.sum .tot{font-weight:700;margin-right:4px}
+.paste textarea{width:100%;min-height:110px;border:1px solid #C5D3E6;border-radius:10px;padding:8px 10px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace}
+.rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:480px){.rooms{grid-template-columns:1fr}}
+.rm{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:#FAFCFF}
+.rm .rl{font-weight:600}.rm small{display:block;color:var(--mut);font-size:12.5px}
+.ctr{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:6px}
+.ctr button{width:38px;height:38px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:19px;cursor:pointer;color:var(--blue)}
+.ctr b{font-size:22px;min-width:26px}
+.bed{margin-top:10px;font-size:14px}
+.chk{list-style:none;padding:0;margin:12px 0 0}
+.chk li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px;align-items:flex-start}
+.chk li:first-child{border-top:0}
+.chk .y{color:var(--ok);font-weight:700;flex:none;width:18px}.chk .n{color:var(--bad);font-weight:700;flex:none;width:18px}
+.chk small{display:block;color:var(--mut);font-size:13px}
+.pbox{border:1.5px dashed var(--teal);border-radius:12px;padding:12px;margin-top:12px;background:#F2FAFB;font-size:14.5px}
+.pbox b{display:block;font-size:15.5px;margin-bottom:2px}
+.bt.off{opacity:.45;cursor:not-allowed}
+.who{display:grid;gap:8px;margin-top:6px}
+.who label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;background:#fff}
+.who label.on{border-color:var(--blue);background:#E8F1FC}
+.who input{margin-top:4px}
+.who small{display:block;color:var(--mut);font-size:13px}
 </style>
 </head>
 <body>
 <header class="hero noprint"><div class="hin">
  <div class="top"><div class="brand">KING <b>WINGS</b> PLANNER</div>
   <div class="lang" role="group" aria-label="Language"><button data-l="en">EN</button><button data-l="id">ID</button></div></div>
- <h1 data-t="h1"></h1><p class="sub" data-t="sub"></p>
+ <h1 data-t="h1" id="h1"></h1><p class="sub" data-t="sub" id="sub"></p>
+ <div class="agbar" id="agbar" hidden><span class="pro">PRO</span><span data-t="agL2"></span> <b id="agn"></b><button id="agout" data-t="out"></button></div>
 </div></header>
+<div class="gate" id="gate" hidden><div class="gbox"><div class="brand">KING <b>WINGS</b> PLANNER <span class="pro" style="background:#E9B13F;color:#1C2642;font-size:11px;padding:2px 7px;border-radius:6px">PRO</span></div><h2 data-t="gT"></h2><p class="hint" data-t="gH"></p><label class="l" for="gc" data-t="gC"></label><input type="text" id="gc" inputmode="numeric" autocomplete="off" maxlength="12"><div id="gmsg"></div><div class="btns"><button class="bt main" id="gb" data-t="gB" style="width:100%"></button></div><p class="hint" style="margin-top:12px" data-t="gF"></p></div></div>
 <main>
  <div class="phd"><img src="https://trip.kingwingstravel-dmc.com/logo.png" alt="King Wings Travel" style="height:46px"><div><div style="font-family:'Source Serif 4',Georgia,serif;font-size:20px;color:#1A1F47">King Wings Travel · Central Asia DMC</div><div id="pHead" style="font-size:12.5px;color:#5D6A8C"></div></div></div>
 
@@ -151,21 +194,48 @@ body{background:#fff;font-size:12.5px}.card{border:0;padding:0;margin:0 0 10px}.
   <div class="stay" id="stay"></div>
  </section>
 
- <section class="card noprint">
-  <div class="sh"><span class="num noprint">4</span><div><h2 data-t="s4"></h2><p class="hint noprint" data-t="s4h"></p></div></div>
+ <section class="card noprint" id="proT" hidden>
+  <div class="sh"><span class="num">4</span><div><h2 data-t="pT"></h2><p class="hint" data-t="pTh"></p></div></div>
+  <div class="trh"><span>#</span><span data-t="cT"></span><span data-t="cN"></span><span data-t="cB"></span><span data-t="cA"></span><span>FOC</span><span></span></div>
+  <div id="trl"></div>
+  <div class="btns" style="margin-top:10px"><button class="bt sec" id="tadd" data-t="tAdd"></button><button class="bt sec" id="tpst" data-t="tPst"></button></div>
+  <div class="paste" id="pstw" hidden><label class="l" for="pst" data-t="pstL"></label><textarea id="pst" placeholder="MR AHMAD FAUZI	12.03.1985&#10;MRS SITI AMINAH	05.11.1990&#10;MSTR RAFI	21.07.2017"></textarea>
+   <div class="btns" style="margin-top:8px"><button class="bt main" id="pstok" data-t="pstOk"></button><button class="bt sec" id="pstno" data-t="cancel"></button></div></div>
+  <div class="sum" id="tsum"></div>
+  <div id="tmsg"></div>
+ </section>
+
+ <section class="card noprint" id="proR" hidden>
+  <div class="sh"><span class="num">5</span><div><h2 data-t="rT"></h2><p class="hint" data-t="rTh"></p></div></div>
+  <div class="rooms">
+   <div class="rm"><div class="rl" data-t="rS"></div><small data-t="rSs"></small><div class="ctr"><button data-r="s" data-d="-1">−</button><b id="r_s">0</b><button data-r="s" data-d="1">+</button></div></div>
+   <div class="rm"><div class="rl" data-t="rD"></div><small data-t="rDs"></small><div class="ctr"><button data-r="d" data-d="-1">−</button><b id="r_d">0</b><button data-r="d" data-d="1">+</button></div></div>
+   <div class="rm"><div class="rl" data-t="rTr"></div><small data-t="rTrs"></small><div class="ctr"><button data-r="tr" data-d="-1">−</button><b id="r_tr">0</b><button data-r="tr" data-d="1">+</button></div></div>
+  </div>
+  <div class="bed" id="bed"></div>
+  <div class="btns" style="margin-top:8px"><button class="bt sec" id="rsug" data-t="rSug"></button></div>
+  <h3 style="margin:18px 0 4px;font-size:16px" data-t="fT"></h3>
+  <div class="who" id="who"></div>
+ </section>
+
+ <section class="card noprint" id="sendC">
+  <div class="sh"><span class="num noprint" id="sendN">4</span><div><h2 data-t="s4" id="sendH"></h2><p class="hint noprint" data-t="s4h" id="sendHint"></p></div></div>
   <div class="row2">
-   <div><label class="l" for="pax" data-t="pax"></label><input type="number" id="pax" min="1" max="200" value="20"></div>
+   <div id="paxw"><label class="l" for="pax" data-t="pax"></label><input type="number" id="pax" min="1" max="200" value="20"></div>
+   <div id="kidsw"><label class="l" for="kids" data-t="kids"></label><input type="text" id="kids" inputmode="numeric" placeholder="4, 9"></div>
    <div><label class="l" for="ht" data-t="hotel"></label><select id="ht"></select></div>
    <div><label class="l" for="ml" data-t="meals"></label><select id="ml"></select></div>
    <div><label class="l" for="ag" data-t="agency"></label><input type="text" id="ag" autocomplete="organization"></div>
   </div>
   <label class="l" for="ct" data-t="contact"></label><input type="text" id="ct" autocomplete="tel" inputmode="email">
+  <div id="proChk" hidden><ul class="chk" id="chk"></ul><div class="pbox" id="pbox"></div></div>
   <div id="rmsg"></div>
   <div class="btns noprint">
    <a class="bt main" id="wa" href="#" target="_blank" rel="noopener" style="text-decoration:none"></a>
    <button class="bt sec" id="cp"></button>
    <button class="bt sec" id="lk"></button>
    <button class="bt sec" id="pr"></button>
+   <button class="bt sec" id="csv" hidden></button>
   </div>
  </section>
  <p class="foot" data-t="foot"></p>
@@ -256,6 +326,51 @@ nTur:'Pos perbatasan Zhibek Zholy (Chernyaevka) ditutup untuk renovasi, jadi rom
 soonB:'Tajikistan (Samarkand – Panjakent via Jartepa) dan Turkmenistan (Khiva – Dashoguz via Shavat) — segera.',chg:'↻ Ganti tempat',
 req:'Permintaan program — King Wings Travel',grp:'Rombongan',arrL:'Kedatangan',depL:'Kepulangan',agL:'Travel',
 ask:'Mohon kirimkan harga untuk program ini.',ePax:'Isi jumlah peserta.'}};
+
+Object.assign(T.en,{pax:'Adults (12+)',kids:'Children under 12 — ages (e.g. 4, 9)',eKids:'Children\'s ages: write numbers from 0 to 11, separated by commas.',
+h1p:'Exact group price in 15 minutes',subp:'Enter your travellers once — names and dates of birth. Ages, rooms and flights are checked for you. No re-quotes, no ticket mistakes.',
+agL2:'Agent:',out:'Log out',gT:'Planner Pro',gH:'For King Wings partner agents. Enter your personal agent code.',gC:'Agent code',gB:'Enter',gF:'No code yet? Write to King Wings on WhatsApp +7 778 313 8201.',gBad:'Code not found. Check the code or ask King Wings.',
+pT:'Travellers',pTh:'Name exactly as in the passport + date of birth. Age is counted on the arrival date — the same rule airlines and hotels use.',
+cT:'Title',cN:'Full name (as in passport)',cB:'Date of birth',cA:'Category',tAdd:'+ Add traveller',tPst:'Paste list from Excel',
+pstL:'Paste from Excel or WhatsApp: one traveller per line — title, name, date of birth (e.g. 12.03.1985).',pstOk:'Add to the list',cancel:'Cancel',
+pstRes:(a,b)=>`Added: ${a}.`+(b?` Could not read ${b} line(s) — add them by hand.`:''),
+cat:{a:'Adult 12+',c6:'Child 6–11',c2:'Child 2–5',i:'Infant 0–1',q:'—'},tot:n=>`${n} travellers`,focN:n=>`FOC ${n}`,
+eName:n=>`Traveller ${n}: name — Latin letters only, exactly as in the passport.`,eDob:n=>`Traveller ${n}: date of birth is missing or wrong.`,
+wCross:(n,a,b)=>`Traveller ${n} turns ${b} during the trip (${a} on arrival). Airlines use the age on the flight date — we keep both in mind.`,
+wFoc:'FOC (free tour leader) is usually 1 per 10 or 15 paying guests.',eNone:'Add at least one traveller.',
+rT:'Rooms and flights',rTh:'We suggest rooms from your list. Children under 6 share the parents\' bed (no extra bed).',
+rS:'Single',rSs:'1 person',rD:'Twin / Double',rDs:'2 people',rTr:'Triple',rTrs:'3 people',rSug:'Suggest rooms again',
+bedOk:(n)=>`✓ Rooms fit everyone: ${n} beds for ${n} guests aged 6+.`,bedBad:(b,n)=>`Rooms give ${b} beds, but ${n} guests aged 6+ need a bed.`,
+fT:'Who books the international flights?',fA:'Our agency books them',fAs:'We send you the tickets. Internal flights in Central Asia are booked by King Wings.',
+fK:'King Wings books them (group fare)',fKs:'Group fare with fixed price. Internal flights are booked by King Wings too.',
+s6p:'Check and send',s6hp:'Check the list and send it. The price is made from this exact data.',wTtl:n=>`Traveller ${n} is a child: title should be MSTR (boy) or MISS (girl) — airlines need it.`,wTtl2:n=>`Traveller ${n} is 12+: title should be MR, MRS or MS.`,chT:'Ready to send?',
+c1:'Flights and dates',c2:'Program days',c3:'Travellers — names and dates of birth',c4:'Rooms fit everyone',c5:'Who books international flights',c6:'Agency and contact',
+cFix:'Fix this above',
+pbT:'Price',pbX:'King Wings prices this exact list — every age, room and flight is already correct, so there are no re-quotes.',
+waP:'Send to King Wings',csv:'Passenger list (Excel)',eChk:'Something is missing — see the red items above.',
+trvL:'Travellers',rmL:'Rooms',flL:'International flights',flA:'booked by the agency',flK:'booked by King Wings (group fare)',agentL:'Agent'});
+Object.assign(T.id,{pax:'Dewasa (12+)',kids:'Anak di bawah 12 — umur (mis. 4, 9)',eKids:'Umur anak: tulis angka 0 sampai 11, pisahkan dengan koma.',
+h1p:'Harga rombongan yang tepat dalam 15 menit',subp:'Isi data peserta sekali saja — nama dan tanggal lahir. Umur, kamar dan penerbangan kami cek untuk Anda. Tanpa hitung ulang, tanpa salah tiket.',
+agL2:'Agen:',out:'Keluar',gT:'Planner Pro',gH:'Untuk agen mitra King Wings. Masukkan kode agen pribadi Anda.',gC:'Kode agen',gB:'Masuk',gF:'Belum punya kode? Hubungi King Wings via WhatsApp +7 702 542 39 23.',gBad:'Kode tidak ditemukan. Cek kodenya atau tanya King Wings.',
+pT:'Peserta',pTh:'Nama persis seperti di paspor + tanggal lahir. Umur dihitung pada tanggal kedatangan — aturan yang sama dengan maskapai dan hotel.',
+cT:'Sapaan',cN:'Nama lengkap (sesuai paspor)',cB:'Tanggal lahir',cA:'Kategori',tAdd:'+ Tambah peserta',tPst:'Tempel daftar dari Excel',
+pstL:'Tempel dari Excel atau WhatsApp: satu peserta per baris — sapaan, nama, tanggal lahir (mis. 12.03.1985).',pstOk:'Tambahkan ke daftar',cancel:'Batal',
+pstRes:(a,b)=>`Ditambahkan: ${a}.`+(b?` ${b} baris tidak terbaca — tambahkan manual.`:''),
+cat:{a:'Dewasa 12+',c6:'Anak 6–11',c2:'Anak 2–5',i:'Bayi 0–1',q:'—'},tot:n=>`${n} peserta`,focN:n=>`FOC ${n}`,
+eName:n=>`Peserta ${n}: nama — hanya huruf Latin, persis seperti di paspor.`,eDob:n=>`Peserta ${n}: tanggal lahir kosong atau salah.`,
+wCross:(n,a,b)=>`Peserta ${n} berulang tahun ke-${b} selama perjalanan (${a} saat tiba). Maskapai memakai umur pada tanggal terbang — kami perhatikan keduanya.`,
+wFoc:'FOC (tour leader gratis) biasanya 1 per 10 atau 15 peserta berbayar.',eNone:'Tambahkan minimal satu peserta.',
+rT:'Kamar dan penerbangan',rTh:'Kami sarankan kamar dari daftar Anda. Anak di bawah 6 tahun tidur bersama orang tua (tanpa extra bed).',
+rS:'Single',rSs:'1 orang',rD:'Twin / Double',rDs:'2 orang',rTr:'Triple',rTrs:'3 orang',rSug:'Sarankan kamar lagi',
+bedOk:(n)=>`✓ Kamar cukup untuk semua: ${n} tempat tidur untuk ${n} peserta usia 6+.`,bedBad:(b,n)=>`Kamar memberi ${b} tempat tidur, tetapi ${n} peserta usia 6+ butuh tempat tidur.`,
+fT:'Siapa yang memesan penerbangan internasional?',fA:'Travel kami yang memesan',fAs:'Kami kirim tiketnya ke King Wings. Penerbangan dalam Asia Tengah dipesan oleh King Wings.',
+fK:'King Wings yang memesan (tarif grup)',fKs:'Tarif grup dengan harga tetap. Penerbangan dalam Asia Tengah juga dipesan oleh King Wings.',
+s6p:'Cek dan kirim',s6hp:'Cek daftarnya lalu kirim. Harga dibuat dari data persis ini.',wTtl:n=>`Peserta ${n} adalah anak: sapaan harus MSTR (laki-laki) atau MISS (perempuan) — maskapai memerlukannya.`,wTtl2:n=>`Peserta ${n} berusia 12+: sapaan harus MR, MRS atau MS.`,chT:'Siap dikirim?',
+c1:'Penerbangan dan tanggal',c2:'Hari program',c3:'Peserta — nama dan tanggal lahir',c4:'Kamar cukup untuk semua',c5:'Siapa memesan penerbangan internasional',c6:'Travel dan kontak',
+cFix:'Perbaiki di atas',
+pbT:'Harga',pbX:'King Wings menghitung harga dari daftar persis ini — setiap umur, kamar dan penerbangan sudah benar, jadi tidak ada hitung ulang.',
+waP:'Kirim ke King Wings',csv:'Daftar peserta (Excel)',eChk:'Ada yang belum lengkap — lihat poin merah di atas.',
+trvL:'Peserta',rmL:'Kamar',flL:'Penerbangan internasional',flA:'dipesan oleh travel agen',flK:'dipesan oleh King Wings (tarif grup)',agentL:'Agen'});
 const B={
 u_tas:{c:'UZ',f:'TAS',s:'TAS',city:1,en:'Tashkent city tour: Hazrati Imam complex, Chorsu Bazaar, the metro, Amir Temur Square',id:'Tur kota Tashkent: Kompleks Hazrati Imam, Pasar Chorsu, metro, Lapangan Amir Temur'},
 u_sday:{c:'UZ',f:'TAS',s:'TAS',en:'Samarkand day trip by Afrosiyob fast train: Registan, ziarah Imam al-Bukhari, Shah-i-Zinda · back to Tashkent',id:'Sehari ke Samarkand dengan kereta cepat Afrosiyob: Registan, ziarah Imam al-Bukhari, Shah-i-Zinda · kembali ke Tashkent'},
@@ -338,6 +453,8 @@ const DEPF=[
 const AIR=['TAS','ALA','BSZ'];
 const PROGS=[{"k": "01", "slug": "central-asia-4stan-10-days", "n": 10, "cs": ["UZ", "TJ", "KG", "KZ"], "type": "cities", "en": "Central Asia 4STAN", "id": "Asia Tengah 4STAN", "af": "OD751", "df": "KC8131", "season": null, "days": [{"c": "UZ", "en": ["Arrival in Tashkent", "Late arrival at Tashkent International Airport (for example via Doha). Meet and greet by our team, transfer and hotel check-in."], "id": ["Tiba di Tashkent", "Tiba malam di Bandara Internasional Tashkent (misalnya via Doha). Penyambutan oleh tim kami, transfer dan check-in hotel."]}, {"c": "UZ", "en": ["Tashkent – Samarkand", "Tashkent sightseeing: Amir Temur Square, Hazrat Imam Complex, Chorsu Bazaar, the Tashkent Metro and Magic City. Evening Afrosiyob high-speed train to Samarkand."], "id": ["Tashkent – Samarkand", "City tour Tashkent: Lapangan Amir Temur, Kompleks Hazrat Imam, Pasar Chorsu, Metro Tashkent dan Magic City. Sore hari kereta cepat Afrosiyob ke Samarkand."]}, {"c": "TJ", "en": ["Tajikistan: Seven Lakes", "Drive to the Tajikistan border and on to the Seven Lakes (Haft Kul) in the Fann Mountains. Return to Samarkand in the evening."], "id": ["Tajikistan: Tujuh Danau", "Perjalanan ke perbatasan Tajikistan lalu menuju Tujuh Danau (Haft Kul) di Pegunungan Fann. Kembali ke Samarkand pada sore hari."]}, {"c": "UZ", "en": ["Samarkand and Imam al-Bukhari", "Full-day Samarkand: Imam al-Bukhari Complex, Registan Square, Bibi-Khanym Mosque, Siyob Bazaar and Shah-i-Zinda. Evening Afrosiyob train back to Tashkent."], "id": ["Samarkand dan Imam al-Bukhari", "Sehari penuh di Samarkand: Kompleks Imam al-Bukhari, Registan, Masjid Bibi-Khanym, Pasar Siyob dan Shah-i-Zinda. Sore hari kereta Afrosiyob kembali ke Tashkent."]}, {"c": "KG", "en": ["Tashkent – Bishkek", "Morning flight to Bishkek (baggage 23 kg). Bishkek sightseeing: the Grand Mosque, Victory Monument and Ala-Too Square."], "id": ["Tashkent – Bishkek", "Penerbangan pagi ke Bishkek (bagasi 23 kg). City tour Bishkek: Masjid Agung, Monumen Kemenangan dan Lapangan Ala-Too."]}, {"c": "KG", "en": ["Ala-Archa – Issyk-Kul yurt stay", "Ala-Archa National Park for mountain views and an easy walk. Continue to Issyk-Kul Lake and check in to a traditional yurt camp."], "id": ["Ala-Archa – menginap di yurt Issyk-Kul", "Taman Nasional Ala-Archa untuk panorama gunung dan jalan santai. Lanjut ke Danau Issyk-Kul dan check-in di perkemahan yurt tradisional."]}, {"c": "KG", "en": ["Issyk-Kul – Chon-Kemin", "Eagle hunting show and Skazka (Fairy Tale) Canyon. Continue to the Chon-Kemin valley; optional horse riding, weather permitting."], "id": ["Issyk-Kul – Chon-Kemin", "Pertunjukan berburu dengan elang dan Ngarai Skazka (Ngarai Dongeng). Lanjut ke lembah Chon-Kemin; berkuda opsional bila cuaca mendukung."]}, {"c": "KZ", "en": ["Burana Tower – Almaty", "Visit the Burana Tower near Tokmok, then cross the Kyrgyzstan–Kazakhstan land border to Almaty. Border time can vary."], "id": ["Menara Burana – Almaty", "Kunjungan ke Menara Burana dekat Tokmok, lalu melintasi perbatasan darat Kirgizstan–Kazakhstan menuju Almaty. Waktu di perbatasan dapat berbeda-beda."]}, {"c": "KZ", "en": ["Charyn Canyon and Kolsai Lake", "Early start for Charyn Canyon and Kolsai Lake: photo stops and lake walk. Return to Almaty in the evening."], "id": ["Ngarai Charyn dan Danau Kolsai", "Berangkat pagi ke Ngarai Charyn dan Danau Kolsai: berhenti untuk foto dan jalan-jalan di tepi danau. Kembali ke Almaty pada malam hari."]}, {"c": "KZ", "en": ["Almaty city tour and departure", "Panfilov Park, Ascension Cathedral, the Central Mosque, Shymbulak mountain resort and Green Bazaar. Evening transfer to Almaty airport."], "id": ["City tour Almaty dan kepulangan", "Taman Panfilov, Katedral Zenkov, Masjid Pusat, resor pegunungan Shymbulak dan Green Bazaar. Malam hari transfer ke Bandara Almaty."]}], "st": {"en": [["Tashkent", 2], ["Samarkand", 2], ["Bishkek", 1], ["Issyk-Kul", 1], ["Chon-Kemin", 1], ["Almaty", 2]], "id": [["Tashkent", 2], ["Samarkand", 2], ["Bishkek", 1], ["Issyk-Kul", 1], ["Chon-Kemin", 1], ["Almaty", 2]]}}, {"k": "02", "slug": "four-countries-8-days", "n": 8, "cs": ["UZ", "KZ", "KG", "TJ"], "type": "cities", "en": "4 countries · comfort", "id": "4 negara · nyaman", "af": "OD751", "df": "OD752", "season": null, "days": [{"c": "UZ", "en": ["Arrival in Tashkent", "Evening arrival at Tashkent International Airport. Meet and greet, transfer and hotel check-in."], "id": ["Tiba di Tashkent", "Tiba malam di Bandara Internasional Tashkent. Penyambutan, transfer dan check-in hotel."]}, {"c": "KZ", "en": ["Tashkent – Almaty", "Morning flight to Almaty. Afternoon city tour: Panfilov Park, Zenkov Cathedral, Republic Square, Green Bazaar, Kok-Tobe hill by cable car and the Medeu viewpoint."], "id": ["Tashkent – Almaty", "Penerbangan pagi ke Almaty. Siang hari city tour: Taman Panfilov, Katedral Zenkov, Lapangan Republik, Green Bazaar, Bukit Kok-Tobe dengan cable car dan titik pandang Medeu."]}, {"c": "KG", "en": ["Almaty – Bishkek by road", "About 235 km (4–5 hours) via the Korday border. Lunch on the way. Ala-Too Square and Osh Bazaar in Bishkek."], "id": ["Almaty – Bishkek lewat darat", "Sekitar 235 km (4–5 jam) melalui perbatasan Korday. Makan siang di perjalanan. Lapangan Ala-Too dan Pasar Osh di Bishkek."]}, {"c": "KG", "en": ["Ala-Archa – Tashkent", "Morning in Ala-Archa National Park. Afternoon flight from Bishkek to Tashkent and hotel check-in."], "id": ["Ala-Archa – Tashkent", "Pagi hari di Taman Nasional Ala-Archa. Siang hari penerbangan Bishkek – Tashkent dan check-in hotel."]}, {"c": "UZ", "en": ["Tashkent – Samarkand", "Afrosiyob high-speed train to Samarkand. Gur-Emir Mausoleum, Registan Square and Bibi-Khanym Mosque."], "id": ["Tashkent – Samarkand", "Kereta cepat Afrosiyob ke Samarkand. Makam Gur-Emir, Registan dan Masjid Bibi-Khanym."]}, {"c": "TJ", "en": ["Day trip to Tajikistan", "Cross the Jartepa border to Panjakent: the Seven Lakes (Haft Kul), the local bazaar and the Rudaki Museum. Return to Samarkand."], "id": ["Sehari ke Tajikistan", "Melintasi perbatasan Jartepa menuju Panjakent: Tujuh Danau (Haft Kul), pasar lokal dan Museum Rudaki. Kembali ke Samarkand."]}, {"c": "UZ", "en": ["Samarkand – Tashkent", "Shah-i-Zinda, Ulugbek Observatory, the Konigil paper-making village and Siyob Bazaar. Evening Afrosiyob train to Tashkent; last night in a 5-star hotel."], "id": ["Samarkand – Tashkent", "Shah-i-Zinda, Observatorium Ulugbek, desa pembuatan kertas Konigil dan Pasar Siyob. Sore hari kereta Afrosiyob ke Tashkent; malam terakhir di hotel bintang 5."]}, {"c": "UZ", "en": ["Tashkent and departure", "Khast Imam Complex, Chorsu Bazaar and the Tashkent Metro. Farewell dinner in a private dining room, then transfer to the airport."], "id": ["Tashkent dan kepulangan", "Kompleks Khast Imam, Pasar Chorsu dan Metro Tashkent. Makan malam perpisahan di ruang makan privat, lalu transfer ke bandara."]}], "st": {"en": [["Tashkent", 2], ["Almaty", 1], ["Bishkek", 1], ["Samarkand", 2], ["Tashkent (last night)", 1]], "id": [["Tashkent", 2], ["Almaty", 1], ["Bishkek", 1], ["Samarkand", 2], ["Tashkent (malam terakhir)", 1]]}}, {"k": "03", "slug": "sufi-heritage-ziarah-8-days", "n": 8, "cs": ["UZ", "KZ"], "type": "ziarah", "en": "Sufi heritage ziarah", "id": "Ziarah warisan tasawuf", "af": "OD751", "df": "OD752", "season": null, "days": [{"c": "UZ", "en": ["Arrival in Tashkent", "Late arrival at Tashkent International Airport (for example via Kuala Lumpur). Meet and greet, transfer and hotel check-in."], "id": ["Tiba di Tashkent", "Tiba malam di Bandara Internasional Tashkent (misalnya via Kuala Lumpur). Penyambutan, transfer dan check-in hotel."]}, {"c": "KZ", "en": ["Tashkent – Shymkent – Turkistan: Khoja Ahmed Yasawi", "By road to the Kaplanbek border, cross on foot with our cars waiting on each side, and continue via Shymkent to Turkistan. Ziarah to the Khoja Ahmed Yasawi Mausoleum, a Timurid masterpiece and one of the most important ziarah sites in Kazakhstan."], "id": ["Tashkent – Shymkent – Turkistan: Khoja Ahmed Yasawi", "Perjalanan darat ke perbatasan Kaplanbek, menyeberang dengan berjalan kaki (mobil kami menunggu di kedua sisi), lalu lewat Shymkent menuju Turkistan. Ziarah ke Makam Khoja Ahmed Yasawi, mahakarya arsitektur Timuriyah dan salah satu tujuan ziarah terpenting di Kazakhstan."]}, {"c": "KZ", "en": ["Turkistan – Shymkent – Almaty", "Drive to Shymkent for a city tour and lunch. Evening flight Shymkent – Almaty and hotel check-in."], "id": ["Turkistan – Shymkent – Almaty", "Perjalanan ke Shymkent untuk city tour dan makan siang. Malam hari penerbangan Shymkent – Almaty dan check-in hotel."]}, {"c": "KZ", "en": ["Shymbulak and Kolsai", "Medeu and Shymbulak with Tian Shan mountain views and the cable car. Continue past the Charyn area to Saty and Kolsai Lake."], "id": ["Shymbulak dan Kolsai", "Medeu dan Shymbulak dengan panorama Pegunungan Tian Shan dan cable car. Lanjut melewati kawasan Charyn menuju Saty dan Danau Kolsai."]}, {"c": "KZ", "en": ["Kolsai – Almaty – Tashkent", "Morning at Kolsai Lake for photos. Return to Almaty: Panfilov Park, Zenkov Cathedral and Green Bazaar. Night flight Almaty – Tashkent."], "id": ["Kolsai – Almaty – Tashkent", "Pagi hari di Danau Kolsai untuk berfoto. Kembali ke Almaty: Taman Panfilov, Katedral Zenkov dan Green Bazaar. Penerbangan malam Almaty – Tashkent."]}, {"c": "UZ", "en": ["Bukhara: ziarah to five Pirs", "Train Tashkent – Bukhara. Ziarah to five of the Seven Pirs in Bukhara and Gijduvan: Abdulkhaliq Ghijduwani, Arif Revgari, Mahmud Anjir Faghnawi, Ali Ramitani and Muhammad Baba Sammasi."], "id": ["Bukhara: ziarah lima Pir", "Kereta Tashkent – Bukhara. Ziarah ke lima dari Tujuh Pir di Bukhara dan Gijduvan: Abdul Khaliq Ghujdawani, Arif Riwgari, Mahmud Anjir Faghnawi, Ali Ramitani dan Muhammad Baba Sammasi."]}, {"c": "UZ", "en": ["Bahauddin Naqshband – Samarkand – Imam al-Bukhari", "Ziarah to Sayyid Amir Kulol and Bahauddin Naqshband. Train to Samarkand and ziarah to the Imam al-Bukhari Complex."], "id": ["Bahauddin Naqsyaband – Samarkand – Imam al-Bukhari", "Ziarah ke Sayyid Amir Kulal dan Bahauddin Naqsyaband. Kereta ke Samarkand dan ziarah ke Kompleks Imam al-Bukhari."]}, {"c": "UZ", "en": ["Samarkand – Tashkent and departure", "Registan Square, Gur-e-Amir and Shah-i-Zinda, time for souvenirs. Train to Tashkent and transfer to the airport."], "id": ["Samarkand – Tashkent dan kepulangan", "Registan, Makam Gur-e-Amir dan Shah-i-Zinda, waktu belanja oleh-oleh. Kereta ke Tashkent dan transfer ke bandara."]}], "st": {"en": [["Tashkent", 2], ["Turkistan", 1], ["Almaty", 1], ["Saty / Kolsai", 1], ["Bukhara", 1], ["Samarkand", 1]], "id": [["Tashkent", 2], ["Turkistan", 1], ["Almaty", 1], ["Saty / Kolsai", 1], ["Bukhara", 1], ["Samarkand", 1]]}}, {"k": "04", "slug": "kazakhstan-canyons-alpine-lakes-11-days", "n": 11, "cs": ["KZ"], "type": "nature", "en": "Kazakhstan canyons and lakes", "id": "Ngarai dan danau Kazakhstan", "af": "KC8132", "df": "KC8131", "season": {"en": "May–October", "id": "Mei–Oktober", "m": [5, 6, 7, 8, 9, 10]}, "days": [{"c": "KZ", "en": ["Arrival in Almaty", "Meet and greet at Almaty airport at any time of arrival, transfer and hotel check-in. No excursions on arrival day; evening walk in the green centre if time allows."], "id": ["Tiba di Almaty", "Penjemputan di bandara Almaty jam berapa pun, transfer dan check-in hotel. Tidak ada tur di hari kedatangan; jalan sore di pusat kota yang hijau jika sempat."]}, {"c": "KZ", "en": ["Big Almaty Lake and Shymbulak", "Start at 09:30. About 1.5 hours up to Big Almaty Lake, a turquoise mountain lake at about 2,500 m. Afternoon cable car from Medeu to Shymbulak."], "id": ["Danau Big Almaty dan Shymbulak", "Mulai pukul 09:30. Sekitar 1,5 jam naik ke Danau Big Almaty, danau gunung berwarna toska di ketinggian sekitar 2.500 m. Sore hari naik kereta gantung dari Medeu ke Shymbulak."]}, {"c": "KZ", "en": ["Kok-Zhailau hike", "Start at 09:30. A short drive to the trailhead above the city, then a 4–5 hour walk up to the Kok-Zhailau alpine meadows and back. Free evening."], "id": ["Hiking Kok-Zhailau", "Mulai pukul 09:30. Perjalanan singkat ke titik awal di atas kota, lalu berjalan 4–5 jam ke padang rumput alpine Kok-Zhailau dan kembali. Malam bebas."]}, {"c": "KZ", "en": ["Charyn Canyon – Saty", "Start at 09:30. About 3 hours east to Charyn Canyon and a walk through the Valley of Castles. About 2 more hours to the mountain village of Saty."], "id": ["Ngarai Charyn – Saty", "Mulai pukul 09:30. Sekitar 3 jam ke timur menuju Ngarai Charyn dan berjalan di Lembah Kastil. Sekitar 2 jam lagi ke desa pegunungan Saty."]}, {"c": "KZ", "en": ["Kaindy and Kolsai lakes", "4×4 ride to Kaindy Lake with its sunken forest. Afternoon at Lower Kolsai Lake: forest walk along the shore, optional longer hike towards the second lake."], "id": ["Danau Kaindy dan Kolsai", "Naik mobil 4×4 ke Danau Kaindy dengan hutan yang tenggelam. Sore di Danau Kolsai Bawah: jalan di hutan sepanjang tepi danau, pilihan hiking lebih jauh ke danau kedua."]}, {"c": "KZ", "en": ["Saty – Almaty", "Morning in the village, about 5 hours back to Almaty with photo stops in the steppe. Free evening."], "id": ["Saty – Almaty", "Pagi di desa, sekitar 5 jam kembali ke Almaty dengan berhenti untuk foto di stepa. Malam bebas."]}, {"c": "KZ", "en": ["Turgen waterfall and Assy plateau", "Start at 08:30, a long day. About 1.5 hours to the Turgen gorge and a forest walk to the Bear waterfall. 4×4 up to the high Assy plateau (about 2,500 m) with herders' summer pastures. Back in Almaty in the evening."], "id": ["Air terjun Turgen dan dataran tinggi Assy", "Mulai pukul 08:30, hari yang panjang. Sekitar 1,5 jam ke ngarai Turgen dan jalan di hutan menuju air terjun Bear. Naik 4×4 ke dataran tinggi Assy (sekitar 2.500 m) dengan padang gembala musim panas. Kembali ke Almaty sore hari."]}, {"c": "KZ", "en": ["Tamgaly petroglyphs", "Start at 09:30. About 2.5–3 hours to Tamgaly, a UNESCO World Heritage site with thousands of Bronze Age rock carvings. Back in Almaty for a free evening."], "id": ["Petroglif Tamgaly", "Mulai pukul 09:30. Sekitar 2,5–3 jam ke Tamgaly, situs Warisan Dunia UNESCO dengan ribuan ukiran batu Zaman Perunggu. Kembali ke Almaty, malam bebas."]}, {"c": "KZ", "en": ["Altyn-Emel National Park", "Start at 09:00. About 4 hours to Altyn-Emel: the Singing Dune and the volcanic Katutau mountains. Overnight in a guesthouse in Basshi village."], "id": ["Taman Nasional Altyn-Emel", "Mulai pukul 09:00. Sekitar 4 jam ke Altyn-Emel: Bukit Pasir Bernyanyi dan pegunungan vulkanik Katutau. Menginap di guesthouse di desa Basshi."]}, {"c": "KZ", "en": ["Aktau painted mountains – Almaty", "Morning at the white, red and orange Aktau mountains, an ancient seabed. About 4 hours back to Almaty, farewell dinner."], "id": ["Pegunungan warna Aktau – Almaty", "Pagi di pegunungan Aktau berwarna putih, merah dan jingga, bekas dasar laut purba. Sekitar 4 jam kembali ke Almaty, makan malam perpisahan."]}, {"c": "KZ", "en": ["Departure", "Transfer to Almaty airport, arriving 3 hours before the flight."], "id": ["Kepulangan", "Transfer ke bandara Almaty, tiba 3 jam sebelum penerbangan."]}], "st": {"en": [["Almaty", 3], ["Saty (Kolsai area)", 2], ["Almaty", 3], ["Altyn-Emel (Basshi)", 1], ["Almaty", 1]], "id": [["Almaty", 3], ["Saty (kawasan Kolsai)", 2], ["Almaty", 3], ["Altyn-Emel (Basshi)", 1], ["Almaty", 1]]}}, {"k": "05", "slug": "kyrgyzstan-kazakhstan-mountains-hiking-10-days", "n": 10, "cs": ["KG", "KZ"], "type": "nature", "en": "Kyrgyzstan + Kazakhstan mountains", "id": "Pegunungan Kirgizstan + Kazakhstan", "af": "TK344", "df": "QR390", "season": {"en": "June–September", "id": "Juni–September", "m": [6, 7, 8, 9]}, "days": [{"c": "KG", "en": ["Arrival in Bishkek", "Meet and greet at Bishkek airport, transfer and hotel check-in."], "id": ["Tiba di Bishkek", "Penjemputan di bandara Bishkek, transfer dan check-in hotel."]}, {"c": "KG", "en": ["Ala-Archa – Issyk-Kul", "Hike in Ala-Archa National Park among glaciers and juniper forest. Drive to the south shore of Issyk-Kul and check in at a yurt camp."], "id": ["Ala-Archa – Issyk-Kul", "Hiking di Taman Nasional Ala-Archa di antara gletser dan hutan juniper. Perjalanan ke pantai selatan Issyk-Kul dan check-in di kamp yurt."]}, {"c": "KG", "en": ["Skazka Canyon – Barskoon waterfalls – Jeti-Oguz – Karakol", "Skazka (Fairy Tale) Canyon with its red and orange rock shapes and an eagle hunting show. Walk to the Barskoon waterfalls in a mountain gorge. Jeti-Oguz gorge: the red Seven Bulls rocks and the Broken Heart cliff. Evening in Karakol."], "id": ["Ngarai Skazka – Air terjun Barskoon – Jeti-Oguz – Karakol", "Ngarai Skazka (Negeri Dongeng) dengan bebatuan merah dan jingga serta pertunjukan berburu dengan elang. Jalan ke air terjun Barskoon di ngarai gunung. Ngarai Jeti-Oguz: batu merah Tujuh Banteng dan tebing Hati yang Patah. Malam di Karakol."]}, {"c": "KG", "en": ["Altyn-Arashan", "Mountain vehicle up the valley to Altyn-Arashan. Meadow hiking and natural hot springs at 2,600 m."], "id": ["Altyn-Arashan", "Naik kendaraan gunung ke lembah Altyn-Arashan. Hiking di padang rumput dan pemandian air panas alami di ketinggian 2.600 m."]}, {"c": "KZ", "en": ["Karkara border – Kolsai", "Descend by mountain vehicle, cross the Karkara–Kegen border into Kazakhstan and continue to the Kolsai area. Kaindy Lake on the way if time allows."], "id": ["Perbatasan Karkara – Kolsai", "Turun dengan kendaraan gunung, melintasi perbatasan Karkara–Kegen ke Kazakhstan dan lanjut ke kawasan Kolsai. Danau Kaindy di perjalanan jika waktu memungkinkan."]}, {"c": "KZ", "en": ["Kolsai – Charyn – Almaty", "Morning walk at Kolsai Lake, then Charyn Canyon and the Valley of Castles. Drive to Almaty."], "id": ["Kolsai – Charyn – Almaty", "Jalan pagi di Danau Kolsai, lalu Ngarai Charyn dan Lembah Kastil. Perjalanan ke Almaty."]}, {"c": "KZ", "en": ["Big Almaty Lake", "Drive up to Big Almaty Lake for walking and free time. Sunset at Kok-Tobe hill."], "id": ["Danau Big Almaty", "Naik ke Danau Big Almaty untuk jalan santai dan waktu bebas. Matahari terbenam di bukit Kok-Tobe."]}, {"c": "KZ", "en": ["Shymbulak", "Cable car to Shymbulak and a 2–3 hour mountain hike. Night at an eco hotel in the mountains."], "id": ["Shymbulak", "Kereta gantung ke Shymbulak dan hiking gunung 2–3 jam. Menginap di eco hotel di pegunungan."]}, {"c": "KZ", "en": ["Shymbulak – Almaty", "Cable car down, city walk, shopping and farewell dinner. Evening transfer to the airport."], "id": ["Shymbulak – Almaty", "Turun dengan kereta gantung, jalan-jalan kota, belanja dan makan malam perpisahan. Transfer malam ke bandara."]}, {"c": "KZ", "en": ["Departure", "Night flight from Almaty."], "id": ["Kepulangan", "Penerbangan malam dari Almaty."]}], "st": {"en": [["Bishkek", 1], ["South shore of Issyk-Kul", 1], ["Karakol", 1], ["Altyn-Arashan", 1], ["Kolsai area", 1], ["Almaty", 2], ["Shymbulak", 1]], "id": [["Bishkek", 1], ["Pantai selatan Issyk-Kul", 1], ["Karakol", 1], ["Altyn-Arashan", 1], ["Kawasan Kolsai", 1], ["Almaty", 2], ["Shymbulak", 1]]}}, {"k": "06", "slug": "kyrgyzstan-son-kul-kel-suu-9-days", "n": 9, "cs": ["KG"], "type": "nature", "en": "Kyrgyzstan: Son-Kul, Kel-Suu", "id": "Kirgizstan: Son-Kul, Kel-Suu", "af": "TK344", "df": "TK347", "season": {"en": "June–September", "id": "Juni–September", "m": [6, 7, 8, 9]}, "days": [{"c": "KG", "en": ["Arrival in Bishkek", "Meet and greet at Bishkek airport, transfer and hotel check-in."], "id": ["Tiba di Bishkek", "Penjemputan di bandara Bishkek, transfer dan check-in hotel."]}, {"c": "KG", "en": ["Burana – Kochkor – Son-Kul", "Burana Tower on the way, then Kochkor and a mountain road up to Son-Kul lake at about 3,000 m. Yurt camp with a nomad family."], "id": ["Burana – Kochkor – Son-Kul", "Menara Burana di perjalanan, lalu Kochkor dan jalan gunung ke Danau Son-Kul di ketinggian sekitar 3.000 m. Kamp yurt bersama keluarga nomaden."]}, {"c": "KG", "en": ["Son-Kul", "A full day on the jailoo: horse riding or walks along the lake, shepherd life, dinner in the yurt and a sky full of stars."], "id": ["Son-Kul", "Sehari penuh di padang jailoo: berkuda atau jalan di tepi danau, kehidupan gembala, makan malam di yurt dan langit penuh bintang."]}, {"c": "KG", "en": ["Son-Kul – Naryn", "Drive down over a high mountain pass to the town of Naryn."], "id": ["Son-Kul – Naryn", "Turun melewati celah gunung yang tinggi ke kota Naryn."]}, {"c": "KG", "en": ["Naryn – Kel-Suu", "By 4×4 to Kel-Suu (5–6 hours), a turquoise lake between steep rock walls near the Chinese border. Yurt camp near the lake."], "id": ["Naryn – Kel-Suu", "Naik 4×4 ke Kel-Suu (5–6 jam), danau toska di antara tebing batu dekat perbatasan Tiongkok. Kamp yurt dekat danau."]}, {"c": "KG", "en": ["Kel-Suu – Naryn", "Morning walk to the lake, then back to Naryn by 4×4."], "id": ["Kel-Suu – Naryn", "Jalan pagi ke danau, lalu kembali ke Naryn dengan 4×4."]}, {"c": "KG", "en": ["Naryn – Tash-Rabat", "Drive to Tash-Rabat, a 15th-century stone caravanserai in a mountain valley on the old Silk Road. Walks in the valley, night in a yurt camp."], "id": ["Naryn – Tash-Rabat", "Perjalanan ke Tash-Rabat, karavanserai batu abad ke-15 di lembah gunung Jalur Sutra kuno. Jalan di lembah, menginap di kamp yurt."]}, {"c": "KG", "en": ["Tash-Rabat – Bishkek", "Return drive to Bishkek through Naryn. Farewell dinner."], "id": ["Tash-Rabat – Bishkek", "Kembali ke Bishkek melalui Naryn. Makan malam perpisahan."]}, {"c": "KG", "en": ["Departure", "Transfer to Bishkek airport."], "id": ["Kepulangan", "Transfer ke bandara Bishkek."]}], "st": {"en": [["Bishkek", 1], ["Son-Kul", 2], ["Naryn", 2], ["Kel-Suu", 1], ["Tash-Rabat", 1], ["Bishkek", 1]], "id": [["Bishkek", 1], ["Son-Kul", 2], ["Naryn", 2], ["Kel-Suu", 1], ["Tash-Rabat", 1], ["Bishkek", 1]]}}];
 
+const PRO=/\/planner\/pro(\/|$)/.test(location.pathname)||/[?&]pro=1/.test(location.search);
+let AGENT=null;
 let L='en',S=null,P=[],SEGS=[],dragI=-1,MID2=false,WINTER=false,LINKS=[],NOTES=[];
 const $=i=>document.getElementById(i);
 const t=k=>T[L][k];
@@ -355,7 +472,7 @@ const cname=k=>({UZ:'Uzbekistan',KZ:'Kazakhstan',KG:L==='id'?'Kirgizstan':'Kyrgy
 const lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function nextWd(from,days,ofs){let s=addD(iso(Date.now()),ofs);for(let i=0;i<7;i++){if(!days||days.includes(wd(s)))return s;s=addD(s,1)}return s}
-function def(){const a=nextWd(0,[1],60);return{lang:'en',on:{UZ:true,KZ:true,KG:false},af:'OD751',ac:'TAS',at:'21:00',ad:a,df:'KC8131',dcy:'ALA',dtm:'22:00',dd:addD(a,7),pax:20,ht:'4',ml:'2',ag:'',ct:'',ord:0,cnt:null,cntKey:'',edits:{},mode:{kgkz:'korday',kzuz:'fly'}}}
+function def(){const a=nextWd(0,[1],60);return{lang:'en',on:{UZ:true,KZ:true,KG:false},af:'OD751',ac:'TAS',at:'21:00',ad:a,df:'KC8131',dcy:'ALA',dtm:'22:00',dd:addD(a,7),pax:20,kids:'',ht:'4',ml:'2',ag:'',ct:'',trv:[],rm:null,fly:'',ord:0,cnt:null,cntKey:'',edits:{},mode:{kgkz:'korday',kzuz:'fly'}}}
 function load(){try{const x=JSON.parse(localStorage.getItem('kw_builder_v1')||'null');if(x&&x.ad){const d=Object.assign(def(),x);d.mode=Object.assign({kgkz:'korday',kzuz:'fly'},x.mode||{});return d}}catch(e){}return def()}
 function save(){try{localStorage.setItem('kw_builder_v1',JSON.stringify(S))}catch(e){}}
 
@@ -373,14 +490,14 @@ function fillStatic(){
  $('ht').innerHTML=`<option value="4">${t('h4')}</option><option value="3">${t('h3')}</option>`;$('ht').value=S.ht;
  $('ml').innerHTML=['m2','m1','m0'].map((k,i)=>`<option value="${2-i}">${t(k)}</option>`).join('');$('ml').value=S.ml;
  $('wa').textContent=t('wa');$('cp').textContent=t('cp');$('lk').textContent=t('lnk');$('pr').textContent=t('pr');
- $('ad').value=S.ad;$('dd').value=S.dd;$('at').value=S.at;$('dtm').value=S.dtm;$('pax').value=S.pax;$('ag').value=S.ag;$('ct').value=S.ct||'';
+ $('ad').value=S.ad;$('dd').value=S.dd;$('at').value=S.at;$('dtm').value=S.dtm;$('pax').value=S.pax;$('kids').value=S.kids||'';$('ag').value=S.ag;$('ct').value=S.ct||'';
  $('exs').innerHTML=PROGS.map(g=>`<button class="pc ${S.prog===g.k?'on':''}" data-ex="${g.k}"><span class="ty ${g.type}">${t('ty')[g.type]}</span><b>${esc(g[L])}</b><small>${g.n} ${t('dd')} · ${g.cs.join(' · ')}${g.season?' · '+g.season[L]:''}</small></button>`).join('');
  document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>loadProg(b.dataset.ex));
  $('dd').readOnly=!!S.prog;
 }
 function loadProg(k){
  const g=PROGS.find(x=>x.k===k);if(!g)return;
- const keep={lang:S.lang,pax:S.pax,ht:S.ht,ml:S.ml,ag:S.ag,ct:S.ct};
+ const keep={lang:S.lang,kids:S.kids,trv:S.trv,rm:S.rm,fly:S.fly,pax:S.pax,ht:S.ht,ml:S.ml,ag:S.ag,ct:S.ct};
  S=Object.assign(def(),keep);S.prog=k;S.porder=null;S.poff={};
  S.on={UZ:g.cs.includes('UZ'),KZ:g.cs.includes('KZ'),KG:g.cs.includes('KG')};
  if(k==='03')S.mode.kzuz='turk';
@@ -582,27 +699,138 @@ function shift(i,dir){
  else{if(c[i]<=((S.mn||[])[i]||1))return;let best=-1;c.forEach((v,j)=>{if(j!==i&&(best<0||v<c[best]))best=j});if(best<0)return;c[i]--;c[best]++}
  S.edits={};S.order=null;run();
 }
-function headLine(){const A=arrInfo(),Dp=depInfo();return `${pl(A.c)} ${fmtD(S.ad,{day:'numeric',month:'short',year:'numeric'})} → ${pl(Dp.c)} ${fmtD(S.dd,{day:'numeric',month:'short',year:'numeric'})} · ${S.pax} pax`}
+function headLine(){const A=arrInfo(),Dp=depInfo();return `${pl(A.c)} ${fmtD(S.ad,{day:'numeric',month:'short',year:'numeric'})} → ${pl(Dp.c)} ${fmtD(S.dd,{day:'numeric',month:'short',year:'numeric'})} · ${grpLine()}`}
 function text(){
  const A=arrInfo(),Dp=depInfo();
  const ml={2:t('m2'),1:t('m1'),0:t('m0')}[S.ml],ht=S.ht==='4'?t('h4'):t('h3');
- const lines=[t('req'),'',`${t('grp')}: ${S.pax} pax · ${ht.replace(/ \(.*\)/,'')} · ${ml}`,
+ const lines=[t('req'),'',`${t('grp')}: ${grpLine()} · ${ht.replace(/ \(.*\)/,'')} · ${ml}`,
  `${t('arrL')}: ${pl(A.c)} ${fmtD(S.ad,{weekday:'short',day:'numeric',month:'short',year:'numeric'})} ${A.t}${A.f?' ('+A.f.f+')':''}`,
  `${t('depL')}: ${pl(Dp.c)} ${fmtD(S.dd,{weekday:'short',day:'numeric',month:'short',year:'numeric'})} ${Dp.t}${Dp.f?' ('+Dp.f.f+')':''}`];
  if(S.prog){const g=PROGS.find(x=>x.k===S.prog);lines.splice(2,0,`${t('ready')}: ${g[L]} (${g.n} ${t('dd')})`)}
+ if(PRO&&AGENT)lines.push(`${t('agentL')}: ${AGENT.n}`);
  if(S.ag)lines.push(`${t('agL')}: ${S.ag}`);
  if(S.ct)lines.push(`Contact: ${S.ct}`);
  lines.push('');
  P.forEach((d,i)=>lines.push(`${t('day')} ${i+1} (${fmtD(addD(S.ad,i))}): ${dayText(d)}`));
+ if(PRO)lines.push(...proLines());
  lines.push('',t('ask'));
  return lines.join('\n');
 }
+
+const AGH={'5116fb200c3a296086cbf41ec15d05b1362bc157e3b958fa031b2810d8cd5a33':'King Wings','af9a61ea7777c0d90de52c3a2c934b5d99f509b4f05061417916c02d207abd42':'Indonesia team'};
+function kidAges(){const s=(S.kids||'').trim();if(!s)return[];const a=s.split(/[\s,;]+/).filter(Boolean).map(Number);return a.every(x=>Number.isInteger(x)&&x>=0&&x<=11)?a:null}
+function paxTotal(){const k=kidAges()||[];return (+S.pax||0)+k.length}
+function grpLine(){if(PRO){const c=cats();return `${S.trv.length} pax (${['a','c6','c2','i'].filter(k=>c[k]).map(k=>c[k]+' '+t('cat')[k]).join(', ')})`}
+ const k=kidAges()||[];return k.length?`${+S.pax||0} adults + ${k.length} ${k.length>1?'children':'child'} (${k.join(', ')})`:`${S.pax} pax`}
+function ageOn(dob,day){if(!/^\d{4}-\d\d-\d\d$/.test(dob||'')||!day)return null;const[y,m,d]=dob.split('-').map(Number),[Y,M,D]=day.split('-').map(Number);let a=Y-y;if(M<m||(M===m&&D<d))a--;return a}
+const catOf=a=>a===null||a<0||a>110?'q':a<2?'i':a<6?'c2':a<12?'c6':'a';
+const NAMEOK=/^[A-Z][A-Z' \-]*[A-Z]$|^[A-Z]$/;
+function tv(x,i){const a=ageOn(x.b,S.ad),a2=ageOn(x.b,S.dd);const okN=NAMEOK.test((x.n||'').trim()),okB=a!==null&&a>=0&&a<=110;return{a,a2,c:okB?catOf(a):'q',okN,okB}}
+function cats(){const c={a:0,c6:0,c2:0,i:0,q:0,foc:0};S.trv.forEach((x,i)=>{const v=tv(x,i);c[v.c]++;if(x.f)c.foc++});return c}
+function bedNeed(){const c=cats();return c.a+c.c6}
+function sugRooms(){const c=cats();const tr=Math.min(c.c6,Math.floor(c.a/2));const rest=(c.a-2*tr)+(c.c6-tr);S.rm={s:rest%2,d:Math.floor(rest/2),tr}}
+function proInit(){
+ if(!PRO)return;
+ document.title='King Wings Planner Pro';
+ $('h1').dataset.t='h1p';$('sub').dataset.t='subp';
+ ['proT','proR','proChk','csv'].forEach(i=>$(i).hidden=false);$('paxw').hidden=true;$('kidsw').hidden=true;
+ $('sendN').textContent='6';$('sendH').dataset.t='s6p';$('sendHint').dataset.t='s6hp';
+ if(!Array.isArray(S.trv))S.trv=[];if(!S.trv.length)S.trv=[{t:'MR',n:'',b:'',f:false}];
+ if(!S.rm)sugRooms();
+ try{const a=JSON.parse(localStorage.getItem('kw_pro_agent')||'null');if(a&&AGH[a.h])AGENT={h:a.h,n:AGH[a.h]}}catch(e){}
+ gateShow();
+ $('gb').onclick=gateTry;$('gc').addEventListener('keydown',e=>{if(e.key==='Enter')gateTry()});
+ $('agout').onclick=()=>{try{localStorage.removeItem('kw_pro_agent')}catch(e){}AGENT=null;gateShow()};
+ $('tadd').onclick=()=>{PMSG=null;S.trv.push({t:'MR',n:'',b:'',f:false});proDraw(true);save();const ins=document.querySelectorAll('#trl .nm input');if(ins.length)ins[ins.length-1].focus()};
+ $('tpst').onclick=()=>{$('pstw').hidden=false;$('pst').focus()};
+ $('pstno').onclick=()=>{$('pstw').hidden=true};
+ $('pstok').onclick=pasteApply;
+ $('rsug').onclick=()=>{S.rmTouched=0;sugRooms();proDraw();save()};
+ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const k=b.dataset.r;S.rmTouched=1;S.rm[k]=Math.max(0,(S.rm[k]||0)+(+b.dataset.d));proDraw();save()});
+ $('csv').onclick=csvOut;
+}
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kwpro:'+s.trim()));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+function gateShow(){$('gate').hidden=!!AGENT;$('agbar').hidden=!AGENT;if(AGENT)$('agn').textContent=AGENT.n;else setTimeout(()=>{try{$('gc').focus()}catch(e){}},50)}
+async function gateTry(){const c=$('gc').value.replace(/\s/g,'');if(!c)return;let h='';try{h=await sha(c)}catch(e){}
+ if(AGH[h]){AGENT={h,n:AGH[h]};try{localStorage.setItem('kw_pro_agent',JSON.stringify({h}))}catch(e){}$('gc').value='';msgs('gmsg',[]);if(!S.ag)S.ag=AGENT.n==='King Wings'?'':AGENT.n;fillStatic();run();gateShow()}
+ else msgs('gmsg',[['bad',t('gBad')]])}
+const TTL=['MR','MRS','MS','MSTR','MISS'];let PMSG=null;
+function pasteApply(){const lines=$('pst').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let ok=0,bad=0;const MON={JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12};
+ if(S.trv.length===1&&!S.trv[0].n&&!S.trv[0].b)S.trv=[];
+ lines.forEach(line=>{let s=line.toUpperCase().replace(/\t/g,' ').replace(/[;,|]/g,' ').replace(/\s+/g,' ').trim();let b='';
+  let m=s.match(/(\d{1,2})[.\/\-](\d{1,2})[.\/\-](\d{4})/);if(m){b=`${m[3]}-${pad(+m[2])}-${pad(+m[1])}`;s=s.replace(m[0],' ')}
+  else if((m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))){b=`${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;s=s.replace(m[0],' ')}
+  else if((m=s.match(/(\d{1,2}) ?(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]* ?(\d{4})/))){b=`${m[3]}-${pad(MON[m[2]])}-${pad(+m[1])}`;s=s.replace(m[0],' ')}
+  s=s.replace(/^\d+[.)]?\s+/,'').replace(/\s+/g,' ').trim();let tt='MR';const w=s.split(' ');if(TTL.includes(w[0].replace('.',''))){tt=w.shift().replace('.','')}
+  const n=w.join(' ').replace(/[^A-Z' \-]/g,'').replace(/\s+/g,' ').trim();
+  if(n&&b){S.trv.push({t:tt,n,b,f:false});ok++}else bad++});
+ if(!S.trv.length)S.trv=[{t:'MR',n:'',b:'',f:false}];
+ $('pstw').hidden=true;$('pst').value='';PMSG=[bad?'warn':'okm',t('pstRes')(ok,bad)];sugRooms();proDraw(true);save()}
+function proDraw(full){
+ if(!PRO)return;
+ const L2=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#trl');
+ if(full||!L2){
+  $('trl').innerHTML=S.trv.map((x,i)=>`<div class="tr" data-i="${i}"><span class="n">${i+1}</span>
+<select class="t" aria-label="${t('cT')}">${TTL.map(o=>`<option ${o===x.t?'selected':''}>${o}</option>`).join('')}</select>
+<span class="nm"><input type="text" value="${esc(x.n||'')}" aria-label="${t('cN')}" autocomplete="off" autocapitalize="characters" spellcheck="false"></span>
+<span class="dob"><input type="date" value="${x.b||''}" aria-label="${t('cB')}" max="${S.ad||''}"></span>
+<span class="bd"></span>
+<label class="foc"><input type="checkbox" ${x.f?'checked':''}>FOC</label>
+<button class="ib x" aria-label="✕" title="✕">✕</button></div>`).join('');
+  document.querySelectorAll('#trl .tr').forEach(r=>{const i=+r.dataset.i,x=S.trv[i];
+   r.querySelector('.t').onchange=e=>{x.t=e.target.value;save();proSum()};
+   const ni=r.querySelector('.nm input');ni.oninput=e=>{x.n=e.target.value.toUpperCase().replace(/\s+/g,' ').replace(/^\s/,'');save();proSum()};
+   ni.onblur=e=>{x.n=(x.n||'').trim();e.target.value=x.n;proSum()};
+   r.querySelector('.dob input').onchange=e=>{x.b=e.target.value;save();if(!S.rmTouched)sugRooms();proSum();proRooms()};
+   r.querySelector('.foc input').onchange=e=>{x.f=e.target.checked;save();proSum()};
+   r.querySelector('.x').onclick=()=>{S.trv.splice(i,1);if(!S.trv.length)S.trv=[{t:'MR',n:'',b:'',f:false}];sugRooms();proDraw(true);save()};
+  });
+ }
+ proSum();proRooms();proWho();proChk();
+}
+function proSum(){
+ const ws=[],es=[];
+ document.querySelectorAll('#trl .tr').forEach(r=>{const i=+r.dataset.i,x=S.trv[i];if(!x)return;const v=tv(x,i);
+  r.querySelector('.bd').innerHTML=`<span class="bdg ${v.c}">${t('cat')[v.c]}${v.okB?' · '+v.a:''}</span>`;
+  r.querySelector('.nm input').classList.toggle('err',!!(x.n&&!v.okN));r.querySelector('.dob input').classList.toggle('err',!!(x.b&&!v.okB));
+  if(v.okB&&v.a2!==null&&catOf(v.a2)!==v.c)ws.push(['warn',t('wCross')(i+1,v.a,v.a2)]);
+  if(v.okB&&v.a<12&&!['MSTR','MISS'].includes(x.t))ws.push(['warn',t('wTtl')(i+1)]);
+  if(v.okB&&v.a>=12&&['MSTR','MISS'].includes(x.t))ws.push(['warn',t('wTtl2')(i+1)]);});
+ const c=cats();const tot=S.trv.filter(x=>x.n||x.b).length;
+ $('tsum').innerHTML=`<span class="tot">${t('tot')(tot)}</span>`+['a','c6','c2','i'].filter(k=>c[k]).map(k=>`<span class="bdg ${k}">${c[k]} · ${t('cat')[k]}</span>`).join('')+(c.foc?`<span class="bdg q">${t('focN')(c.foc)}</span>`:'');
+ const paying=S.trv.length-c.foc;if(c.foc&&c.foc>Math.ceil(paying/10))ws.push(['warn',t('wFoc')]);
+ if(PMSG)ws.unshift(PMSG);msgs('tmsg',ws);
+ proChk();
+}
+function proRooms(){const r=S.rm||{s:0,d:0,tr:0};['s','d','tr'].forEach(k=>$('r_'+k).textContent=r[k]||0);
+ const beds=(r.s||0)+2*(r.d||0)+3*(r.tr||0),n=bedNeed();
+ $('bed').innerHTML=`<div class="msg ${beds===n&&n>0?'okm':'bad'}"><span>${beds===n&&n>0?'✓':'!'}</span><span>${beds===n&&n>0?t('bedOk')(n).replace('✓ ',''):t('bedBad')(beds,n)}</span></div>`;proChk()}
+function proWho(){$('who').innerHTML=[['agent','fA','fAs'],['kw','fK','fKs']].map(([v,a,b])=>`<label class="${S.fly===v?'on':''}"><input type="radio" name="fly" value="${v}" ${S.fly===v?'checked':''}><span><b>${t(a)}</b><small>${t(b)}</small></span></label>`).join('');
+ document.querySelectorAll('#who input').forEach(i=>i.onchange=()=>{S.fly=i.value;save();proWho();waLink()})}
+function proChk(){if(!PRO)return true;
+ const bad=s=>!!document.querySelector(s+' .msg.bad');
+ const r=S.rm||{},beds=(r.s||0)+2*(r.d||0)+3*(r.tr||0);
+ const trvOk=S.trv.length>0&&S.trv.every((x,i)=>{const v=tv(x,i);return v.okN&&v.okB});
+ const items=[['c1',!!(S.ad&&S.dd)&&!bad('#fmsg')],['c2',P.length>0&&!bad('#pmsg')],['c3',trvOk],['c4',beds===bedNeed()&&bedNeed()>0],['c5',!!S.fly],['c6',!!((S.ag||'').trim()&&(S.ct||'').trim())]];
+ $('chk').innerHTML=`<li style="border-top:0;font-weight:700">${t('chT')}</li>`+items.map(([k,ok])=>`<li><span class="${ok?'y':'n'}">${ok?'✓':'✗'}</span><span>${t(k)}${ok?'':`<small>${t('cFix')}</small>`}</span></li>`).join('');
+ $('pbox').innerHTML=`<b>${t('pbT')}</b>${t('pbX')}`;
+ const all=items.every(x=>x[1]);$('wa').classList.toggle('off',!all);$('wa').textContent=t('waP');$('csv').textContent=t('csv');
+ if(all)msgs('rmsg',[]);
+ return all}
+function proLines(){const out=['',`${t('trvL')} (${S.trv.length}):`];
+ S.trv.forEach((x,i)=>{const v=tv(x,i);out.push(`${i+1}. ${x.t} ${x.n} · ${x.b?x.b.split('-').reverse().join('.'):'?'} · ${t('cat')[v.c]}${v.okB?' ('+v.a+')':''}${x.f?' · FOC':''}`)});
+ const r=S.rm||{};out.push('',`${t('rmL')}: Single ${r.s||0} · Twin/Double ${r.d||0} · Triple ${r.tr||0}`);
+ out.push(`${t('flL')}: ${S.fly==='kw'?t('flK'):S.fly==='agent'?t('flA'):'—'}`);return out}
+function csvOut(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"';const rows=[['No','Title','Full name (passport)','Date of birth','Age on arrival','Category','FOC']];
+ S.trv.forEach((x,i)=>{const v=tv(x,i);rows.push([i+1,x.t,x.n,x.b?x.b.split('-').reverse().join('.'):'',v.okB?v.a:'',T.en.cat[v.c],x.f?'FOC':''])});
+ const csv='﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download=`passengers_${S.ad||'group'}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function toast(s){const e=$('toast');e.textContent=s;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
-function run(){build();if(P.length)draw();else{$('days').innerHTML='';$('stay').innerHTML='';$('route').innerHTML='';msgs('pmsg',[])}waLink();save()}
+function run(){build();if(P.length)draw();else{$('days').innerHTML='';$('stay').innerHTML='';$('route').innerHTML='';msgs('pmsg',[])}if(PRO)proDraw();waLink();save()}
 document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{L=S.lang=b.dataset.l;fillStatic();run()});
 const bind=(id,k,reset)=>$(id).addEventListener('change',()=>{S[k]=$(id).value;if(reset){S.cnt=null;S.edits={};S.order=null}fillStatic();run()});
 bind('af','af',1);bind('df','df',1);bind('ac','ac',1);bind('dcy','dcy',1);bind('at','at',1);bind('dtm','dtm',1);bind('ad','ad',1);bind('dd','dd',1);
-['pax','ht','ml','ag','ct'].forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;msgs('rmsg',[]);save();waLink();$('pHead').textContent=headLine()}));
+['pax','kids','ht','ml','ag','ct'].forEach(k=>$(k).addEventListener('input',()=>{S[k]=$(k).value;msgs('rmsg',[]);save();waLink();$('pHead').textContent=headLine();if(PRO)proChk()}));
 function waLink(){if(P.length)$('wa').href='https://wa.me/'+WA[L]+'?text='+encodeURIComponent(text())}
 const API='https://script.google.com/macros/s/AKfycbyTRoxbw9rRlwUbWw06zlaZxLTizIoYfIYXwujAWFemXn_5wO6IukS6QlVaL-qjMa7x/exec';
 function devId(){try{let d=localStorage.getItem('kw_dev');if(!d){d=Math.random().toString(36).slice(2,12);localStorage.setItem('kw_dev',d)}return d}catch(e){return''}}
@@ -611,17 +839,17 @@ function sendReq(){try{
  const g=S.prog?PROGS.find(x=>x.k===S.prog):null,A=arrInfo(),Dp=depInfo();
  const title=g?g[L]+' · '+g.n+' '+t('dd'):(['UZ','KZ','KG'].filter(k=>S.on[k]).join('+')+' · '+P.length+' '+t('dd'));
  const o={};SK.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
- const q={act:'req',d:devId(),ag:S.ag||'',c:S.ct||'',n:S.pax,h:S.ht,m:S.ml,l:L,p:g?g.slug:'planner',t:title,a:S.ad,z:S.dd,x:text().slice(0,3500),u:BURL+'#p='+enc(o)};
+ const q={act:'req',d:devId(),ag:S.ag||'',c:S.ct||'',n:PRO?S.trv.length:paxTotal(),h:S.ht,m:S.ml,l:L,p:(PRO?'pro:':'')+(g?g.slug:'planner'),t:title,a:S.ad,z:S.dd,x:text().slice(0,PRO?7000:3500),u:BURL+'#p='+enc(o)};
  const key=JSON.stringify(q);if(key===lastSent)return;lastSent=key;
  const url=API+'?'+Object.keys(q).map(k=>k+'='+encodeURIComponent(q[k])).join('&');
  if(window.fetch)fetch(url,{mode:'no-cors'}).catch(()=>{});else (new Image()).src=url;
 }catch(e){}}
-$('wa').addEventListener('click',e=>{if(!P.length||!(+S.pax>0)){e.preventDefault();msgs('rmsg',[['bad',t('ePax')]]);return}waLink();sendReq()});
+$('wa').addEventListener('click',e=>{if(PRO){if(!proChk()){e.preventDefault();msgs('rmsg',[['bad',t('eChk')]]);return}waLink();sendReq();return}if(!P.length||!(+S.pax>0)){e.preventDefault();msgs('rmsg',[['bad',t('ePax')]]);return}if(kidAges()===null){e.preventDefault();msgs('rmsg',[['bad',t('eKids')]]);return}waLink();sendReq()});
 let framed=false;try{framed=window.self!==window.top}catch(e){framed=true}
 if(framed)$('pr').hidden=true;
 $('cp').onclick=async()=>{if(!P.length)return;const s=text();try{await navigator.clipboard.writeText(s)}catch(e){const a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}toast(t('copied'))};
 $('pr').onclick=()=>{try{window.print()}catch(e){}};
-const BURL='https://trip.kingwingstravel-dmc.com/planner/',PURL='https://trip.kingwingstravel-dmc.com/programs/';
+const BURL='https://trip.kingwingstravel-dmc.com/planner/'+(PRO?'pro/':''),PURL='https://trip.kingwingstravel-dmc.com/programs/';
 const SK=['lang','on','af','ac','at','ad','df','dcy','dtm','dd','mode','ord','cnt','cntKey','mn','edits','order','orderKey','prog','porder','poff','pax','ht','ml'];
 function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function dec(x){x=x.replace(/-/g,'+').replace(/_/g,'/');while(x.length%4)x+='=';return JSON.parse(decodeURIComponent(escape(atob(x))))}
@@ -632,7 +860,7 @@ try{const h=location.hash.match(/^#p=([\w-]+)/);if(h){S=Object.assign(def(),dec(
  const q=new URLSearchParams(location.search);if(q.get('lang')==='id'||q.get('lang')==='en'){L=S.lang=q.get('lang')}
  const pg=q.get('prog');if(pg){const g=PROGS.find(x=>x.slug===pg||x.k===pg);if(g)preProg=g.k}}catch(e){}
 if(!S.lang){const nl=(navigator.language||'').toLowerCase();if(nl.startsWith('id')||nl.startsWith('ms'))L=S.lang='id'}
-fillStatic();run();
+proInit();fillStatic();run();
 if(preProg)loadProg(preProg);
 </script>
 </body>
