@@ -39,7 +39,7 @@ roleicons.make(os.path.join(d,'icon-512.png') if WL else os.path.join(out,'icon-
 RN={'t':APPT,'g':'Guide','p':'Partner'}
 ROLE_JS=('<script>(function(){var c="'+code+'",N='+json.dumps(RN,ensure_ascii=False)+';function k(){var s=!1,p=!1;try{s=JSON.parse(localStorage.getItem("kw_"+c+"_staff")||"false");p=JSON.parse(localStorage.getItem("kw_"+c+"_partner")||"false")}catch(e){}return s?"g":p?"p":"t"}'
  'function L(r,h){var e=document.querySelector(\'link[rel="\'+r+\'"]\');if(!e){e=document.createElement("link");e.rel=r;document.head.appendChild(e)}if(e.getAttribute("href")!==h)e.href=h}'
- 'window.kwRoleIcon=function(){var r=k();L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
+ 'window.kwRoleIcon=function(u){var r=k();if(u)try{var pn=localStorage.getItem("kw_pin_"+c),sc=JSON.parse(localStorage.getItem("kw_"+c+"_sc")||\'""\');var lg=JSON.parse(localStorage.getItem("kw_"+c+"_lang")||\'""\');if(pn)history.replaceState(null,"",location.pathname+"?p="+encodeURIComponent(pn)+(r!=="t"&&sc?"&s="+encodeURIComponent(sc):"")+(lg?"&l="+encodeURIComponent(lg):""))}catch(e){}L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
 inj=inj+ROLE_JS
 h=h.replace('</head>',inj+'</head>',1)
 h=h.replace('</body>',ban+'</body>',1)
