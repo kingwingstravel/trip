@@ -1379,7 +1379,7 @@ function renderHero(){
  document.getElementById("band").style.display="";
  hb.innerHTML=S.tab==="today"?`<img class="hero" src="${img(S.day)}" alt="">`:"";
 }
-function render(){
+function render(){if(window.kwRoleIcon)kwRoleIcon();
  const l=L();
  {const f=document.getElementById("spFab");f.style.display=isStaff()&&!S.after?"":"none";f.textContent=l.ptT}
  document.documentElement.lang=S.lang;

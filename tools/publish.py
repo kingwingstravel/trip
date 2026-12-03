@@ -33,6 +33,14 @@ if WL:
     inj=inj.replace('content="King Wings"','content="Trip Guide"').replace('href="../../icon-192.png"','href="icon-192.png"')
     ban=ban.replace('Put King Wings on your home screen','Put the guide on your home screen').replace('Simpan King Wings di layar utama','Simpan panduan di layar utama').replace('Simpan King Wings di skrin utama','Simpan panduan di skrin utama').replace('Поставьте King Wings на главный экран','Поставьте путеводитель на главный экран')
     assert 'King Wings' not in inj+ban, 'King Wings остался в баннере'
+# 03.12.2026: значок по роли (TOURIST / GUIDE / PARTNER) — главный экран, вкладка, Android manifest
+import roleicons
+roleicons.make(os.path.join(d,'icon-512.png') if WL else os.path.join(out,'icon-512.png'),d)
+RN={'t':APPT,'g':'Guide','p':'Partner'}
+ROLE_JS=('<script>(function(){var c="'+code+'",N='+json.dumps(RN,ensure_ascii=False)+';function k(){var s=!1,p=!1;try{s=JSON.parse(localStorage.getItem("kw_"+c+"_staff")||"false");p=JSON.parse(localStorage.getItem("kw_"+c+"_partner")||"false")}catch(e){}return s?"g":p?"p":"t"}'
+ 'function L(r,h){var e=document.querySelector(\'link[rel="\'+r+\'"]\');if(!e){e=document.createElement("link");e.rel=r;document.head.appendChild(e)}if(e.getAttribute("href")!==h)e.href=h}'
+ 'window.kwRoleIcon=function(){var r=k();L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
+inj=inj+ROLE_JS
 h=h.replace('</head>',inj+'</head>',1)
 h=h.replace('</body>',ban+'</body>',1)
 IT=250000
@@ -43,7 +51,7 @@ b=lambda x:base64.b64encode(x).decode()
 wrap=f'''<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>{title}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;700&display=swap"><script>/* 15.11: iPhone — без manifest, иначе значок «Домой» открывает адрес без PIN */if(!(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))){{const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l)}}</script><meta name="theme-color" content="#2D3B62">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="{APPT}"><link rel="apple-touch-icon" href="{ICON}">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="{APPT}"><link rel="apple-touch-icon" href="{ICON}">{ROLE_JS}
 <style>body{{margin:0;font:16px/1.4 "IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;background:#F0F6FF;color:#252E56;display:flex;min-height:100vh;align-items:center;justify-content:center}}
 .c{{background:#fff;border-radius:1.2rem;padding:1.6rem 1.3rem;width:min(22rem,90vw);box-shadow:0 8px 30px rgba(37,46,86,.12);text-align:center}}
 .k{{font-weight:800;letter-spacing:.12em;font-size:.85rem;color:#2667A8}}h1{{font-size:1.3rem;margin:.6rem 0 1rem}}
@@ -80,4 +88,7 @@ if("serviceWorker" in navigator){{navigator.serviceWorker.register("../../sw.js"
 open(os.path.join(d,'index.html'),'w',encoding='utf8').write(wrap)
 json.dump({"name":(title if WL else "King Wings · "+title),"short_name":APPT,"start_url":"./","scope":"./","display":"standalone","background_color":"#F0F6FF","theme_color":"#2D3B62",
  "icons":ICONS},open(os.path.join(d,'manifest.webmanifest'),'w'),ensure_ascii=False)
+for r in 'tgp':
+    json.dump({"name":RN[r]+" · "+title,"short_name":RN[r],"start_url":"./","scope":"./","display":"standalone","background_color":"#F0F6FF","theme_color":"#2D3B62",
+     "icons":[{"src":f"icon-192-{r}.png","sizes":"192x192","type":"image/png"},{"src":f"icon-512-{r}.png","sizes":"512x512","type":"image/png"}]},open(os.path.join(d,f'manifest-{r}.webmanifest'),'w'),ensure_ascii=False)
 print('ok',d,len(wrap))
