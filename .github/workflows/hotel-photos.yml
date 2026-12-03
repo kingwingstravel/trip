@@ -1,0 +1,26 @@
+name: Hotel photos
+# Фото фасадов отелей для путеводителя: tools/hotels/urls.json -> h/*.jpg + h/index.json (03.12.2026)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/hotels/urls.json', 'tools/hotels/fetch.py', '.github/workflows/hotel-photos.yml']
+concurrency: { group: hotel-photos, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q pillow==11.*
+      - run: python tools/hotels/fetch.py
+      - name: Commit
+        run: |
+          git config user.name "hotel-bot"; git config user.email "hotel-bot@users.noreply.github.com"
+          git add h
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -q -m "hotel photos (auto)"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main
