@@ -529,9 +529,13 @@ def main():
         G['code'] = code
         staff = re.sub(r'\D', '', C(g, 'B26'))
         # 03.12.2026: код команды у каждой группы (кнопки «Всё хорошо / Нужна помощь»); код партнёра B22 — только если уже есть в таблице
-        if not staff: staff = run(['python3', 'tools/staffcode.py', pin]).strip(); writes.append((grp['id'], {'B26': staff}, None, None))
+        if not staff: staff = run(['python3', 'tools/staffcode.py', pin]).strip(); writes.append((grp['id'], {'A26': 'Код команды: владелец, Санжар, гид (туристам не давать)', 'B26': staff}, None, None))
         G['staffCode'] = staff.zfill(6)
         part = re.sub(r'\D', '', C(g, 'B22'))
+        # код партнёра — только новым группам (день 1 ≥ 03.12.2026), старые не трогать (владелец 03.12)
+        if not part and start and start.isoformat() >= '2026-12-03':
+            part = run(['python3', 'tools/staffcode.py', pin, G['staffCode']]).strip()
+            writes.append((grp['id'], {'A22': 'Код партнёра — только смотреть (туристам не давать)', 'B22': part}, None, None))
         if part and part.zfill(6) != G['staffCode']: G['partnerCode'] = part.zfill(6)
         tmpj = os.path.join(tempfile.gettempdir(), f'{code}.json'); tmph = os.path.join(tempfile.gettempdir(), f'{code}.html')
         json.dump(G, open(tmpj, 'w', encoding='utf8'), ensure_ascii=False)
@@ -551,7 +555,8 @@ def main():
         open(os.path.join(REPO, 'g', code, 'auto'), 'w').write(f'собрано автопилотом {NOW:%d.%m.%Y %H:%M} — Claude пересоберёт при следующем запуске\n')
         stamp = f' · Опубликовано автопилотом {NOW:%d.%m %H:%M}'
         photo = {'code': code, 'b': hashlib.sha256(f'{code}:{pin}'.encode()).hexdigest(),
-                 'c': hashlib.sha256(f'{code}:{staff.zfill(6)}'.encode()).hexdigest() if staff else '', 'e': G['title'].split(' · ', 1)[1]}
+                 'c': hashlib.sha256(f'{code}:{staff.zfill(6)}'.encode()).hexdigest() if staff else '', 'e': G['title'].split(' · ', 1)[1],
+                 'f': hashlib.sha256(f"{code}:{G['partnerCode']}".encode()).hexdigest() if G.get('partnerCode') else ''}
         if new:
             link = f'{SITE}/g/{code}/'
             gl = f'{txt("grp1", lang)} / Your travel guide: {link}?p={pin}  PIN: {pin}' if lang != 'en' else f'Your travel guide: {link}?p={pin}  PIN: {pin}'

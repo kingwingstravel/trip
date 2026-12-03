@@ -14,7 +14,7 @@
  */
 var TOKEN_KEY = 'FEED_TOKEN';
 var MAX_AGE_DAYS = 300;          // таблицы, которые не менялись дольше, не читаем (старые группы)
-var ALLOWED_CELLS = ['B24', 'B25', 'B26'];
+var ALLOWED_CELLS = ['B24', 'B25', 'B26', 'A26', 'A22', 'B22'];   // 03.12.2026: A22/B22 — код партнёра (только смотреть), A26 — подпись кода команды
 
 function setup() {
   var p = PropertiesService.getScriptProperties();
@@ -132,7 +132,7 @@ function translate_(texts, to) {
   });
 }
 
-// только B24 (дописать), B25, B26 (записать, если пусто) листа «Путеводитель»
+// только B24 (дописать), B25, B26, A26, A22, B22 (записать, если пусто) листа «Путеводитель»
 function write_(b) {
   var ss = SpreadsheetApp.openById(b.id);
   var sh = ss.getSheetByName('Путеводитель');
@@ -151,7 +151,7 @@ function write_(b) {
   return { ok: true, done: done };
 }
 
-// реестр фото для бота (лист «Фото путеводителя» таблицы «Взаиморасчёты King Wings»): A код, B sha(код:PIN), C sha(код:код гида), D папка (ставит бот), E название
+// реестр фото для бота (лист «Фото путеводителя» таблицы «Взаиморасчёты King Wings»): A код, B sha(код:PIN), C sha(код:код команды), D папка (ставит бот), E название, F sha(код:код партнёра)
 var SETTLE_ID = '191QH1XH3BdrkKna5FY_Ncma_eBbtmExTbqm5_OV8fe4';
 function photoReg_(p) {
   try {
@@ -161,10 +161,11 @@ function photoReg_(p) {
     for (var i = 0; i < v.length; i++) {
       if (v[i][0] === p.code) {
         if (!v[i][2] && p.c) sh.getRange(i + 1, 3).setValue(p.c);
+        if (p.f && sh.getMaxColumns() >= 6 && !String(sh.getRange(i + 1, 6).getValue() || '')) sh.getRange(i + 1, 6).setValue(p.f);
         return 'photo: есть';
       }
     }
-    sh.appendRow([p.code, p.b || '', p.c || '', '', p.e || '']);
+    sh.appendRow([p.code, p.b || '', p.c || '', '', p.e || '', p.f || '']);
     return 'photo: добавлено';
   } catch (x) { return 'photo: ' + x; }
 }

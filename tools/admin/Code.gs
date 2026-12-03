@@ -238,7 +238,7 @@ function api_groups() {
       if (!f) {   // путеводителя ещё нет — группа всё равно видна (даты из названия папки)
         var a0 = sg.start ? new Date(sg.start) : null, b0 = sg.end ? new Date(sg.end) : null;
         out.push({ name: sg.name, agent: sg.agent, dates: '', start: sg.start, end: sg.end, now: !!(a0 && b0 && a0 <= today && today <= b0),
-          guests: '', lang: '', publish: false, link: '', pin: '', staff: '', sheet: '', folder: sg.folder, noGuide: true });
+          guests: '', lang: '', publish: false, link: '', pin: '', staff: '', partner: '', sheet: '', folder: sg.folder, noGuide: true });
         return;
       }
       var v = SpreadsheetApp.openById(f.getId()).getSheetByName('Путеводитель').getRange('A1:B26').getDisplayValues();
@@ -248,7 +248,7 @@ function api_groups() {
       var link = (v[24][1].match(/https:\/\/\S+\/g\/[a-z0-9]{8}\//) || [''])[0], pin = (v[24][1].match(/PIN\s*(\d{6})/) || ['', ''])[1];
       out.push({ name: gf.getName(), agent: sg.agent, dates: m ? m[0] : v[6][1], start: a ? a.getTime() : sg.start, end: b ? b.getTime() : sg.end,
         now: !!(a && b && a <= today && today <= b), guests: v[4][1], lang: v[7][1], publish: v[22][1] === 'TRUE',
-        link: link, pin: pin, staff: v[25][1], sheet: f.getUrl(), folder: gf.getUrl() });
+        link: link, pin: pin, staff: v[25][1], partner: String(v[21][1] || '').replace(/\D/g, ''), sheet: f.getUrl(), folder: gf.getUrl() });
     } catch (e) {}
   });
   out.sort(function (x, y) { return x.start - y.start; });
@@ -582,7 +582,7 @@ function fromGuide_(d, url) {
 /* ================= ПУТЕВОДИТЕЛЬ: готовность, публикация, PIN и коды (27.11.2026) =================
    Кнопка «Опубликовать» в карточке группы: ставит галочку B23 в таблице «Путеводитель» и запускает
    сборку ТОЛЬКО этой группы в GitHub (trip → Actions → Guide autopilot, only = id таблицы). Через 2–4 минуты
-   в таблице появляются ссылка и PIN (B25), код гида (B26), ссылка гида (C26) — админка их показывает.
+   в таблице появляются ссылка и PIN (B25), код команды (B26), ссылка гида (C26), код партнёра (B22) — админка их показывает.
    Если ключ GitHub не умеет запускать сборку — галочка всё равно стоит, путеводитель выйдет утром (05:47). */
 function guideSheetIn_(folderId) {
   var it = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
@@ -616,22 +616,24 @@ function guideInfo_(folderUrl) {
   var b25 = String(v[24][1] || ''), link = (b25.match(/https:\/\/\S+\/g\/[a-z0-9]{8}\//) || [''])[0], pin = (b25.match(/PIN\s*(\d{6})/) || ['', ''])[1];
   var staff = String(v[25][1] || '').replace(/\D/g, ''), staffLink = (String(v[25][2] || '').match(/https:\/\/\S+/) || [''])[0];
   if (!staffLink && link && pin && staff) staffLink = link + '?p=' + pin + '&s=' + staff;
+  // 03.12.2026: код партнёра (B22) — только смотреть: отчёт гида, фото, отель; ссылка для партнёра открывает сразу его режим
+  var partner = String(v[21][1] || '').replace(/\D/g, ''), partnerLink = link && pin && partner ? link + '?p=' + pin + '&s=' + partner : '';
   var gtext = (b25.split('Текст для группы:')[1] || '').trim();
   if (!gtext && link && pin) gtext = 'Your travel guide: ' + link + '?p=' + pin + '  PIN: ' + pin;
   var log = String(v[23][1] || ''), pubs = log.match(/Опубликовано[^·\n]*/g) || [];
   return { id: f.getId(), sheet: f.getUrl(), folder: folderUrl, publish: String(v[22][1]).toUpperCase() === 'TRUE',
     title: String(v[0][0] || '').replace(/^Путеводитель\s*[—-]\s*/, ''), dates: B[7] || '', lang: B[8] || '',
     must: must, warn: warn, ready: !must.length, days: days.length,
-    link: link, pin: pin, tlink: link && pin ? link + '?p=' + pin : '', staff: staff, slink: staffLink, gtext: gtext,
+    link: link, pin: pin, tlink: link && pin ? link + '?p=' + pin : '', staff: staff, slink: staffLink, partner: partner, plink: partnerLink, gtext: gtext,
     last: pubs.length ? pubs[pubs.length - 1].trim() : '', run: PropertiesService.getScriptProperties().getProperty('grun_' + f.getId()) || '' };
 }
 function api_guide(id) {
   var x = api_booking(id), d = x.d || {}, g = guideInfo_(d.src);
-  if (!g.none && (g.sheet !== d.sheet || g.link !== (d.link || '') || g.pin !== (d.gpin || '') || g.staff !== (d.staff || ''))) {   // запомнить в карточке
+  if (!g.none && (g.sheet !== d.sheet || g.link !== (d.link || '') || g.pin !== (d.gpin || '') || g.staff !== (d.staff || '') || (g.partner || '') !== (d.partner || ''))) {   // запомнить в карточке
     var s = bkSheets_(), v = s.b.getDataRange().getValues();
     for (var i = 1; i < v.length; i++) if (String(v[i][0]) === id) {
       var dj = {}; try { dj = JSON.parse(v[i][15] || '{}'); } catch (e) {}
-      dj.sheet = g.sheet; dj.link = g.link; dj.gpin = g.pin; dj.staff = g.staff;
+      dj.sheet = g.sheet; dj.link = g.link; dj.gpin = g.pin; dj.staff = g.staff; dj.partner = g.partner || '';
       s.b.getRange(i + 1, 16).setValue(JSON.stringify(dj)); break;
     }
   }
