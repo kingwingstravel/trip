@@ -124,7 +124,7 @@ if sc:
 elif G.get('people'): err.append('staffCode: 6 цифр (код команды, B26) — нужен, когда есть people')
 pc=str(G.pop('partnerCode','') or '').strip()
 if pc:
-    if not re.fullmatch(r'\d{6}',pc) or pc==sc: err.append('partnerCode: 6 цифр, не как staffCode (код партнёра, B27)')
+    if not re.fullmatch(r'\d{6}',pc) or pc==sc: err.append('partnerCode: 6 цифр, не как staffCode (код партнёра, B22)')
     else: G['partnerHash']=hashlib.sha256((G.get('code','')+':'+pc).encode()).hexdigest()
 lg=G.get('logo') or {'mode':'kw'}
 imgs=list(lg.get('imgs',[]))
