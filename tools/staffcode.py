@@ -1,8 +1,10 @@
-"""Print a 6-digit code for the guide/agent mode, different from the group PIN: python3 staffcode.py PIN
-Goes into the guide sheet B26 and into GROUP.json as staffCode (never shown to tourists)."""
+"""Print a 6-digit code, different from the group PIN and any other codes given:
+  python3 staffcode.py PIN              → код команды (B26: владелец, Санжар, гид) — staffCode
+  python3 staffcode.py PIN КОД_КОМАНДЫ  → код партнёра (B27: только смотреть) — partnerCode
+Never shown to tourists."""
 import sys,secrets
-pin=sys.argv[1] if len(sys.argv)>1 else ''
+skip=set(a.strip() for a in sys.argv[1:])
 while True:
     c='%06d'%secrets.randbelow(10**6)
-    if c!=pin and len(set(c))>2: break
+    if c not in skip and len(set(c))>2: break
 print(c)

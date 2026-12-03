@@ -115,11 +115,17 @@ cf=os.path.join(here,'claim_url.txt')
 if not G.get('claimUrl') and os.path.exists(cf): G['claimUrl']=open(cf,encoding='utf8').read().strip()
 cu=str(G.get('claimUrl','') or '').strip()
 if cu and not re.fullmatch(r'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec',cu): err.append('claimUrl: адрес веб-приложения бота …/exec')
+import hashlib
 sc=str(G.pop('staffCode','') or '').strip()
-if G.get('people'):
-    if not re.fullmatch(r'\d{6}',sc): err.append('staffCode: 6 цифр (код для гида и агента, B26) — нужен, когда есть people')
-    else:
-        import hashlib; G['staffHash']=hashlib.sha256((G.get('code','')+':'+sc).encode()).hexdigest()
+# 03.12.2026: код команды (B26: владелец, Санжар, гид) — теперь у каждой группы, не только с people; код партнёра (B27) — только смотреть
+if sc:
+    if not re.fullmatch(r'\d{6}',sc): err.append('staffCode: 6 цифр (код команды, B26)')
+    else: G['staffHash']=hashlib.sha256((G.get('code','')+':'+sc).encode()).hexdigest()
+elif G.get('people'): err.append('staffCode: 6 цифр (код команды, B26) — нужен, когда есть people')
+pc=str(G.pop('partnerCode','') or '').strip()
+if pc:
+    if not re.fullmatch(r'\d{6}',pc) or pc==sc: err.append('partnerCode: 6 цифр, не как staffCode (код партнёра, B27)')
+    else: G['partnerHash']=hashlib.sha256((G.get('code','')+':'+pc).encode()).hexdigest()
 lg=G.get('logo') or {'mode':'kw'}
 imgs=list(lg.get('imgs',[]))
 # 25.11.2026: brands/<код>.png в репозитории = группа только под брендом агента (King Wings нигде). Сильнее B9/B10.

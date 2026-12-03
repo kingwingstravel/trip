@@ -528,9 +528,11 @@ def main():
             code, pin = run(['python3', 'tools/newcode.py', '.']).split()
         G['code'] = code
         staff = re.sub(r'\D', '', C(g, 'B26'))
-        if G.get('people'):
-            if not staff: staff = run(['python3', 'tools/staffcode.py', pin]).strip(); writes.append((grp['id'], {'B26': staff}, None, None))
-            G['staffCode'] = staff.zfill(6)
+        # 03.12.2026: код команды у каждой группы (кнопки «Всё хорошо / Нужна помощь»); код партнёра B27 — только если уже есть в таблице
+        if not staff: staff = run(['python3', 'tools/staffcode.py', pin]).strip(); writes.append((grp['id'], {'B26': staff}, None, None))
+        G['staffCode'] = staff.zfill(6)
+        part = re.sub(r'\D', '', C(g, 'B27'))
+        if part and part.zfill(6) != G['staffCode']: G['partnerCode'] = part.zfill(6)
         tmpj = os.path.join(tempfile.gettempdir(), f'{code}.json'); tmph = os.path.join(tempfile.gettempdir(), f'{code}.html')
         json.dump(G, open(tmpj, 'w', encoding='utf8'), ensure_ascii=False)
         try:
