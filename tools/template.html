@@ -260,6 +260,8 @@ const TZ={kz:5,uz:5,tj:5,tm:5,kg:6};
 /* emergency numbers by country: main number + extra lines */
 const SOSN={kz:{n:"112"},kg:{n:"103",x:[["police","102"],["fire","101"]]},uz:{n:"103",x:[["police","102"],["fire","101"]]},tj:{n:"103",x:[["police","102"],["fire","101"]]},tm:{n:"03",x:[["police","02"],["fire","01"]]}};
 const LANGNAME={en:"English",id:"Bahasa Indonesia",ru:"Русский",ms:"Bahasa Melayu",ko:"한국어",tr:"Türkçe",ar:"العربية",zh:"中文",hi:"हिन्दी"};
+/* 03.12.2026: своё название языка для группы (Мансур ака / Ziyarah: только «Bahasa») — G.langNames={ms:"Bahasa"} */
+if(G&&G.langNames)Object.assign(LANGNAME,G.langNames);
 const LANGS=(G.langs||[G.lang,"en"]).filter((v,i,a)=>a.indexOf(v)===i);
 /* ---- 🧳 Памятка на день (11.11.2026): погода по прогнозу, что надеть, что взять, правила границы ---- */
 const T1={
@@ -797,7 +799,8 @@ function isPartner(){return !isStaff()&&!!store.get(P+"partner",false)}
 function seeAll(){return isStaff()||isPartner()}
 function modeL(l){return isStaff()?l.staffOn:l.ptOn}
 /* 03.12.2026: экраны команды (отчёт гида, билеты, фасады) — всегда по-русски: гиды и офис читают по-русски; туристы и партнёр — на языке группы */
-function LT(){const l=L();if(!isStaff()||!T0.ru)return l;return Object.assign({},l,T0.ru,T1&&T1.ru||{})}
+/* 03.12.2026: G.staffInGroupLang — экраны команды на языке группы (Мансур ака: «только Bahasa», и гид, и офис) */
+function LT(){const l=L();if(!isStaff()||!T0.ru||(G&&G.staffInGroupLang))return l;return Object.assign({},l,T0.ru,T1&&T1.ru||{})}
 function meIds(){const v=store.get(P+"me",null);return Array.isArray(v)?v:null}
 function mine(){const ids=meIds()||[];return ids.map(id=>PEOPLE.find(p=>p.id===id)).filter(Boolean)}
 function roomOf(p,tx){const r=p.rooms||{};return r[tx]!=null&&String(r[tx]).trim()?String(r[tx]):""}
