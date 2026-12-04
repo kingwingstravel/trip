@@ -1166,7 +1166,7 @@ function vPeople(d,l){
   const pg=S.day>0?(G.guides||{})[DAYS[S.day-1].g||DAYS[S.day-1].c]:null,isNew=g&&g.name&&(S.day===0||!pg||pg.name!==g.name);
   out+=`<section class="card"${isNew?' style="border:3px solid var(--gold)"':""}>${isNew?`<span class="pill" style="display:inline-block;margin-bottom:.6rem">${l.newGuide}</span>`:""}<div class="person"><div class="avatar" aria-hidden="true">G</div><div><div class="small">${lbl}</div><div style="font-size:1.25rem;font-weight:700">${g&&g.name?esc(g.name):l.guideTbc}</div>${g&&g.name?`<div class="small">${l.guideNote}</div>`:""}${g&&g.phone?contactBtns(g.phone,d.c,g.msg):""}</div></div></section>`;
  }
- if(dr&&dr.name)out+=`<section class="card">${dr.photo&&/^data:image\//.test(dr.photo)?`<img src="${dr.photo}" alt="" width="200" height="200" loading="lazy" decoding="async" style="width:10rem;height:10rem;border-radius:50%;object-fit:cover;display:block;margin:0 auto .8rem;border:3px solid var(--gold)">`:""}<div class="small">${l.driver}</div><div style="font-weight:700">${esc(dr.name)}${dr.car?" · "+esc(dr.car):""}</div>${dr.phone?contactBtns(dr.phone,d.c,dr.msg,"ghost"):""}</section>`;
+ if(dr&&dr.name)out+=`<section class="card">${dr.photo&&/^data:image\//.test(dr.photo)?`<img src="${dr.photo}" alt="" width="200" height="200" loading="lazy" decoding="async" style="width:10rem;height:10rem;border-radius:50%;object-fit:cover;display:block;margin:0 auto .8rem;border:3px solid var(--gold)">`:""}<div class="small">${l.driver}</div><div style="font-weight:700">${esc(dr.name)}${dr.car?" · "+esc(dr.car):""}</div>${dr.phone&&(!dr.staffOnly||isStaff())?contactBtns(dr.phone,d.c,dr.msg,"ghost"):""}</section>`;
  return out;
 }
 /* ---- flight reminder: calendar file made on the phone, no server ---- */

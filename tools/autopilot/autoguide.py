@@ -372,6 +372,8 @@ def build_group(grp):
         dr = {'name': bits[0]}
         if len(bits) > 1 and not PHONE.fullmatch(bits[1]): dr['car'] = bits[1]
         if ph and tru(C(g, 'B20')): dr['phone'] = ph.group(0).strip()
+        # 04.12.2026 (владелец): «только гиду» в B19 — телефон видит только команда (код гида), не туристы и не партнёр
+        if ph and re.search(r'только\s+гид', low(C(g, 'B19'))): dr['phone'] = ph.group(0).strip(); dr['staffOnly'] = 1
         G['drivers'] = {home: dr}
     G['route'] = ' · '.join(dict.fromkeys(s['city'] for s in stays if s.get('city')))
     G['tripImg'] = 'madrasa' if 'uz' in countries else 'mountains'
