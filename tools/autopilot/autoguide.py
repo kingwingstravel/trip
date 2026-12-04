@@ -4,8 +4,8 @@
 из Google (веб-приложение tools/autopilot/KW_Guide_Feed.gs, секрет GUIDE_FEED = …/exec?k=КЛЮЧ),
 собирает страницы групп тем же build_guide.py + publish.py и публикует их, плюс live.json для сайта агентов.
 
-Работает, ТОЛЬКО если утренняя задача Claude молчит 2+ дня (live.json старше вчерашнего дня),
-или при ручном запуске с --force. Пока Claude работает — ничего не делает, путаницы нет.
+Каждый запуск (06:15, 13:15, 20:15) пересобирает группы, у которых таблица поменялась после последней публикации (04.12.2026).
+Автозаполнение (Gemini) и live.json — только если утренняя задача Claude молчит 2+ дня (live.json Claude старше вчерашнего дня) или --force.
 
 Запуск вручную:  GUIDE_FEED='https://script.google.com/macros/s/…/exec?k=…' python3 tools/autopilot/autoguide.py [--force] [--dry]
 Проверка без Google:  python3 tools/autopilot/autoguide.py --local FEED.json --dry   (FEED.json = {"groups":[{id,name,g,t}]})
@@ -467,9 +467,11 @@ def run(cmd):
     return r.stdout
 
 def claude_active():
+    # live.json, записанный самим автопилотом ("by": "autopilot"), не считается — иначе автопилот сам себя «выключал» бы
     try:
-        u = json.load(open(os.path.join(REPO, 'live.json'))).get('updated', '2000-01-01')
-        return datetime.date.fromisoformat(u) >= TODAY - datetime.timedelta(days=1)
+        j = json.load(open(os.path.join(REPO, 'live.json')))
+        if j.get('by') == 'autopilot': return False
+        return datetime.date.fromisoformat(j.get('updated', '2000-01-01')) >= TODAY - datetime.timedelta(days=1)
     except Exception: return False
 
 def main():
@@ -484,14 +486,17 @@ def main():
         except Exception as e: log('Список автозаполнения не получен:', e)
         log('Claude работает' if claude_active() else 'Claude молчит 2+ дня — завтра автопилот возьмёт работу на себя')
         return 0
-    if not FORCE and not LOCAL and claude_active():
-        log('Утренняя задача Claude работает (live.json свежий) — автопилот ничего не делает.'); return 0
+    # 04.12.2026 (владелец): автопилот каждый раз пересобирает группы, у которых таблица поменялась после последней публикации
+    # (например, бот записал ресторан) — неважно, работает Claude или нет. Если Claude работает, автозаполнение (Gemini)
+    # и живые цифры (live.json) оставляем Claude — их автопилот делает, только когда Claude молчит 2+ дня.
+    active = (not FORCE and not ONLY and (not LOCAL or os.environ.get('TEST_ACTIVE')) and claude_active())
+    if active: log('Утренняя задача Claude работает — автопилот обновит только группы с изменениями в таблице.')
     if LOCAL: feed = json.load(open(LOCAL))
     else:
         if not FEED: log('Нет секрета GUIDE_FEED — автопилот не настроен (см. ИНСТРУКЦИЯ.md).'); return 0
         # 1) автозаполнение таблиц из файлов партнёров (Gemini, в Google-скрипте) — только пустые клетки
         try:
-            todo = [] if ONLY else (post({'op': 'filllist'}).get('list') or [])
+            todo = [] if (ONLY or active) else (post({'op': 'filllist'}).get('list') or [])
             for it in todo[:15]:
                 r = post({'op': 'fill', 'folder': it['folder'], 'partner': it.get('partner', '')})
                 log('Автозаполнение', it.get('name'), ':', r.get('ok') or r.get('error'))
@@ -516,7 +521,16 @@ def main():
         mc = re.search(r'/g/([a-hj-km-np-z2-9]{8})/', b25); mp = re.search(r'PIN\s*(\d{6})', b25)
         code, pin = (mc.group(1), mp.group(1)) if mc and mp else (None, None)
         sh = srchash(g, t, C(g, 'B9') + ' ' + C(g, 'B10'))
-        if code and os.path.exists(os.path.join(REPO, 'g', code, 'src.sha')) and open(os.path.join(REPO, 'g', code, 'src.sha')).read().strip() == sh:
+        tbl = hashlib.sha256((json.dumps({'g': g, 't': t}, ensure_ascii=False, sort_keys=True) + C(g, 'B9') + ' ' + C(g, 'B10')).encode()).hexdigest()
+        tblf = os.path.join(REPO, 'g', code, 'src.tbl') if code else ''
+        if active:   # Claude работает: только группы, у которых поменялась САМА таблица (не код шаблона), и только уже опубликованные
+            if not code or not os.path.exists(os.path.join(REPO, 'g', code)): continue
+            old_t = open(tblf).read().strip() if os.path.exists(tblf) else ''
+            if not old_t:
+                if not DRY: open(tblf, 'w').write(tbl + '\n')
+                log('-', name, ': запомнил таблицу (дальше — только изменения)'); continue
+            if old_t == tbl: log('-', name, ': без изменений'); continue
+        elif code and os.path.exists(os.path.join(REPO, 'g', code, 'src.sha')) and open(os.path.join(REPO, 'g', code, 'src.sha')).read().strip() == sh:
             log('-', name, ': без изменений')
             if ONLY: writes.append((grp['id'], {}, f' · Опубликовано {NOW:%d.%m %H:%M} (без изменений)', None))   # админка видит, что кнопка сработала
             continue
@@ -552,6 +566,7 @@ def main():
                 try: os.remove(f)
                 except OSError: pass
         open(os.path.join(REPO, 'g', code, 'src.sha'), 'w').write(sh + '\n')
+        open(os.path.join(REPO, 'g', code, 'src.tbl'), 'w').write(tbl + '\n')
         open(os.path.join(REPO, 'g', code, 'auto'), 'w').write(f'собрано автопилотом {NOW:%d.%m.%Y %H:%M} — Claude пересоберёт при следующем запуске\n')
         stamp = f' · Опубликовано автопилотом {NOW:%d.%m %H:%M}'
         photo = {'code': code, 'b': hashlib.sha256(f'{code}:{pin}'.encode()).hexdigest(),
@@ -565,10 +580,11 @@ def main():
         else: writes.append((grp['id'], {}, stamp, photo))
         log('-', name, ': опубликовано', f'{SITE}/g/{code}/', '(новая группа)' if new else '')
         done.append(code)
-    live = live_of(groups)
-    if not DRY:
-        open(os.path.join(REPO, 'live.json'), 'w').write(json.dumps(live, ensure_ascii=False) + '\n')
-    log('Живые цифры:', json.dumps(live, ensure_ascii=False))
+    if not active:
+        live = live_of(groups); live['by'] = 'autopilot'
+        if not DRY:
+            open(os.path.join(REPO, 'live.json'), 'w').write(json.dumps(live, ensure_ascii=False) + '\n')
+        log('Живые цифры:', json.dumps(live, ensure_ascii=False))
     if DRY: return 0
     run(['git', 'add', 'g', 'live.json'])
     if subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=REPO).returncode:
