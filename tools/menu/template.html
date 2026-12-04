@@ -268,6 +268,11 @@ S.set=Object.assign({lang:'ru',price:1,qty:1,photo:1,rest:1},S.set||{});
 let setsOpen=false;
 if(GP && !S.info.group) S.info.group=GP;
 if(!DATA.find(r=>r.id===S.r)) S.r=DATA[0].id;
+// 04.12.2026: из бота «📋 Составить меню» — ?g=группа&r=ресторан&d=гггг-мм-дд&m=Обед|Ужин&p=гостей
+(function(){ const Q=new URLSearchParams(location.search), lo=s=>String(s||'').toLowerCase().trim();
+  const qr=lo(Q.get('r')); if(qr){ const hit=DATA.find(x=>x.id===qr||lo(x.name)===qr||lo(x.en)===qr)||DATA.find(x=>(lo(x.name)&&qr.indexOf(lo(x.name))>=0)||(lo(x.en)&&qr.indexOf(lo(x.en))>=0)||lo(x.name).indexOf(qr)>=0||lo(x.en).indexOf(qr)>=0); if(hit) S.r=hit.id; }
+  if(Q.get('d')) S.info.date=Q.get('d'); if(Q.get('m')) S.info.meal=Q.get('m'); if(Q.get('p')) S.info.pax=Q.get('p');
+})();
 function save(){ try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){} }
 function ord(id){ const R=DATA.find(r=>r.id===id); if(!S.orders[id]) S.orders[id]={q:{},disc:0,svc:R.svc}; return S.orders[id]; }
 
