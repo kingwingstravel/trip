@@ -121,7 +121,7 @@ sc=str(G.pop('staffCode','') or '').strip()
 if sc:
     if not re.fullmatch(r'\d{6}',sc): err.append('staffCode: 6 цифр (код команды, B26)')
     else: G['staffHash']=hashlib.sha256((G.get('code','')+':'+sc).encode()).hexdigest()
-elif G.get('people'): err.append('staffCode: 6 цифр (код команды, B26) — нужен, когда есть people')
+elif G.get('people') and not G.get('staffHash'): err.append('staffCode: 6 цифр (код команды, B26) — нужен, когда есть people')
 pc=str(G.pop('partnerCode','') or '').strip()
 if pc:
     if not re.fullmatch(r'\d{6}',pc) or pc==sc: err.append('partnerCode: 6 цифр, не как staffCode (код партнёра, B22)')

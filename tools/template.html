@@ -907,7 +907,8 @@ function tkInner(l){
  const i=S.day,its=tkItems(i),n=its.length,sv=TK.saved[i];
  const inp=`<input type="file" id="tkIn" accept="image/*,application/pdf" multiple style="display:none">`;
  const up=TK.up?`<div style="font-weight:700">${esc(TK.up)}</div>`:"";
- if(!n)return `<details style="border:2px dashed var(--line);border-radius:.8rem;padding:.55rem .8rem"><summary style="cursor:pointer;font-weight:700;min-height:2.4rem;display:flex;align-items:center">${l.tkET}</summary><div class="small" style="margin:.3rem 0 .6rem">${l.tkES}</div><button class="btn ghost" data-tk="add">${l.tkAdd1}</button></details>${up}${inp}`;
+ /* 04.12.2026 владелец: «не вижу, куда выкладывать QR» — пустой блок билетов больше не свёрнут: заголовок и кнопка видны сразу (только команда) */
+ if(!n)return `<section class="card" style="border:2px dashed var(--gold);display:flex;flex-direction:column;gap:.5rem"><h2 style="margin:0">${l.tkET}</h2><div class="small">${l.tkES}</div>${up}<button class="btn primary" data-tk="add" style="min-height:3.6rem">${l.tkAdd1}</button></section>${inp}`;
  return `<section class="card" style="border:3px solid var(--gold);display:flex;flex-direction:column;gap:.6rem"><h2 style="margin:0">🎟 ${l.tkT}: ${n}</h2>
  <button class="btn primary" data-tk="show" style="min-height:4.2rem;font-size:1.3rem">${l.tkShow}</button>
  <button class="btn ghost" data-tk="rev">${l.tkRev}</button>
