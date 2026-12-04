@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612041444">
+<meta name="kwver" content="202612041452">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -60,7 +60,10 @@ body.th-kg .rtab.on{color:var(--brand)}
 .pr.cv .cvt{display:none;position:absolute;left:0;bottom:calc(100% + 6px);z-index:30;white-space:nowrap;background:#1d1d1b;color:#fff;font-size:13px;font-weight:600;padding:6px 10px;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .pr.cv .cvt small{display:block;font-weight:400;opacity:.7;font-size:11px;white-space:normal;max-width:240px;margin-top:2px}
 .pr.cv:hover .cvt,.pr.cv.open .cvt{display:block}
-.tr.cvr{font-size:13px;color:var(--mute);justify-content:flex-end;text-align:right}
+.tr.cvr{font-size:13px;color:var(--mute);display:block;background:#f6f3ec;border-radius:10px;padding:8px 10px;margin-top:6px}
+.cvtab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.cvtab th{font-size:12px;font-weight:600;color:var(--mute);text-align:right;padding:0 0 3px}.cvtab td{text-align:right;padding:3px 0 3px 8px;color:var(--ink);font-weight:600;white-space:nowrap}.cvtab td:first-child{text-align:left;padding-left:0;font-weight:500;color:var(--mute);white-space:normal}.cvtab td.cvh{text-align:left;font-weight:400;color:var(--mute);font-size:12px}
+.tr.cvr small{display:block;font-size:11px;margin-top:4px}
+.pr .cvs{display:block;font-size:12px;font-weight:500;color:var(--mute);margin-top:1px}
 
 .rinfo{font-size:14px;color:var(--mute);margin:0 0 10px}
 .rinfo b{color:var(--ink)}
@@ -358,7 +361,8 @@ function renderTabs(){
 $('rtabs').onclick = e => { const b=e.target.closest('.rtab'); if(!b) return; S.r=b.dataset.r; $('q').value=''; save(); pack(S.r, ()=>{ renderAll(); window.scrollTo(0,0); }); };
 
 // ---------- menu ----------
-function prHTML(p){ const c=rcur(S.r), cv=conv(p,c); return cv?`<span class="pr cv" tabindex="0">${fmtC(p,c)}<span class="cvt">${cv}<small>${rateLine()}</small></span></span>`:`<span class="pr">${fmtC(p,c)}</span>`; }
+function cvParts(n,c){ const k=c&&c.toLowerCase(); if(c==='KZT'||!RT||!RT[k]||!RT.usd) return null; const kzt=n*RT[k]; return {kzt:num(kzt)+' ₸', usd:usd(kzt/RT.usd)}; }
+function prHTML(p){ const c=rcur(S.r), v=cvParts(p,c); return v?`<span class="pr">${fmtC(p,c)}<small class="cvs">≈ ${v.kzt} · ${v.usd}</small></span>`:`<span class="pr">${fmtC(p,c)}</span>`; }
 function cardHTML(it){
   const q = ord(S.r).q[it.k]||0;
   const ph = it.i ? `<div class="ph" data-z="${it.k}"><img loading="lazy" src="${esc(imgSrc(it.i))}" alt="" onerror="imgErr(this,'${esc(it.i)}')"></div>` : '';
@@ -376,7 +380,7 @@ function renderMenu(){
   const nd=r.sections.reduce((a,s)=>a+s.items.length,0);
   let info=`<div class="rinfo"><b>${esc(r.name)}</b> · ${esc(r.city)}${r.kind?' · '+esc(r.kind):''} · ${nd} позиций · обслуживание ${r.svc}%</div>`;
   const w=[]; if(/wolt|2gis|доставк/i.test(r.note||'')) w.push('Цены этого ресторана в нашей базе взяты с доставки / 2ГИС, а не из меню зала — уточните у ресторана.'); if(/обслуживание уточнить/i.test(r.note||'')) w.push('Процент обслуживания нужно уточнить у ресторана.'); if(/ЗАПАСНОЙ/.test(r.note||'')) w.push('Запасной вариант: ресторан то работает, то нет.'); if(/название ресторана уточнить/.test(r.note||'')) w.push('Новый ресторан из вашего PDF-меню: точное название и процент обслуживания уточнить. Код блюда (A1, B5…) указан под названием — по нему удобно заказывать.');
-  if(r.cur==='KGS') info=info.replace('</div>',` · цены в <b>сомах</b>${RT?' — наведите или нажмите на цену: покажет ₸ и $':''}</div>`);
+  if(r.cur==='KGS') info=info.replace('</div>',` · цены в <b>сомах</b>${RT?' — под ценой серым ≈ ₸ и $ (курс МиГ)':''}</div>`);
   if(r.addr) info+=`<div class="raddr">📍 ${esc(r.addr)}</div>`;
   if(w.length) info+=`<div class="warn">⚠ ${w.map(esc).join('<br>⚠ ')}</div>`;
   $('rinfo').innerHTML=info;
@@ -457,7 +461,7 @@ $('lines').addEventListener('click', e=>{
 });
 $('fDisc').oninput = e=>{ ord(S.r).disc=Math.max(0,+e.target.value||0); save(); renderPanelKeep(); };
 $('fSvc').oninput = e=>{ ord(S.r).svc=Math.max(0,+e.target.value||0); save(); renderPanelKeep(); };
-function cvRow(c){ const cur=rcur(S.r), cv=conv(c.tot,cur); $('rowCV').hidden=!(cv&&c.lines.length); if(cv) $('tCV').innerHTML=esc(cv)+(c.pax?'<br>на человека '+esc(conv(c.tot/c.pax,cur)):'')+'<br><small>'+esc(rateLine())+'</small>'; $('cvNote').textContent = cur==='KGS' ? ' Цены этого ресторана — в сомах; ₸ и $ — примерно, по курсу обменника МиГ.' : ''; }
+function cvRow(c){ const cur=rcur(S.r), v=cvParts(c.tot,cur); $('rowCV').hidden=!(v&&c.lines.length); $('rowPP').style.display=(v&&c.lines.length)?'none':''; if(v){ const pp=c.pax?cvParts(c.tot/c.pax,cur):null; $('tCV').innerHTML=`<table class="cvtab"><tr><th></th><th>${CUR[cur].s}</th><th>₸</th><th>$</th></tr><tr><td>Итого</td><td>${num(c.tot)}</td><td>${v.kzt.replace(' ₸','')}</td><td>${v.usd}</td></tr>`+(pp?`<tr><td>На человека (${c.pax})</td><td>${num(c.tot/c.pax)}</td><td>${pp.kzt.replace(' ₸','')}</td><td>${pp.usd}</td></tr>`:`<tr><td colspan="4" class="cvh">Укажите число гостей ✎ — покажу на человека</td></tr>`)+`</table><small>${esc(rateLine())}</small>`; } $('cvNote').textContent = cur==='KGS' ? ' Цены этого ресторана — в сомах; ₸ и $ — примерно, по курсу обменника МиГ.' : ''; }
 function renderPanelKeep(){ const c=calc(); cvRow(c); $('tDisc').textContent=c.disc?('− '+fmt(c.disc)):fmt(0); $('tSvc').textContent=fmt(c.svc); $('tTot').textContent=fmt(c.tot); $('rowPP').hidden=!c.pax; if(c.pax) $('tPP').textContent=fmt(c.tot/c.pax); $('mSum').textContent=c.lines.length?fmt(c.tot)+' ›':''; }
 
 // details
