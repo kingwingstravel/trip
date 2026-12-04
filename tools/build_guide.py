@@ -122,6 +122,20 @@ if sc:
     if not re.fullmatch(r'\d{6}',sc): err.append('staffCode: 6 цифр (код команды, B26)')
     else: G['staffHash']=hashlib.sha256((G.get('code','')+':'+sc).encode()).hexdigest()
 elif G.get('people') and not G.get('staffHash'): err.append('staffCode: 6 цифр (код команды, B26) — нужен, когда есть people')
+# 04.12.2026 (владелец): телефон водителя «только гиду» — в странице только зашифрованный кодом команды (туристы и партнёр не достанут даже из кода)
+for _c,_dr in (G.get('drivers') or {}).items():
+    if isinstance(_dr,dict) and _dr.get('staffOnly') and _dr.get('phone'):
+        _ph=_dr.pop('phone')
+        if re.fullmatch(r'\d{6}',sc):
+            import secrets as _sx
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM as _A
+            from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC as _K
+            from cryptography.hazmat.primitives import hashes as _H
+            _s=_sx.token_bytes(16);_i=_sx.token_bytes(12);_n=60000
+            _k=_K(_H.SHA256(),32,_s,_n).derive((G.get('code','')+':'+sc).encode())
+            _b=lambda x:base64.b64encode(x).decode()
+            _dr['phoneEnc']={'s':_b(_s),'i':_b(_i),'c':_b(_A(_k).encrypt(_i,_ph.encode('utf8'),None)),'n':_n}
+        else: warn.append('телефон водителя «только гиду» убран: нет кода команды (B26)')
 pc=str(G.pop('partnerCode','') or '').strip()
 if pc:
     if not re.fullmatch(r'\d{6}',pc) or pc==sc: err.append('partnerCode: 6 цифр, не как staffCode (код партнёра, B22)')
