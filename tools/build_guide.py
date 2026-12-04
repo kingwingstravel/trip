@@ -126,6 +126,10 @@ pc=str(G.pop('partnerCode','') or '').strip()
 if pc:
     if not re.fullmatch(r'\d{6}',pc) or pc==sc: err.append('partnerCode: 6 цифр, не как staffCode (код партнёра, B22)')
     else: G['partnerHash']=hashlib.sha256((G.get('code','')+':'+pc).encode()).hexdigest()
+# 04.12.2026 (владелец): фото водителя крупным планом — drivers/<код>-<страна>.jpg в репозитории (сжатое, ~8 КБ)
+for _c,_dr in (G.get('drivers') or {}).items():
+    _df=os.path.join(os.path.dirname(here),'drivers',f"{G.get('code','')}-{_c}.jpg")
+    if isinstance(_dr,dict) and os.path.exists(_df): _dr['photo']='data:image/jpeg;base64,'+base64.b64encode(open(_df,'rb').read()).decode()
 lg=G.get('logo') or {'mode':'kw'}
 imgs=list(lg.get('imgs',[]))
 # 25.11.2026: brands/<код>.png в репозитории = группа только под брендом агента (King Wings нигде). Сильнее B9/B10.
