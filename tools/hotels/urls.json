@@ -1,4 +1,70 @@
 {
-  "_": "Фото фасадов с ОФИЦИАЛЬНЫХ сайтов отелей (не Booking и не агрегаторы). Ключ — имя файла в h/; aliases — другие написания имени отеля (как в путеводителе, латиницей через дефис). Workflow «Hotel photos» сам скачает, сожмёт и обновит h/index.json. Нет фасада на сайте — фото делает команда из путеводителя (кнопка «📷 Фото фасада»).",
-  "sahid-zarafshon-hotel": {"url": "https://sahidzarafshon.com/wp-content/uploads/2021/01/Hotel%20Outside%20View/Night/UT_L0927-scaled.jpg", "source": "sahidzarafshon.com", "aliases": ["sahid-zarafshon", "sahid-zarafshan"]}
+ "_": "Фото фасадов отелей и кемпингов. 04.12.2026 владелец: разрешение есть от всех отелей и кемпингов — брать с официального сайта, Instagram, TikTok, агрегаторов, откуда угодно (лучше официальный сайт). Ключ — имя файла в h/; aliases — другие написания имени отеля (как в путеводителе, латиницей через дефис). Workflow «Hotel photos» сам скачает, сожмёт и обновит h/index.json. Нет фасада на сайте — фото делает команда из путеводителя (кнопка «📷 Фото фасада»).",
+ "sahid-zarafshon-hotel": {
+  "url": "https://sahidzarafshon.com/wp-content/uploads/2021/01/Hotel%20Outside%20View/Night/UT_L0927-scaled.jpg",
+  "source": "sahidzarafshon.com",
+  "aliases": [
+   "sahid-zarafshon",
+   "sahid-zarafshan"
+  ]
+ },
+ "baden-baden-hotel": {
+  "url": "https://baden-baden.uz/img/d1ae769c11f40eda.webp",
+  "source": "baden-baden.uz",
+  "aliases": [
+   "baden-baden",
+   "baden-baden-hotel-tashkent",
+   "baden-baden-tashkent"
+  ]
+ },
+ "garden-hotel-spa": {
+  "url": "https://ghs.kg/static/img/seo.jpg",
+  "source": "ghs.kg",
+  "aliases": [
+   "garden-spa-hotel",
+   "garden-hotel-and-spa",
+   "garden-hotel-spa-bishkek"
+  ]
+ },
+ "kolsai-lakes-town": {
+  "url": "http://kolsaytur.kz/images/Lakes_Village/2.JPG",
+  "source": "kolsaytur.kz",
+  "aliases": [
+   "kolsay-lakes-town",
+   "kolsai-lakes-village",
+   "kolsay-lakes-village"
+  ]
+ },
+ "karvon-plaza-hotel": {
+  "url": "https://cdn.worldota.net/t/1920x1080/extranet/cc/d7/ccd7df261f999fec11d81ddd05ba11a471927996.JPEG",
+  "source": "ostrovok/worldota",
+  "aliases": [
+   "karvon-plaza",
+   "karvon-plaza-samarkand"
+  ]
+ },
+ "mildom-residence": {
+  "url": "https://ak-d.tripcdn.com/images/1mc2f12000r7eoull5C93_R_960_660_R5_D.jpg",
+  "source": "trip.com",
+  "aliases": [
+   "mildom-residence-hotel",
+   "mildom-residence-almaty"
+  ]
+ },
+ "green-yard-hotel": {
+  "url": "https://ak-d.tripcdn.com/images/0222e120009vercpu5A41_R_960_660_R5_D.jpg",
+  "source": "trip.com",
+  "aliases": [
+   "green-yard",
+   "green-yard-karakol"
+  ]
+ },
+ "nomad-camp": {
+  "url": "https://zen.wego.com/cdn-cgi/image/format=auto,quality=85,width=1600/hotelz/s/139257598/2122367400.jpeg",
+  "source": "wego",
+  "aliases": [
+   "nomad-camp-hotel",
+   "nomad-camp-issyk-kul"
+  ]
+ }
 }
