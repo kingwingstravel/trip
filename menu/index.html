@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612041409">
+<meta name="kwver" content="202612041434">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -64,6 +64,7 @@ body.th-kg .rtab.on{color:var(--brand)}
 
 .rinfo{font-size:14px;color:var(--mute);margin:0 0 10px}
 .rinfo b{color:var(--ink)}
+.raddr{font-size:13px;line-height:1.45;color:var(--ink);background:#fff8e6;border:1px solid #f0dfb0;border-radius:10px;padding:7px 10px;margin:-4px 0 10px}
 .warn{background:#fff4dc;border:1px solid #f0d9a6;color:#6b4e12;border-radius:10px;padding:8px 12px;font-size:14px;margin:0 0 10px}
 .rtab .dot{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:11px;background:var(--gold);color:#fff;font-size:12px;line-height:20px;text-align:center}
 
@@ -376,6 +377,7 @@ function renderMenu(){
   let info=`<div class="rinfo"><b>${esc(r.name)}</b> · ${esc(r.city)}${r.kind?' · '+esc(r.kind):''} · ${nd} позиций · обслуживание ${r.svc}%</div>`;
   const w=[]; if(/wolt|2gis|доставк/i.test(r.note||'')) w.push('Цены этого ресторана в нашей базе взяты с доставки / 2ГИС, а не из меню зала — уточните у ресторана.'); if(/обслуживание уточнить/i.test(r.note||'')) w.push('Процент обслуживания нужно уточнить у ресторана.'); if(/ЗАПАСНОЙ/.test(r.note||'')) w.push('Запасной вариант: ресторан то работает, то нет.'); if(/название ресторана уточнить/.test(r.note||'')) w.push('Новый ресторан из вашего PDF-меню: точное название и процент обслуживания уточнить. Код блюда (A1, B5…) указан под названием — по нему удобно заказывать.');
   if(r.cur==='KGS') info=info.replace('</div>',` · цены в <b>сомах</b>${RT?' — наведите или нажмите на цену: покажет ₸ и $':''}</div>`);
+  if(r.addr) info+=`<div class="raddr">📍 ${esc(r.addr)}</div>`;
   if(w.length) info+=`<div class="warn">⚠ ${w.map(esc).join('<br>⚠ ')}</div>`;
   $('rinfo').innerHTML=info;
   let html='', chips='';
