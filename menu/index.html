@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612041555">
+<meta name="kwver" content="202612041615">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -142,6 +142,9 @@ body.th-kg .rtab.on{color:var(--brand)}
 .plan h4 small{font-weight:400;color:var(--mute);font-size:13px}
 .plan .pe{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px dashed var(--line);font-size:14px}
 .plan .pe.ed{background:#fff8e6}
+.mpbar{display:block;line-height:1.7;font-size:13px;margin:0 0 8px;padding:7px 10px;border-radius:10px;background:#eef6f3;color:#1f4d3f}
+.mpbar.off{background:#fff6e0;color:#6a4b00}
+.mpbar button{margin-left:6px;border:1px solid currentColor;background:#fff;color:inherit;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600;cursor:pointer}
 .plan .pe b{font-weight:700}
 .plan .pe .m{color:var(--mute)}
 .plan .pe button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;font-size:13px}
@@ -257,7 +260,7 @@ body.th-kg .rtab.on{color:var(--brand)}
     <details class="details" id="det">
       <summary>✎ <b>Группа, дата, гостей</b> — по желанию</summary>
       <div class="dgrid">
-        <label>Группа<input id="fGroup" placeholder="например, Sanjar 25 pax"></label>
+        <label>Группа<input id="fGroup" list="mpGroups" placeholder="например, Sanjar 25 pax" autocomplete="off"></label><datalist id="mpGroups"></datalist>
         <label>Дата<input id="fDate" type="date"></label>
         <label>Приём пищи<select id="fMeal"><option value="">—</option><option>Завтрак</option><option>Обед</option><option>Ужин</option><option>Кофе-брейк</option><option>Ланч-бокс</option><option>Ужин (прощальный)</option></select></label>
         <label>Гостей<input id="fPax" type="number" min="0" inputmode="numeric" placeholder="0"></label>
@@ -495,7 +498,7 @@ function renderPanelKeep(){ const c=calc(); cvRow(c); $('tDisc').textContent=c.d
 
 // details
 const fields={fGroup:'group',fDate:'date',fMeal:'meal',fPax:'pax'};
-Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; save(); renderPanel(); if(k==='group') renderPlan(); }; });
+Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; save(); renderPanel(); if(k==='group'){ mpUse(); renderPlan(); } }; });
 if(Object.values(S.info).some(v=>v)) $('det').open=true;
 
 // ---------- texts ----------
@@ -597,6 +600,7 @@ function renderPlan(){
   const g = S.info.group||GP;
   const st=S.set, ck=(k,t)=>`<label><input type="checkbox" data-set="${k}" ${st[k]?'checked':''}> ${t}</label>`;
   let h=`<h4>📅 Программа питания${g?' · '+esc(g):''} <small>все обеды и ужины группы по датам</small><button class="gear" id="pGear" title="Что показывать в PDF">⚙ PDF</button></h4>`;
+  h+=mpBar();
   if(setsOpen) h+=`<div class="sets"><b>Что показывать в PDF:</b>${ck('photo','Фото блюд')}${ck('rest','Название ресторана (если выкл. — «Ресторан китайской кухни» и т.п.)')}</div>`;
   if(!S.plan.length) h+=`<div class="hint">Пока пусто. Выберите ресторан и блюда, укажите дату и приём пищи (✎ выше) и нажмите справа «➕ В программу группы».</div>`;
   const all=[];
@@ -609,8 +613,10 @@ function renderPlan(){
 $('plan').addEventListener('change', e=>{ const c=e.target.closest('[data-set]'); if(c){ S.set[c.dataset.set]=c.checked?1:0; save(); renderPlan(); } });
 $('plan').addEventListener('click', e=>{
   const op=e.target.closest('[data-op]'); if(op){ openEntry(op.dataset.op); return; }
-  const del=e.target.closest('[data-del]'); if(del){ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent='точно?'; setTimeout(()=>{ if(del.isConnected){ delete del.dataset.sure; del.textContent='✕'; } },3000); return; } S.plan=S.plan.filter(x=>x.id!==del.dataset.del); if(S.edit===del.dataset.del) S.edit=null; save(); renderPlan(); renderPanel(); return; }
+  const del=e.target.closest('[data-del]'); if(del){ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent='точно?'; setTimeout(()=>{ if(del.isConnected){ delete del.dataset.sure; del.textContent='✕'; } },3000); return; } S.plan=S.plan.filter(x=>x.id!==del.dataset.del); if(S.edit===del.dataset.del) S.edit=null; save(); renderPlan(); renderPanel(); mpDelete(del.dataset.del); return; }
   if(e.target.id==='pGear'){ setsOpen=!setsOpen; renderPlan(); return; }
+  if(e.target.id==='mpKey'){ mpConnect(); return; }
+  if(e.target.id==='mpRe'){ mpLoad(true); return; }
   if(e.target.id==='pSave') saveFile('us');
   if(e.target.id==='pPartner'){ e.stopPropagation(); choose(e.target,[['🖨 Печать',()=>planPartner('print')],['💾 Сохранить PDF',()=>saveFile('partner')]]); }
   if(e.target.id==='pOpen') openGroupFile();
@@ -628,6 +634,7 @@ $('bPlan').onclick=()=>{
   const i=S.plan.findIndex(x=>x.id===e.id); if(i>=0) S.plan[i]=e; else S.plan.push(e);
   const was=S.edit; S.edit=null; c.o.q={}; save(); renderAll();
   toast(was?'Изменения сохранены в программе':'Добавлено в программу группы');
+  mpPush(e);
   $('plan').scrollIntoView({behavior:'smooth',block:'start'});
 };
 function openEntry(id){
@@ -795,6 +802,63 @@ function sameMeal(a,b){ return a.r===b.r && (a.date||'')===(b.date||'') && (a.me
 function planUpsert(e){ const x=Object.assign({},e); const i=(e.date&&e.meal)?S.plan.findIndex(p=>sameMeal(p,e)):S.plan.findIndex(p=>p.id===S.edit);
   x.id=i>=0?S.plan[i].id:Date.now().toString(36); if(i>=0) S.plan[i]=x; else S.plan.push(x); S.edit=x.id; save(); try{ renderPlan(); }catch(err){} return x.id; }
 function renderAll(){ renderTabs(); renderMenu(); renderPanel(); renderPlan(); }
+// ---------- 04.12.2026: программа питания на Диске через бота King Wings (вариант А) ----------
+// «➕ В программу» / «💾 Сохранить» → бот хранит программу группы (видна с любого телефона/компьютера),
+// кладёт PDF заказа в папку группы (Personal / Restaurant Order (confirmed for rest.) / 06 Dec) и вписывает ресторан
+// в путеводитель, только если там пусто или «?». Нужен код сайта меню из бота («🍽 Питание»), вводится один раз.
+const MPU='https://script.google.com/macros/s/AKfycbyJJ79_yLRlB_PcgRYWGURlCdB2H0Z_zou8xl-4m-t5t0iOQl73xTi5teqKq7U3CMN_/exec';
+let MP={key:'',groups:[],plan:{},st:'',busy:0};
+try{ MP.key=localStorage.getItem('kwmk')||''; }catch(e){}
+const mpG=()=>{ const g=(S.info.group||GP||'').trim().toLowerCase(); return MP.groups.find(x=>x.g.trim().toLowerCase()===g)||null; };
+function mpBar(){
+  if(!MP.key) return `<div class="mpbar off">⚠ Программа хранится только в этом браузере. <button id="mpKey">🔑 Подключить к Диску</button></div>`;
+  if(MP.st==='load') return `<div class="mpbar">☁ Загружаю программу с Диска…</div>`;
+  if(MP.st==='err') return `<div class="mpbar off">⚠ Нет связи с Диском — работаю только в этом браузере. <button id="mpRe">🔄 Повторить</button></div>`;
+  const g=mpG();
+  if(!g) return `<div class="mpbar off">☁ Диск подключён, но группа «${esc(S.info.group||GP||'—')}» не найдена в боте — выберите группу из списка в «✎ Группа». Пока сохраняется только здесь.</div>`;
+  return `<div class="mpbar">☁ <b>Сохраняется на Диск</b> · ${esc(g.g)} — заказы видны на любом телефоне и компьютере, PDF ложится в папку группы. <button id="mpRe">🔄 Обновить</button></div>`;
+}
+async function mpLoad(force){
+  if(!MP.key) return; MP.st='load'; renderPlan();
+  try{ const r=await fetch(MPU+'?a=ph&x=mp&k='+encodeURIComponent(MP.key)+'&t='+Date.now()); const j=await r.json();
+    if(!j||!j.ok){ if(j&&j.e==='auth'){ MP.key=''; try{localStorage.removeItem('kwmk');}catch(e){} toast('Код не подошёл — введите заново'); } MP.st='err'; renderPlan(); return; }
+    MP.groups=j.groups||[]; MP.plan=j.plan||{}; MP.st='ok';
+    $('mpGroups').innerHTML=MP.groups.map(x=>`<option value="${esc(x.g)}">`).join('');
+    mpUse(); renderAll();
+  }catch(e){ MP.st='err'; renderPlan(); }
+}
+/** Группа есть в боте → программа берётся с Диска (общая для всех устройств). */
+function mpUse(){ const g=mpG(); if(!g||MP.st!=='ok') return;
+  const srv=(MP.plan[g.g]||[]).slice(), known=new Set(Object.values(MP.plan).flat().map(x=>x.id));
+  const local=S.plan.filter(x=>!known.has(x.id));   // заказы, которых нет на Диске ни в одной группе
+  let up=[];
+  if(local.length){
+    if(confirm('В этом браузере есть '+local.length+' заказ(а) питания, которых нет на Диске.\nСохранить их на Диск в группу «'+g.g+'»?\n\nОК — сохранить в эту группу. Отмена — оставить как есть (только в этом браузере).')){ up=local; srv.push(...local); }
+    else return;   // ничего не трогаем
+  }
+  S.plan=srv; if(S.edit && !S.plan.find(x=>x.id===S.edit)) S.edit=null;
+  if(!S.info.pax && g.pax){ S.info.pax=g.pax; $('fPax').value=g.pax; }
+  save(); up.forEach(e=>mpPush(e)); }
+async function mpConnect(){
+  const k=(prompt('Код сайта меню из бота King Wings (кнопка «🍽 Питание», строка «🔑 Код сайта меню»):')||'').trim();
+  if(!k) return; MP.key=k; try{ localStorage.setItem('kwmk',k); }catch(e){} await mpLoad(true);
+  if(MP.st==='ok') toast('✅ Подключено к Диску');
+}
+async function mpPost(body){ const r=await fetch(MPU+'?a=star',{method:'POST',body:JSON.stringify(Object.assign({x:'mp',k:MP.key},body))}); return r.json(); }
+async function mpPush(e){
+  const g=mpG(); if(!MP.key||!g||MP.st!=='ok') return;
+  if(!e.date){ toast('⚠ Нет даты — на Диск не ушло. Укажите дату в «✎ Группа, дата» и сохраните ещё раз'); return; }
+  try{ const j=await mpPost({op:'save',g:g.g,e:e});
+    if(j&&j.ok){ const L=MP.plan[g.g]=(MP.plan[g.g]||[]).filter(x=>x.id!==e.id); L.push(e);
+      toast(j.pdfErr?'⚠ Программа сохранена, но PDF не создался: '+j.pdfErr:'✅ На Диске: PDF в папке «'+(j.folder||'')+'»'+(j.guide==='записано'?' · путеводитель обновлён':'')); }
+    else toast('⚠ На Диск не сохранилось ('+((j&&j.e)||'ошибка')+') — осталось в этом браузере');
+  }catch(x){ toast('⚠ Нет связи с Диском — осталось в этом браузере'); }
+}
+async function mpDelete(id){
+  const g=mpG(); if(!MP.key||!g||MP.st!=='ok') return;
+  try{ const j=await mpPost({op:'del',g:g.g,id:id}); if(j&&j.ok){ MP.plan[g.g]=(MP.plan[g.g]||[]).filter(x=>x.id!==id); toast('Удалено и с Диска (PDF в корзине Диска)'); } }catch(x){ toast('⚠ С Диска не удалилось — нет связи'); }
+}
+setTimeout(()=>mpLoad(),400);
 (function(){ const Q=new URLSearchParams(location.search); if(!Q.get('d')||!Q.get('m')) return pack(S.r, renderAll);
   const e=S.plan.find(p=>p.r===S.r && p.date===Q.get('d') && p.meal===Q.get('m'));   // 04.12: из бота — открыть этот же заказ, где остановились
   if(e){ openEntry(e.id); return; }
