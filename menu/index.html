@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612041511">
+<meta name="kwver" content="202612041555">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -196,6 +196,33 @@ body.th-kg .rtab.on{color:var(--brand)}
   .x{display:inline-block!important}
 }
 .x{display:none;float:right;border:0;background:transparent;font-size:26px;line-height:1;color:var(--mute)}
+.bigb{float:right;border:1px solid var(--brand);background:#fff;color:var(--brand);border-radius:9px;padding:6px 11px;font-size:14px;font-weight:700;cursor:pointer;margin-left:8px}
+.bigb:hover{background:var(--brand);color:#fff}
+.bigshade{display:none;position:fixed;inset:0;background:rgba(10,30,35,.55);z-index:39}
+.bigshade.on{display:block}
+/* «Весь заказ» — заказ на весь экран: слева все блюда крупно, справа итог и кнопки */
+.panel.big{display:grid!important;position:fixed;top:3vh;left:50%;right:auto;bottom:auto;transform:translateX(-50%);width:min(1180px,96vw);height:94vh;max-height:94vh;z-index:40;grid-template-columns:1fr 390px;grid-template-rows:auto 1fr;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.panel.big .ph1{grid-column:1/3}
+.panel.big .ph1 h3{font-size:24px}
+.panel.big .ph1 .meta{font-size:16px}
+.panel.big .lines{grid-column:1;grid-row:2;min-height:0;padding:8px 26px;columns:2;column-gap:34px}
+.panel.big .ln{break-inside:avoid;padding:12px 0}
+.panel.big .ln .n{font-size:18px}
+.panel.big .ln .s{font-size:18px}
+.panel.big .ln .c{font-size:15px}
+.panel.big .mini button{width:36px;height:34px;font-size:20px}
+.panel.big .mini span{min-width:34px;font-size:17px}
+.panel.big .tot{grid-column:2;grid-row:2;overflow:auto;border-top:0;border-left:1px solid var(--line);border-radius:0 0 18px 0}
+.panel.big .tr{font-size:17px}
+.panel.big .tr.big{font-size:26px}
+.panel.big .x{display:none!important}
+@media(max-width:1000px){
+  .panel.big{top:0;left:0;transform:none;width:100vw;height:100vh;max-height:100vh;border-radius:0;grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
+  .panel.big .ph1{grid-column:1}
+  .panel.big .lines{columns:1;grid-row:2}
+  .panel.big .tot{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--line);max-height:46vh;border-radius:0}
+}
+@media print{.bigb,.bigshade{display:none!important}}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:.95}
 
@@ -248,6 +275,7 @@ body.th-kg .rtab.on{color:var(--brand)}
   <aside class="panel" id="panel">
     <div class="ph1">
       <button class="x" id="closeP" aria-label="Закрыть">×</button>
+      <button class="bigb" id="bigP" type="button" title="Показать весь заказ крупно">⤢ Весь заказ</button>
       <h3 id="pTitle">Заказ</h3>
       <div class="meta" id="pMeta"></div>
     </div>
@@ -273,6 +301,7 @@ body.th-kg .rtab.on{color:var(--brand)}
 
 <button class="mbar" id="mbar"><span id="mCount">Заказ пуст</span><span id="mSum"></span></button>
 <div class="shade" id="shade"></div>
+<div class="bigshade" id="bigShade"></div>
 <div class="toast" id="toast"></div>
 <div class="zoom" id="zoom"><div id="zWrap"><img id="zImg" alt=""><i id="zBox"></i></div><div id="zCap"></div></div>
 <div class="printout" id="printout"></div>
@@ -549,7 +578,12 @@ function printOrder(){
 $('zoom').onclick=()=>$('zoom').classList.remove('on');
 // mobile sheet
 $('mbar').onclick=()=>{ $('panel').classList.add('open'); $('shade').classList.add('open'); };
-$('shade').onclick=$('closeP').onclick=()=>{ $('panel').classList.remove('open'); $('shade').classList.remove('open'); };
+$('shade').onclick=$('closeP').onclick=()=>{ bigOrder(false); $('panel').classList.remove('open'); $('shade').classList.remove('open'); };
+// «⤢ Весь заказ»: заказ на весь экран — все блюда видно сразу, итог рядом; «⤡ Свернуть», Esc или клик мимо — обратно
+function bigOrder(on){ const p=$('panel'); p.classList.toggle('big',on); $('bigShade').classList.toggle('on',on); $('bigP').textContent=on?'⤡ Свернуть':'⤢ Весь заказ'; document.body.style.overflow=on?'hidden':''; }
+$('bigP').onclick=()=>bigOrder(!$('panel').classList.contains('big'));
+$('bigShade').onclick=()=>bigOrder(false);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('panel').classList.contains('big')) bigOrder(false); });
 
 if(OFF){ const a=$('dl'); const fresh = window.MENU_LOCAL_VER!==undefined && window.MENU_VER!==window.MENU_LOCAL_VER; a.textContent = 'Офлайн · меню от '+(window.MENU_VER||UPDATED)+(fresh?' (свежее, из интернета)':''); a.removeAttribute('href'); a.style.opacity=.8; }
 if(GP){ const b=document.querySelector('.brand'); const g=document.createElement('span'); g.className='gname'; g.textContent='Группа: '+GP; b.appendChild(g); document.title='Меню · '+GP; }
