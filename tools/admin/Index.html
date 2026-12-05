@@ -961,7 +961,7 @@ async function vOpsG(id){
  let h=`<div class="card"><div class="row hdr" style="align-items:flex-start"><div style="flex:1;min-width:0"><h1 style="margin:0">${esc(g.name)}</h1><p style="margin:2px 0 0;color:var(--muted)">${tag}${esc(g.kind)} · ${esc(g.who)} · ${esc(g.stageName)} / ${esc(g.month)}${rng(g)?' · '+rng(g):''}</p></div>
   ${x.bot&&x.bot.ok?'<span class="pill ok"><span class="dot live"></span>Синхронно с Ops-ботом</span>':''}</div>
   <div class="row" style="margin-top:14px;gap:8px"><span class="pill" style="background:${stLine[1]};color:${stLine[2]};font-size:15px;padding:8px 14px">${stLine[0]}</span><span class="sp"></span>
-  <a class="btn ghost" href="${esc(g.folder)}" target="_blank">📂 Папка группы ↗</a>${g.stage==='ok'&&g.over?`<button class="btn main" id="ogd">📦 В Completed</button>`:''}</div></div>`;
+  <a class="btn ghost" href="${esc(g.folder)}" target="_blank">📂 Папка группы ↗</a>${g.stage==='ok'?`<button class="btn ${g.over?'main':'ghost'}" id="ogd">📦 В Completed</button>`:''}</div></div>`;
  if(!x.sid)h+=`<div class="card" style="margin-top:14px;background:#FFF4DA"><b>В папке группы нет таблицы «Путеводитель».</b><p style="margin:4px 0 0">Руминг, питание и маршрут водителю появятся, когда она будет — их считает бот по этой таблице.</p></div>`;
  else if(!x.bot||!x.bot.ok)h+=`<div class="card" style="margin-top:14px;background:#FCE8E6;color:var(--bad)"><b>Бот не ответил.</b> ${esc(x.botErr||(x.bot&&x.bot.e)||'')} Откройте ещё раз через минуту.</div>`;
  h+=`<div class="row" style="margin:24px 0 10px;gap:10px"><h2 style="margin:0">⚙️ Операционка</h2><small style="color:var(--muted)">те же данные, что в боте King Wings Ops</small></div><div class="ops">`;

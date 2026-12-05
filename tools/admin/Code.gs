@@ -934,6 +934,9 @@ function opsDates_(g) {
       var sh = SpreadsheetApp.openById(fs.next().getId()).getSheetByName('Путеводитель'); if (!sh) continue;
       var r = sh.getRange('A1:B26').getValues(), s = 0, e = 0, p = '';
       r.forEach(function (x) { var a = String(x[0]).toLowerCase();
+        // v20.6: строка «Даты» текстом: «05.12.2026 – 12.12.2026 · …»
+        if (!s && /^дат/.test(a) && typeof x[1] === 'string') { var mm = x[1].match(/(\d{1,2})\.(\d{1,2})\.(\d{4})\s*[–—-]\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+          if (mm) { s = new Date(+mm[3], +mm[2] - 1, +mm[1]).getTime(); e = new Date(+mm[6], +mm[5] - 1, +mm[4]).getTime(); } }
         if (x[1] instanceof Date) { if (/нач|start|заезд|прил|from/.test(a)) s = x[1].getTime(); if (/конец|end|выезд|выл|to\b|до\b/.test(a)) e = x[1].getTime(); }
         if (/pax|чел|гост|turis/.test(a) && x[1]) p = String(x[1]); });
       if (s) { g.start = s; g.end = e || s; g.pax = p; P.setProperty(k, JSON.stringify({ t: Date.now(), s: g.start, e: g.end, p: p })); break; }
