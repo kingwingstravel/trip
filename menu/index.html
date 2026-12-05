@@ -840,7 +840,7 @@ async function mpLoad(force){
 /** Группа есть в боте → программа берётся с Диска (общая для всех устройств). */
 function mpUse(){ const g=mpG(); if(!g||MP.st!=='ok') return;
   const srv=(MP.plan[g.g]||[]).slice(), known=new Set(Object.values(MP.plan).flat().map(x=>x.id));
-  const local=S.plan.filter(x=>!known.has(x.id));   // заказы, которых нет на Диске ни в одной группе
+  const local=S.plan.filter(x=>!known.has(x.id) && !srv.some(y=>sameMeal(y,x)));   // заказы, которых нет на Диске ни в одной группе (тот же ресторан+дата+приём уже на Диске — не дубль, берём с Диска)
   let up=[];
   if(local.length){
     if(confirm('В этом браузере есть '+local.length+' заказ(а) питания, которых нет на Диске.\nСохранить их на Диск в группу «'+g.g+'»?\n\nОК — сохранить в эту группу. Отмена — оставить как есть (только в этом браузере).')){ up=local; srv.push(...local); }
