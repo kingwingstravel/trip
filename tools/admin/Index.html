@@ -955,7 +955,7 @@ async function vOpsG(id){
  m.innerHTML=`<div class="view"><button class="btn ghost" id="ogb">← Операционка</button><div id="ogc" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:300px"></div></div></div>`;
  $('#ogb').onclick=()=>go('ops');
  let x;try{x=await call('api_opsGroup',id)}catch(e){return err(e)}
- if(!x.bot&&x.botFrame){x.bot=await new Promise(ok=>{const f=document.createElement('iframe');f.style.cssText='position:fixed;right:8px;bottom:8px;width:320px;height:90px;border:1px solid #ccc;background:#fff;z-index:9999';let done=false;
+ if(!x.bot&&x.botFrame){x.bot=await new Promise(ok=>{const f=document.createElement('iframe');f.style.display='none';let done=false;
   const h=ev=>{const d=ev.data;if(d&&d.kwops&&d.sid===x.sid){done=true;window.removeEventListener('message',h);f.remove();ok(d.bot)}};
   window.addEventListener('message',h);f.src=x.botFrame;document.body.appendChild(f);
   setTimeout(()=>{if(!done){window.removeEventListener('message',h);f.remove();x.botErr='бот не ответил за 90 секунд';ok(null)}},90000)})}
