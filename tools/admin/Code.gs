@@ -995,6 +995,17 @@ function opsQuotes_(folderId) {   // Quotation-PDF в папке группы: �
     var fs = q.getFiles(); while (fs.hasNext()) { var f = fs.next(), m = f.getName().match(/([\d\s.,]+)\s*\$/); out.push({ name: f.getName(), usd: m ? +m[1].replace(/[\s,]/g, '') : 0, url: f.getUrl() }); } }
   return out;
 }
+/** v20.2: запрос к боту. Бот открыт только для аккаунта King Wings — первый шаг со своим входом (Bearer),
+ *  переадресацию на googleusercontent открываем уже без заголовка (с ним Google отвечает 400). */
+function opsBotGet_(u) {
+  var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: false, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+  for (var i = 0; i < 3; i++) {
+    var c = r.getResponseCode(); if (c < 300 || c >= 400) break;
+    var h = r.getAllHeaders(), loc = h.Location || h.location; if (!loc) break;
+    r = UrlFetchApp.fetch(loc, { muteHttpExceptions: true, followRedirects: false });
+  }
+  return r;
+}
 function api_opsGroup(id) {
   var g = scanOps_().filter(function (x) { return x.id === id; })[0] || scanOps_(true).filter(function (x) { return x.id === id; })[0];
   if (!g) throw new Error('Группа не найдена в Confirmed / Completed');
@@ -1005,7 +1016,7 @@ function api_opsGroup(id) {
     try {
       var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
       if (url && k) {
-        var r = UrlFetchApp.fetch(url + '?a=ph&x=ops&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid), { muteHttpExceptions: true, followRedirects: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });   // v20.1: бот открыт только для аккаунта — заходим своим входом
+        var r = opsBotGet_(url + '?a=ph&x=ops&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid));
         var tx = r.getContentText();
         if (tx.charAt(0) !== '{') throw new Error('бот ответил не данными (код ' + r.getResponseCode() + ')');
         res.bot = JSON.parse(tx);
