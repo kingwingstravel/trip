@@ -525,7 +525,7 @@ function textPartner(){
   head+=' · '+(r.en||r.name)+' ('+(r.cen||r.city)+')';
   let t=head+'\n'; c.lines.forEach(l=>{ t+='• '+(l.it.e||l.it.n)+'\n'; }); return t.trim();
 }
-function toast(s){ const t=$('toast'); t.textContent=s; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),1800); }
+let toastT=0; function toast(s){ const t=$('toast'); t.textContent=s; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), /^⚠/.test(s)?5000:/^✅/.test(s)?3000:1800); }   // 05.12: предупреждения держим 5 с
 async function copy(s){
   if(!s){ toast('Сначала добавьте блюда'); return; }
   try{ await navigator.clipboard.writeText(s); toast('Скопировано — вставьте в WhatsApp'); }
@@ -856,7 +856,11 @@ async function mpConnect(){
 }
 async function mpPost(body){ const r=await fetch(MPU+'?a=star',{method:'POST',body:JSON.stringify(Object.assign({x:'mp',k:MP.key},body))}); return r.json(); }
 async function mpPush(e){
-  const g=mpG(); if(!MP.key||!g||MP.st!=='ok') return;
+  const g=mpG();
+  // 05.12.2026: не молчать, если заказ остался только в браузере (так 04.12 «пропал» обед Zoir 06.12)
+  if(!MP.key){ setTimeout(()=>toast('⚠ Только в этом браузере — нажмите «🔑 Подключить к Диску» и сохраните ещё раз'),1900); return; }
+  if(MP.st!=='ok'){ setTimeout(()=>toast('⚠ Нет связи с Диском — осталось в этом браузере. Нажмите «🔄 Повторить» и сохраните ещё раз'),1900); return; }
+  if(!g){ setTimeout(()=>toast('⚠ Группа не выбрана из списка — на Диск не ушло. Выберите группу в «✎ Группа» и сохраните ещё раз'),1900); return; }
   if(!e.date){ toast('⚠ Нет даты — на Диск не ушло. Укажите дату в «✎ Группа, дата» и сохраните ещё раз'); return; }
   try{ const j=await mpPost({op:'save',g:g.g,e:e});
     if(j&&j.ok){ const L=MP.plan[g.g]=(MP.plan[g.g]||[]).filter(x=>x.id!==e.id); L.push(e);
