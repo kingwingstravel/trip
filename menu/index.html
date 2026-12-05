@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051130">
+<meta name="kwver" content="202612051140">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -82,7 +82,7 @@ body.th-kg .rtab.on{color:var(--brand)}
 .details summary b{color:var(--ink)}
 .dgrid{display:grid;grid-template-columns:2fr 1.2fr 1.2fr 1fr;gap:12px;padding:0 16px 16px}
 .dgrid input,.dgrid select{min-width:0;width:100%}
-.dgrid label.late{grid-column:2/-1;display:flex;gap:8px;align-items:center;font-weight:600;align-self:end;padding-bottom:10px}
+.dgrid label.late{grid-column:span 2;display:flex;flex-direction:row;gap:10px;align-items:center;font-weight:600;align-self:end;padding-bottom:10px}
 .dgrid label.late input{width:auto;min-width:22px;height:22px}
 @media(max-width:700px){.dgrid label.late{grid-column:1/-1}}
 @media(max-width:700px){.dgrid{grid-template-columns:1fr 1fr}}
@@ -278,6 +278,7 @@ body.th-kg .rtab.on{color:var(--brand)}
         <label>Приём пищи<select id="fMeal"><option value="">—</option><option>Завтрак</option><option>Обед</option><option>Ужин</option><option>Кофе-брейк</option><option>Ланч-бокс</option><option>Ужин (прощальный)</option></select></label>
         <label>Гостей<input id="fPax" type="number" min="0" inputmode="numeric" placeholder="0"></label>
         <label>Время<input id="fTime" type="time"></label>
+        <label>до (если знаете)<input id="fTo" type="time"></label>
         <label class="late"><input id="fLate" type="checkbox"> Могут опоздать (+40 мин) — горы, Шымбулак, Лесная сказка</label>
       </div>
     </details>
@@ -343,7 +344,7 @@ const GP = (new URLSearchParams(location.search).get('g')||'').trim();
 // 05.12.2026 (владелец): ресторан держит стол — в заказе всегда время. Обычно ±30 мин; после гор / Шымбулака / Лесной сказки группы опаздывают → окно +40 мин.
 const LATE_RE=/shymbulak|шымбулак|чимбулак|medeu|медеу|лесная сказка|forest tale|big almaty|бао|kok.?zhailau|кок.?жайлау|charyn|чарын|kolsai|кольсай|kaindy|каинды|turgen|тургень|mountain|горы|canyon|каньон|ala.?archa|ала.?арча|issyk|altyn|jeti|border|граница/i;
 function addMin(t,m){ const x=/^(\d{1,2}):(\d{2})/.exec(t||''); if(!x) return ''; let v=(+x[1])*60+(+x[2])+m; v=(v+1440)%1440; return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0'); }
-function timeWin(e){ if(!e||!e.time) return ''; return e.late ? e.time+'–'+addMin(e.time,40) : e.time; }
+function timeWin(e){ if(!e||!e.time) return ''; if(e.to) return e.time+'–'+e.to; return e.late ? e.time+'–'+addMin(e.time,40) : e.time; }
 const SKEY = 'kw_menu_v1'+(GP?'|g:'+GP:'');
 window.KWIMG = window.KWIMG||{};
 function imgSrc(p){ if(!p) return p; return KWIMG[p] || p; }
@@ -490,7 +491,7 @@ function metaText(){
   if(i.group) p.push(i.group);
   if(i.date){ const d=new Date(i.date+'T00:00'); p.push(d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'})); }
   if(i.meal) p.push(i.meal);
-  if(i.time) p.push(timeWin(i)+(i.late?' (могут опоздать)':''));
+  if(i.time) p.push(timeWin(i)+(i.late&&!i.to?' (могут опоздать)':''));
   if(parseInt(i.pax)) p.push(i.pax+' гост.');
   return p.join(' · ');
 }
@@ -521,14 +522,14 @@ function cvRow(c){ const cur=rcur(S.r), v=cvParts(c.tot,cur); $('rowCV').hidden=
 function renderPanelKeep(){ const c=calc(); cvRow(c); $('tDisc').textContent=c.disc?('− '+fmt(c.disc)):fmt(0); $('tSvc').textContent=fmt(c.svc); $('tTot').textContent=fmt(c.tot); $('rowPP').hidden=!c.pax; if(c.pax) $('tPP').textContent=fmt(c.tot/c.pax); $('mSum').textContent=c.lines.length?fmt(c.tot)+' ›':''; }
 
 // details
-const fields={fGroup:'group',fDate:'date',fMeal:'meal',fPax:'pax',fTime:'time'};
-Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; if(k==='time') S.info.tAuto=0; if(k==='date'||k==='meal'||k==='group'){ if(S.info.tAuto!==0||!S.info.time){ S.info.tAuto=1; } } save(); if(k==='date'||k==='meal'||k==='group') mpTimeFill(true); renderPanel(); if(k==='group'){ mpUse(); renderPlan(); } }; });
+const fields={fGroup:'group',fDate:'date',fMeal:'meal',fPax:'pax',fTime:'time',fTo:'to'};
+Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; if(k==='time'||k==='to') S.info.tAuto=0; if(k==='date'||k==='meal'||k==='group'){ if(S.info.tAuto!==0||!S.info.time){ S.info.tAuto=1; } } save(); if(k==='date'||k==='meal'||k==='group') mpTimeFill(true); renderPanel(); if(k==='group'){ mpUse(); renderPlan(); } }; });
 $('fLate').checked=!!S.info.late; $('fLate').onchange=e=>{ S.info.late=e.target.checked?1:0; save(); renderPanel(); };
 /** Время и «могут опоздать» — из путеводителя (бот) по группе, дате и приёму пищи. Вписанное вручную не трогаем. */
 function mpTimeFill(force){ const g=(S.info.group||GP||'').trim(), T=(MP&&MP.times&&MP.times[g])||{}, m=/ужин/i.test(S.info.meal||'')?'ужин':/обед/i.test(S.info.meal||'')?'обед':'';
   if(!S.info.date||!m) return; const x=T[S.info.date+'|'+m]; if(!x) return;
   if(S.info.time && !S.info.tAuto) return;   // вписано вручную — не трогаем
-  S.info.time=x[0]||''; S.info.tAuto=1; S.info.late=LATE_RE.test(x[1]||'')?1:0; $('fTime').value=S.info.time; $('fLate').checked=!!S.info.late; save(); }
+  S.info.time=x[0]||''; S.info.to=''; S.info.tAuto=1; S.info.late=LATE_RE.test(x[1]||'')?1:0; $('fTime').value=S.info.time; $('fTo').value=''; $('fLate').checked=!!S.info.late; save(); }
 if(Object.values(S.info).some(v=>v)) $('det').open=true;
 
 // ---------- texts ----------
@@ -555,7 +556,7 @@ function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=
   else { L.push('*KING WINGS TRAVEL*'); L.push('_Заказ для ресторана_ *'+e.rname+'*'); L.push(''); }
   if(!withBanner){ if(d||e.meal) L.push('*'+[d,e.meal].filter(Boolean).join(' · ')+'*'+(pax?' · '+pax+' гостей':''));
   else if(pax) L.push(pax+' гостей'); }
-  if(e.time) L.push(e.late ? 'Время: *'+timeWin(e)+'* — группа едет с экскурсии, возможна задержка. Просим держать стол.' : 'Время: *'+e.time+'* (±30 мин)');
+  if(e.time) L.push(e.to ? 'Время: *'+timeWin(e)+'*. Просим держать стол.' : e.late ? 'Время: *'+timeWin(e)+'* — группа едет с экскурсии, возможна задержка. Просим держать стол.' : 'Время: *'+e.time+'* (±30 мин)');
   if(g) L.push('Группа: '+g);
   const groups={}; e.lines.forEach(l=>{ const s=waSec(e.r,l); (groups[s[1]]=groups[s[1]]||{s,ls:[]}).ls.push(l); });
   Object.values(groups).sort((a,b)=>a.s[2]-b.s[2]).forEach(G=>{
@@ -629,7 +630,7 @@ function waPreview(id){ openEntry(id);
     $('panel').classList.add('wap'); $('lines').scrollTop=0; clearTimeout(toastT); $('toast').classList.remove('on'); },150); }
 /** Тот же текст, что «Скопировать заказ для ресторана», но из сохранённого заказа программы (кнопка 🟢 в строке программы). */
 function textEntry(e){ return waOrder(e); }
-function curEntry(ours){ const c=calc(), r=R(); return {id:'cur', cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', late:S.info.late?1:0, r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:ours?(+c.o.disc||0):0, svc:ours?(+c.o.svc||0):0,
+function curEntry(ours){ const c=calc(), r=R(); return {id:'cur', cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', to:S.info.to||'', late:S.info.late?1:0, r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:ours?(+c.o.disc||0):0, svc:ours?(+c.o.svc||0):0,
     lines:c.lines.map(l=>({n:l.it.n, w:l.it.w||'', p:l.it.p, q:l.q, e:l.it.e||'', i:l.it.i||'', ns:l.it.ns?1:0}))}; }
 function printBlob(blob){ const u=URL.createObjectURL(blob); const f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u;
   f.onload=()=>setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.open(u,'_blank'); } },400); document.body.appendChild(f); setTimeout(()=>f.remove(),120000); }
@@ -729,7 +730,7 @@ $('plan').addEventListener('click', e=>{
 });
 $('bPlan').onclick=()=>{
   const c=calc(), r=R(); if(!c.lines.length){ toast('Сначала добавьте блюда'); return; }
-  const e={id:S.edit||Date.now().toString(36), cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', late:S.info.late?1:0, r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:+c.o.disc||0, svc:+c.o.svc||0,
+  const e={id:S.edit||Date.now().toString(36), cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', to:S.info.to||'', late:S.info.late?1:0, r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:+c.o.disc||0, svc:+c.o.svc||0,
     lines:c.lines.map(l=>({n:l.it.n, w:l.it.w||'', p:l.it.p, q:l.q, e:l.it.e||'', i:l.it.i||'', ns:l.it.ns?1:0}))};
   const i=S.plan.findIndex(x=>x.id===e.id); if(i>=0) S.plan[i]=e; else S.plan.push(e);
   const was=S.edit; S.edit=null; c.o.q={}; save(); renderAll();
@@ -742,7 +743,7 @@ function openEntry(id){
   const Rr=DATA.find(r=>r.id===e.r); if(!Rr){ toast('Этого ресторана больше нет в меню'); return; }
   S.r=e.r; const o=ord(e.r); o.q={}; o.disc=e.disc; o.svc=e.svc; const miss=[];
   e.lines.forEach(l=>{ let f=null; Rr.sections.forEach(sec=>sec.items.forEach(it=>{ if(it.n===l.n && (!f || (it.p===l.p && f.p!==l.p))) f=it; })); if(f) o.q[f.k]=(o.q[f.k]||0)+l.q; else miss.push(l.n); });
-  S.info.date=e.date; S.info.meal=e.meal; S.info.pax=e.pax; S.info.time=e.time||''; S.info.late=e.late?1:0; S.info.tAuto=e.time?0:1; ['fDate','fMeal','fPax','fTime'].forEach(id=>$(id).value=S.info[fields[id]]||''); $('fLate').checked=!!S.info.late; try{ if(!e.time) mpTimeFill(); }catch(x){} $('det').open=true;
+  S.info.date=e.date; S.info.meal=e.meal; S.info.pax=e.pax; S.info.time=e.time||''; S.info.to=e.to||''; S.info.late=e.late?1:0; S.info.tAuto=e.time?0:1; ['fDate','fMeal','fPax','fTime','fTo'].forEach(id=>$(id).value=S.info[fields[id]]||''); $('fLate').checked=!!S.info.late; try{ if(!e.time) mpTimeFill(); }catch(x){} $('det').open=true;
   S.edit=id; save(); pack(S.r, renderAll);
   toast(miss.length ? 'Нет в меню сейчас: '+miss.join(', ') : 'Открыто — правьте и нажмите «Сохранить изменения»');
   window.scrollTo(0,0);
