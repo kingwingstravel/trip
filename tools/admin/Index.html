@@ -306,8 +306,8 @@ function vSales(){const st=S.settings.data,b=st.bank||{};
  m.innerHTML=`<div class="view"><h1>Продажи${qb('sales')}</h1><p class="lead">Что агент видит на странице программы.</p>
  <div class="card">${swRow('show_prices','Показывать цену','Агент сразу видит цену за человека, сумму за группу и депозит 30 %',st.show_prices)}
   ${swRow('show_book','Кнопка «Забронировать»','Вместо «Получить цену» — бронь с готовой ценой (заявка приходит в WhatsApp)',st.show_book)}
-  <label class="f">Адрес проверки PIN <small>скрипт «KW Цены по PIN» …/exec · пусто — цены по PIN выключены</small></label><input class="t" data-s="pin_api" value="${esc(st.pin_api||'')}" placeholder="https://script.google.com/macros/s/…/exec">
-  <label class="f">Ссылка на оплату депозита <small>карта / счёт · пусто — кнопки нет</small></label><input class="t" data-s="pay_url" value="${esc(st.pay_url||'')}" placeholder="https://…"></div>
+  <label class="f">Адрес проверки PIN <small>скрипт «KW Цены по PIN» …/exec · пусто — цены по PIN выключены</small></label><input class="t" data-s="pin_api" value="${esc(st.pin_api||'')}" placeholder="https:\/\/script.google.com/macros/s/…/exec">
+  <label class="f">Ссылка на оплату депозита <small>карта / счёт · пусто — кнопки нет</small></label><input class="t" data-s="pay_url" value="${esc(st.pay_url||'')}" placeholder="https:\/\/…"></div>
  <div class="card" style="margin-top:16px"><h2>Реквизиты для перевода (USD)</h2>
   ${[['beneficiary','Получатель'],['bin','БИН'],['bank','Банк'],['swift','SWIFT'],['iban_usd','Счёт (IBAN) USD'],['address','Адрес банка']].map(f=>`<label class="f">${f[1]}</label><input class="t" data-b="${f[0]}" value="${esc(b[f[0]]||'')}">`).join('')}
   ${swRow('bank_show','Показывать реквизиты агентам','В блоке «Условия бронирования и оплаты»',st.bank_show)}</div>
@@ -477,7 +477,7 @@ async function vSites(){if(!await loadHub())return;
   "emoji": "🌐",
   "color": "#4EB1C1",
   "about": "Что это за сайт, одной фразой",
-  "url": "https://адрес-сайта/",
+  "url": "https:\/\/адрес-сайта/",
   "kind": "page",
   "workflow": "имя сборки в GitHub Actions (если есть)",
   "settings": "папка/settings.json (если есть)",
@@ -490,7 +490,7 @@ function vMore(){m.innerHTML=`<div class="view"><h1>Ещё</h1><div class="card 
  m.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
 
 /* ---------- PIN агентов ---------- */
-function pinMsg(pin){const u=(S&&S.site)||'https://trip.kingwingstravel-dmc.com/programs/';
+function pinMsg(pin){const u=(S&&S.site)||'https:\/\/trip.kingwingstravel-dmc.com/programs/';
  return `King Wings Travel — your agent PIN: ${pin}\n\nOpen ${u} → choose a program → tap «See your price» → enter the PIN.\nThe PIN is personal, please do not share it.\n\nPIN agen King Wings Anda: ${pin}\nBuka ${u} → pilih paket → ketuk «Lihat harga Anda» → masukkan PIN. PIN bersifat pribadi, mohon tidak dibagikan.`}
 async function vPins(){m.innerHTML=`<div class="view"><div class="row"><h1>🔑 PIN агентов ${qb('pins')}</h1><span class="sp"></span><button class="btn main" id="padd">＋ Выдать PIN</button></div><p class="lead">Цены на сайте видят только агенты с PIN. Цен в коде сайта нет.</p><div id="pb"><div class="skel"></div></div></div>`;
  $('#padd').onclick=addPin;let R;try{R=await call('api_pins')}catch(e){return err(e)}
@@ -574,8 +574,8 @@ function prepEdit(x,k){const d=bkD(x),cur=(d.prep||{})[k]||{},a=prepAuto(x)[k],n
 let anaM='ID';
 const MK_NAME={ID:'Индонезия',MY:'Малайзия',SG:'Сингапур',DMC:'DMC (наземка)'};
 function chLink(v,kind){if(!v)return'';const t=String(v).trim();let u=t;
- if(/^@/.test(t))u=kind==='ig'?'https://instagram.com/'+t.slice(1):kind==='tt'?'https://www.tiktok.com/'+t:t;
- else if(!/^https?:/.test(t))u=/\./.test(t)&&!/\s/.test(t)?'https://'+t:'';
+ if(/^@/.test(t))u=kind==='ig'?'https:\/\/instagram.com/'+t.slice(1):kind==='tt'?'https:\/\/www.tiktok.com/'+t:t;
+ else if(!/^https?:/.test(t))u=/\./.test(t)&&!/\s/.test(t)?'https:\/\/'+t:'';
  return u?u:''}
 async function vAna(fresh){m.innerHTML=`<div class="view"><div class="row"><h1>📊 Аналитика ${qb('ana')}</h1><span class="sp"></span><button class="btn ghost" id="arf">⟳ Обновить</button></div><div id="aa"><div class="skel"></div></div></div>`;
  $('#arf').onclick=()=>vAna(true);
@@ -976,7 +976,7 @@ async function vOpsG(id){
  const tot=meals.reduce((s,y)=>s+(+y.tot||0),0);
  h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🍽 Питание</h2><span class="sp"></span><span class="pill ${meals.length?'ok':'off'}">${meals.length} ${meals.length===1?'заказ':meals.length<5&&meals.length?'заказа':'заказов'}</span></div>
   ${meals.length?meals.map(y=>{const d=new Date(y.date+'T00:00:00');return `<div class="ml"><div class="d"><b>${y.date.slice(8,10)}.${y.date.slice(5,7)}</b><br><small>${['вс','пн','вт','ср','чт','пт','сб'][d.getDay()]} · ${esc(y.meal.toLowerCase())}</small></div><div class="w">${esc(y.rest)}<br><small style="color:var(--muted)">${y.pax?esc(y.pax)+' гостей · ':''}${y.time?esc(y.time)+' · ':''}${y.tables>1?y.tables+' стола · ':''}${y.photos?'📷 меню от ресторана: '+y.photos.map((p,i)=>`<a href="${esc(p.u)}" target="_blank" rel="noopener">фото ${i+1}</a>`).join(', '):y.pdf?'PDF в папке':'без PDF'}</small></div><div class="s">${y.photos&&!y.tot?'📷':nmo(y.tot)+' ₸'}</div></div>`}).join('')+`<div class="tot"><span>Итого</span><span>${nmo(tot)} ₸</span></div>`:'<p style="color:var(--muted)">Заказов ещё нет.</p>'}
-  <div class="btns"><a class="btn dark" href="https://trip.kingwingstravel-dmc.com/menu/" target="_blank">✏️ Открыть сайт меню</a></div></div>`;
+  <div class="btns"><a class="btn dark" href="https:\/\/trip.kingwingstravel-dmc.com/menu/" target="_blank">✏️ Открыть сайт меню</a></div></div>`;
  // 🚌 Водителю
  h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🚌 Водителю</h2><span class="sp"></span>${dr.length>1?`<select class="t" id="drs" style="width:auto;padding:6px 10px">${dr.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select>`:dr.length?`<span class="pill">${esc(dr[0].name)}</span>`:''}</div>
   ${dr.length?`<p style="margin:4px 0 10px;color:var(--muted)">Маршрут собирается сам из программы и отелей.</p><div class="wa" id="drt"></div><div class="btns"><button class="btn" id="drc">📋 Скопировать</button><a class="btn wa2" id="drw" target="_blank">🟢 В WhatsApp</a></div><p style="color:var(--muted);font-size:13px;margin:8px 0 0">Другие языки водителю — в боте «🚌 Водителю».</p>`:'<p style="color:var(--muted)">Маршрута нет — нет таблицы «Путеводитель».</p>'}</div>`;
@@ -991,7 +991,7 @@ async function vOpsG(id){
  h+=`<h2 style="margin-top:26px">📁 Остальное — как сейчас</h2><button class="card row" id="omini" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;gap:14px"><div style="flex:1;min-width:0"><b>💵 Оплата · 👥 Команда · 🧳 Тур · 📅 Программа · 📲 Путеводитель</b><br><small style="color:var(--muted)">Открыть карточку брони — там всё как раньше</small></div><span class="arr">›</span></button>`;
  $('#ogc').innerHTML=h;
  const dd=$('#ogd');if(dd)dd.onclick=()=>{if(!OPS)OPS={work:[g],done:[]};opsDone(g.id)};
- if(dr.length){const show=i=>{const t=(dr[i]||{}).text||'';$('#drt').innerHTML=esc(t).replace(new RegExp('\\*([^*\\n]+)\\*','g'),'<b>$1</b>');$('#drw').href='https://wa.me/?text='+encodeURIComponent(t).slice(0,1900)};show(0);
+ if(dr.length){const show=i=>{const t=(dr[i]||{}).text||'';$('#drt').innerHTML=esc(t).replace(new RegExp('\\*([^*\\n]+)\\*','g'),'<b>$1</b>');$('#drw').href='https:\/\/wa.me/?text='+encodeURIComponent(t).slice(0,1900)};show(0);
   const s=$('#drs');if(s)s.onchange=()=>show(+s.value);$('#drc').onclick=async()=>{try{await navigator.clipboard.writeText(dr[s?+s.value:0].text);toast('Скопировано ✓')}catch(e){toast('Не скопировалось',1)}}}
  $('#omini').onclick=async()=>{try{const L=await call('api_bookings');const bk=(L.list||[]).find(r=>JSON.stringify(r).indexOf(g.id)>=0);if(bk){view='bk:'+bk.id;render()}else window.open(g.folder,'_blank')}catch(e){window.open(g.folder,'_blank')}};
 }
