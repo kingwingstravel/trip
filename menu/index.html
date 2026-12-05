@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051924">
+<meta name="kwver" content="202612052016">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -336,7 +336,7 @@ body.th-kg .rtab.on{color:var(--brand)}
       <div class="btns">
         <button class="btn pri wide" id="bPlan">➕ В программу группы</button>
         <button class="btn wa wide" id="bWa">🟢 Отправить ресторану в WhatsApp</button>
-        <button class="btn wide" id="bWaLogo" hidden>🖼 С логотипом (проба)</button>
+        <button class="btn wide" id="bWaLogo" hidden>Только текстом (без картинки)</button>
         <button class="btn wide" id="bRest">📋 Скопировать заказ для ресторана</button>
         <button class="btn" id="bPart">📄 Меню партнёру (EN, с фото) ▾</button>
         <button class="btn" id="bPrint">🖨 Печать / 💾 PDF ▾</button>
@@ -717,7 +717,11 @@ $('bRest').onclick=()=>copy(textRest());
 function sendWa(s){ if(!s){ toast('Сначала добавьте блюда'); return; }
   const a=document.createElement('a'); a.href='https://wa.me/?text='+encodeURIComponent(s); a.target='_blank'; a.rel='noopener';
   document.body.appendChild(a); a.click(); a.remove(); }
-$('bWa').onclick=()=>sendWa(textRest());
+// 05.12.2026 20:16 (владелец): основной вариант — с картинкой-шапкой. Где телефон не умеет «Поделиться» с картинкой — обычный текст.
+async function sendWaPic(){ if(!calc().lines.length){ toast('Сначала добавьте блюда'); return; } const e=curEntry(true), s=waOrder(e,true);
+  try{ const f=await makeBanner(e); await navigator.share({files:[f],text:s}); }
+  catch(err){ if(err&&err.name==='AbortError') return; toast('⚠ Не получилось с картинкой — отправляю текстом'); setTimeout(()=>sendWa(waOrder(curEntry(true))),900); } }
+$('bWa').onclick=()=>{ if(waLogoFile) return sendWaPic(); sendWa(textRest()); };
 // 05.12.2026 (владелец, проба): логотип фото + заказ подписью — через «Поделиться» телефона (выбрать WhatsApp).
 // Если телефон/браузер так не умеет — кнопки не видно, остаётся обычная зелёная (только текст).
 let waLogoFile=null;
@@ -746,9 +750,7 @@ async function makeBanner(e){
   y+=78; fit(sub,Wt,58,30,'800'); x.fillStyle='#b23a2e'; x.fillText(sub,X,y);
   return await new Promise(ok=>c.toBlob(b=>ok(new File([b],'King-Wings-Travel-zakaz.png',{type:'image/png'})),'image/png'));
 }
-$('bWaLogo').onclick=async()=>{ if(!calc().lines.length){ toast('Сначала добавьте блюда'); return; } const e=curEntry(true), s=waOrder(e,true);
-  try{ const f=await makeBanner(e); await navigator.share({files:[f],text:s}); }
-  catch(e){ if(e&&e.name==='AbortError') return; toast('⚠ Не получилось с логотипом — отправляю обычным текстом'); setTimeout(()=>sendWa(waOrder(curEntry(true))),900); } };
+$('bWaLogo').onclick=()=>sendWa(textRest());
 // 05.12.2026 (владелец): перед отправкой видеть заказ крупно. 🟢 в строке программы → заказ открывается во весь экран,
 // внизу зелёная «Отправить ресторану в WhatsApp» — проверил и отправил.
 function waPreview(id){ openEntry(id);
