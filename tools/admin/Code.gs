@@ -995,16 +995,26 @@ function opsQuotes_(folderId) {   // Quotation-PDF в папке группы: �
     var fs = q.getFiles(); while (fs.hasNext()) { var f = fs.next(), m = f.getName().match(/([\d\s.,]+)\s*\$/); out.push({ name: f.getName(), usd: m ? +m[1].replace(/[\s,]/g, '') : 0, url: f.getUrl() }); } }
   return out;
 }
-/** v20.2: запрос к боту. Бот открыт только для аккаунта King Wings — первый шаг со своим входом (Bearer),
- *  переадресацию на googleusercontent открываем уже без заголовка (с ним Google отвечает 400). */
+/** v20.3: запрос к боту. Пробуем по очереди: как есть; адрес домена со своим входом; как есть со своим входом.
+ *  Переадресацию на googleusercontent открываем без заголовка. Возвращаем первый ответ-JSON, иначе понятную ошибку. */
 function opsBotGet_(u) {
-  var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: false, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
-  for (var i = 0; i < 3; i++) {
-    var c = r.getResponseCode(); if (c < 300 || c >= 400) break;
-    var h = r.getAllHeaders(), loc = h.Location || h.location; if (!loc) break;
-    r = UrlFetchApp.fetch(loc, { muteHttpExceptions: true, followRedirects: false });
+  var tok = ScriptApp.getOAuthToken(), dom = u.replace('https://script.google.com/macros/s/', 'https://script.google.com/a/macros/kingwingstravel-dmc.com/s/');
+  var tries = [[u, false], [dom, true], [u, true]], log = [];
+  for (var t = 0; t < tries.length; t++) {
+    try {
+      var o = { muteHttpExceptions: true, followRedirects: false }; if (tries[t][1]) o.headers = { Authorization: 'Bearer ' + tok };
+      var r = UrlFetchApp.fetch(tries[t][0], o);
+      for (var i = 0; i < 4; i++) {
+        var c = r.getResponseCode(); if (c < 300 || c >= 400) break;
+        var h = r.getAllHeaders(), loc = h.Location || h.location; if (!loc) break;
+        r = UrlFetchApp.fetch(loc, { muteHttpExceptions: true, followRedirects: false });
+      }
+      var tx = r.getContentText();
+      if (tx.charAt(0) === '{') return tx;
+      log.push(t + ':' + r.getResponseCode());
+    } catch (e) { log.push(t + ':' + String(e).slice(0, 40)); }
   }
-  return r;
+  throw new Error('бот ответил не данными (' + log.join(', ') + ')');
 }
 function api_opsGroup(id) {
   var g = scanOps_().filter(function (x) { return x.id === id; })[0] || scanOps_(true).filter(function (x) { return x.id === id; })[0];
@@ -1016,10 +1026,7 @@ function api_opsGroup(id) {
     try {
       var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
       if (url && k) {
-        var r = opsBotGet_(url + '?a=ph&x=ops&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid));
-        var tx = r.getContentText();
-        if (tx.charAt(0) !== '{') throw new Error('бот ответил не данными (код ' + r.getResponseCode() + ')');
-        res.bot = JSON.parse(tx);
+        res.bot = JSON.parse(opsBotGet_(url + '?a=ph&x=ops&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid)));
       } else res.botErr = 'Бот ещё не передал ключ для админки (обновится сам после версии 4.83).';
     } catch (e) { res.botErr = String(e && e.message || e).slice(0, 150); }
   }
