@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051040">
+<meta name="kwver" content="202612051130">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -82,6 +82,9 @@ body.th-kg .rtab.on{color:var(--brand)}
 .details summary b{color:var(--ink)}
 .dgrid{display:grid;grid-template-columns:2fr 1.2fr 1.2fr 1fr;gap:12px;padding:0 16px 16px}
 .dgrid input,.dgrid select{min-width:0;width:100%}
+.dgrid label.late{grid-column:2/-1;display:flex;gap:8px;align-items:center;font-weight:600;align-self:end;padding-bottom:10px}
+.dgrid label.late input{width:auto;min-width:22px;height:22px}
+@media(max-width:700px){.dgrid label.late{grid-column:1/-1}}
 @media(max-width:700px){.dgrid{grid-template-columns:1fr 1fr}}
 .dgrid label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
 .dgrid input,.dgrid select{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:16px}
@@ -274,6 +277,8 @@ body.th-kg .rtab.on{color:var(--brand)}
         <label>Дата<input id="fDate" type="date"></label>
         <label>Приём пищи<select id="fMeal"><option value="">—</option><option>Завтрак</option><option>Обед</option><option>Ужин</option><option>Кофе-брейк</option><option>Ланч-бокс</option><option>Ужин (прощальный)</option></select></label>
         <label>Гостей<input id="fPax" type="number" min="0" inputmode="numeric" placeholder="0"></label>
+        <label>Время<input id="fTime" type="time"></label>
+        <label class="late"><input id="fLate" type="checkbox"> Могут опоздать (+40 мин) — горы, Шымбулак, Лесная сказка</label>
       </div>
     </details>
     <section class="plan" id="plan"></section>
@@ -335,6 +340,10 @@ const NOIMG = '<div class="ni"><svg viewBox="0 0 48 48" fill="none" stroke="curr
 const ONLINE='https://trip.kingwingstravel-dmc.com/menu/';
 const OFF = location.protocol==='file:';
 const GP = (new URLSearchParams(location.search).get('g')||'').trim();
+// 05.12.2026 (владелец): ресторан держит стол — в заказе всегда время. Обычно ±30 мин; после гор / Шымбулака / Лесной сказки группы опаздывают → окно +40 мин.
+const LATE_RE=/shymbulak|шымбулак|чимбулак|medeu|медеу|лесная сказка|forest tale|big almaty|бао|kok.?zhailau|кок.?жайлау|charyn|чарын|kolsai|кольсай|kaindy|каинды|turgen|тургень|mountain|горы|canyon|каньон|ala.?archa|ала.?арча|issyk|altyn|jeti|border|граница/i;
+function addMin(t,m){ const x=/^(\d{1,2}):(\d{2})/.exec(t||''); if(!x) return ''; let v=(+x[1])*60+(+x[2])+m; v=(v+1440)%1440; return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0'); }
+function timeWin(e){ if(!e||!e.time) return ''; return e.late ? e.time+'–'+addMin(e.time,40) : e.time; }
 const SKEY = 'kw_menu_v1'+(GP?'|g:'+GP:'');
 window.KWIMG = window.KWIMG||{};
 function imgSrc(p){ if(!p) return p; return KWIMG[p] || p; }
@@ -352,6 +361,8 @@ if(!DATA.find(r=>r.id===S.r)) S.r=DATA[0].id;
 (function(){ const Q=new URLSearchParams(location.search), lo=s=>String(s||'').toLowerCase().trim();
   const qr=lo(Q.get('r')); if(qr){ const hit=DATA.find(x=>x.id===qr||lo(x.name)===qr||lo(x.en)===qr)||DATA.find(x=>(lo(x.name)&&qr.indexOf(lo(x.name))>=0)||(lo(x.en)&&qr.indexOf(lo(x.en))>=0)||lo(x.name).indexOf(qr)>=0||lo(x.en).indexOf(qr)>=0); if(hit) S.r=hit.id; }
   if(Q.get('d')) S.info.date=Q.get('d'); if(Q.get('m')) S.info.meal=Q.get('m'); if(Q.get('p')) S.info.pax=Q.get('p');
+  // 05.12.2026: время из путеводителя (бот) и место дня — «горы/Шымбулак/Лесная сказка» = могут опоздать (+40 мин)
+  if(Q.get('t')){ S.info.time=Q.get('t'); S.info.tAuto=1; S.info.late=LATE_RE.test(Q.get('w')||'')?1:0; }
 })();
 function save(){ try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){} }
 function ord(id){ const R=DATA.find(r=>r.id===id); if(!S.orders[id]) S.orders[id]={q:{},disc:0,svc:R.svc}; return S.orders[id]; }
@@ -479,6 +490,7 @@ function metaText(){
   if(i.group) p.push(i.group);
   if(i.date){ const d=new Date(i.date+'T00:00'); p.push(d.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'})); }
   if(i.meal) p.push(i.meal);
+  if(i.time) p.push(timeWin(i)+(i.late?' (могут опоздать)':''));
   if(parseInt(i.pax)) p.push(i.pax+' гост.');
   return p.join(' · ');
 }
@@ -509,8 +521,14 @@ function cvRow(c){ const cur=rcur(S.r), v=cvParts(c.tot,cur); $('rowCV').hidden=
 function renderPanelKeep(){ const c=calc(); cvRow(c); $('tDisc').textContent=c.disc?('− '+fmt(c.disc)):fmt(0); $('tSvc').textContent=fmt(c.svc); $('tTot').textContent=fmt(c.tot); $('rowPP').hidden=!c.pax; if(c.pax) $('tPP').textContent=fmt(c.tot/c.pax); $('mSum').textContent=c.lines.length?fmt(c.tot)+' ›':''; }
 
 // details
-const fields={fGroup:'group',fDate:'date',fMeal:'meal',fPax:'pax'};
-Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; save(); renderPanel(); if(k==='group'){ mpUse(); renderPlan(); } }; });
+const fields={fGroup:'group',fDate:'date',fMeal:'meal',fPax:'pax',fTime:'time'};
+Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; if(k==='time') S.info.tAuto=0; if(k==='date'||k==='meal'||k==='group'){ if(S.info.tAuto!==0||!S.info.time){ S.info.tAuto=1; } } save(); if(k==='date'||k==='meal'||k==='group') mpTimeFill(true); renderPanel(); if(k==='group'){ mpUse(); renderPlan(); } }; });
+$('fLate').checked=!!S.info.late; $('fLate').onchange=e=>{ S.info.late=e.target.checked?1:0; save(); renderPanel(); };
+/** Время и «могут опоздать» — из путеводителя (бот) по группе, дате и приёму пищи. Вписанное вручную не трогаем. */
+function mpTimeFill(force){ const g=(S.info.group||GP||'').trim(), T=(MP&&MP.times&&MP.times[g])||{}, m=/ужин/i.test(S.info.meal||'')?'ужин':/обед/i.test(S.info.meal||'')?'обед':'';
+  if(!S.info.date||!m) return; const x=T[S.info.date+'|'+m]; if(!x) return;
+  if(S.info.time && !S.info.tAuto) return;   // вписано вручную — не трогаем
+  S.info.time=x[0]||''; S.info.tAuto=1; S.info.late=LATE_RE.test(x[1]||'')?1:0; $('fTime').value=S.info.time; $('fLate').checked=!!S.info.late; save(); }
 if(Object.values(S.info).some(v=>v)) $('det').open=true;
 
 // ---------- texts ----------
@@ -537,6 +555,7 @@ function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=
   else { L.push('*KING WINGS TRAVEL*'); L.push('_Заказ для ресторана_ *'+e.rname+'*'); L.push(''); }
   if(!withBanner){ if(d||e.meal) L.push('*'+[d,e.meal].filter(Boolean).join(' · ')+'*'+(pax?' · '+pax+' гостей':''));
   else if(pax) L.push(pax+' гостей'); }
+  if(e.time) L.push(e.late ? 'Время: *'+timeWin(e)+'* — группа едет с экскурсии, возможна задержка. Просим держать стол.' : 'Время: *'+e.time+'* (±30 мин)');
   if(g) L.push('Группа: '+g);
   const groups={}; e.lines.forEach(l=>{ const s=waSec(e.r,l); (groups[s[1]]=groups[s[1]]||{s,ls:[]}).ls.push(l); });
   Object.values(groups).sort((a,b)=>a.s[2]-b.s[2]).forEach(G=>{
@@ -592,8 +611,12 @@ async function makeBanner(e){
   x.fillStyle=TEAL; x.font='700 26px '+F; x.fillText('ЗАКАЗ ДЛЯ РЕСТОРАНА',X,y);
   y+=70; fit(e.rname,Wt,64,34,'800'); x.fillStyle=NAVY; x.fillText(e.rname,X,y);
   let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
-  const pax=parseInt(e.pax)||0, line=[d,e.meal,pax?pax+' гостей':''].filter(Boolean).join('  ·  ');
-  y+=62; fit(line,Wt,40,24,'600'); x.fillStyle=GRAY; x.fillText(line,X,y);
+  // строка: дата · приём · ВРЕМЯ (жирно, тёмно-синим — ресторан держит стол) · гости
+  const pax=parseInt(e.pax)||0, tw=timeWin(e), parts=[[d,0],[e.meal,0],[tw,1],[pax?pax+' гостей':'',0]].filter(p=>p[0]), sep='  ·  ';
+  let z=40; const wOf=z=>{ let w=0; parts.forEach((p,i)=>{ x.font=(p[1]?'800 ':'600 ')+z+'px '+F; w+=x.measureText(p[0]).width; if(i<parts.length-1){ x.font='600 '+z+'px '+F; w+=x.measureText(sep).width; } }); return w; };
+  while(z>24 && wOf(z)>Wt) z-=2;
+  y+=62; let cx=X; parts.forEach((p,i)=>{ x.font=(p[1]?'800 ':'600 ')+z+'px '+F; x.fillStyle=p[1]?NAVY:GRAY; x.fillText(p[0],cx,y); cx+=x.measureText(p[0]).width;
+    if(i<parts.length-1){ x.font='600 '+z+'px '+F; x.fillStyle=GRAY; x.fillText(sep,cx,y); cx+=x.measureText(sep).width; } });
   return await new Promise(ok=>c.toBlob(b=>ok(new File([b],'King-Wings-Travel-zakaz.png',{type:'image/png'})),'image/png'));
 }
 $('bWaLogo').onclick=async()=>{ if(!calc().lines.length){ toast('Сначала добавьте блюда'); return; } const e=curEntry(true), s=waOrder(e,true);
@@ -606,7 +629,7 @@ function waPreview(id){ openEntry(id);
     $('panel').classList.add('wap'); $('lines').scrollTop=0; clearTimeout(toastT); $('toast').classList.remove('on'); },150); }
 /** Тот же текст, что «Скопировать заказ для ресторана», но из сохранённого заказа программы (кнопка 🟢 в строке программы). */
 function textEntry(e){ return waOrder(e); }
-function curEntry(ours){ const c=calc(), r=R(); return {id:'cur', cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:ours?(+c.o.disc||0):0, svc:ours?(+c.o.svc||0):0,
+function curEntry(ours){ const c=calc(), r=R(); return {id:'cur', cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', late:S.info.late?1:0, r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:ours?(+c.o.disc||0):0, svc:ours?(+c.o.svc||0):0,
     lines:c.lines.map(l=>({n:l.it.n, w:l.it.w||'', p:l.it.p, q:l.q, e:l.it.e||'', i:l.it.i||'', ns:l.it.ns?1:0}))}; }
 function printBlob(blob){ const u=URL.createObjectURL(blob); const f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u;
   f.onload=()=>setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.open(u,'_blank'); } },400); document.body.appendChild(f); setTimeout(()=>f.remove(),120000); }
@@ -681,7 +704,7 @@ function renderPlan(){
   if(!S.plan.length) h+=`<div class="hint">Пока пусто. Выберите ресторан и блюда, укажите дату и приём пищи (✎ выше) и нажмите справа «➕ В программу группы».</div>`;
   const all=[];
   sortedPlan().forEach(e=>{ const t=eTot(e), cu=ecur(e); all.push([t.tot,cu]); const pax=parseInt(e.pax)||0; const fmt=n=>fmtC(n,cu);
-    h+=`<div class="pe ${S.edit===e.id?'ed':''}"><div><b>${dRU(e.date)}${e.meal?' · '+esc(e.meal):''}</b> · ${esc(e.rname)} <span class="m">· ${e.lines.length} ${(n=>n%10==1&&n%100!=11?'блюдо':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'блюда':'блюд'))(e.lines.length)}${pax?' · '+pax+' гост.':''}</span></div><div><b>${fmt(t.tot)}</b>${pax?`<div class="m" style="font-size:12px">${fmt(t.tot/pax)} / чел.</div>`:''}</div><div class="acts"><button class="wa" data-wa="${e.id}" title="Отправить заказ ресторану в WhatsApp">🟢 WhatsApp</button><button data-op="${e.id}">✎ открыть</button><button data-del="${e.id}">✕</button></div></div>`; });
+    h+=`<div class="pe ${S.edit===e.id?'ed':''}"><div><b>${dRU(e.date)}${e.meal?' · '+esc(e.meal):''}${e.time?' · '+timeWin(e):''}</b> · ${esc(e.rname)} <span class="m">· ${e.lines.length} ${(n=>n%10==1&&n%100!=11?'блюдо':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'блюда':'блюд'))(e.lines.length)}${pax?' · '+pax+' гост.':''}</span></div><div><b>${fmt(t.tot)}</b>${pax?`<div class="m" style="font-size:12px">${fmt(t.tot/pax)} / чел.</div>`:''}</div><div class="acts"><button class="wa" data-wa="${e.id}" title="Отправить заказ ресторану в WhatsApp">🟢 WhatsApp</button><button data-op="${e.id}">✎ открыть</button><button data-del="${e.id}">✕</button></div></div>`; });
   if(S.plan.length>1){ const m=sumsBy(all); h+=`<div class="pt"><span>Всего по программе</span><span>${fmtSums(m)}</span></div>`; if(m.KGS&&RT){ const kzt=(m.KZT||0)+m.KGS*RT.kgs; h+=`<div class="pt" style="font-size:13px;font-weight:400;color:var(--mute)"><span>≈ всё в тенге / долларах</span><span>≈ ${num(kzt)} ₸ · ≈ ${usd(kzt/RT.usd)}</span></div>`; } }
   h+=`<div class="pb"><button class="pri" id="pSave">💾 Сохранить PDF в папку группы</button><button id="pPartner">📄 Меню для партнёра (English) ▾</button><button id="pOpen">📂 Открыть файл группы</button><button id="pPrint">🖨 Печать</button><button id="pNew" class="newg" title="Стереть всё: программу, заказы во всех ресторанах, группу и даты">🆕 Новая группа (всё с нуля)</button></div>`;
   $('plan').innerHTML=h;
@@ -706,7 +729,7 @@ $('plan').addEventListener('click', e=>{
 });
 $('bPlan').onclick=()=>{
   const c=calc(), r=R(); if(!c.lines.length){ toast('Сначала добавьте блюда'); return; }
-  const e={id:S.edit||Date.now().toString(36), cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:+c.o.disc||0, svc:+c.o.svc||0,
+  const e={id:S.edit||Date.now().toString(36), cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', late:S.info.late?1:0, r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:+c.o.disc||0, svc:+c.o.svc||0,
     lines:c.lines.map(l=>({n:l.it.n, w:l.it.w||'', p:l.it.p, q:l.q, e:l.it.e||'', i:l.it.i||'', ns:l.it.ns?1:0}))};
   const i=S.plan.findIndex(x=>x.id===e.id); if(i>=0) S.plan[i]=e; else S.plan.push(e);
   const was=S.edit; S.edit=null; c.o.q={}; save(); renderAll();
@@ -719,7 +742,7 @@ function openEntry(id){
   const Rr=DATA.find(r=>r.id===e.r); if(!Rr){ toast('Этого ресторана больше нет в меню'); return; }
   S.r=e.r; const o=ord(e.r); o.q={}; o.disc=e.disc; o.svc=e.svc; const miss=[];
   e.lines.forEach(l=>{ let f=null; Rr.sections.forEach(sec=>sec.items.forEach(it=>{ if(it.n===l.n && (!f || (it.p===l.p && f.p!==l.p))) f=it; })); if(f) o.q[f.k]=(o.q[f.k]||0)+l.q; else miss.push(l.n); });
-  S.info.date=e.date; S.info.meal=e.meal; S.info.pax=e.pax; ['fDate','fMeal','fPax'].forEach(id=>$(id).value=S.info[fields[id]]||''); $('det').open=true;
+  S.info.date=e.date; S.info.meal=e.meal; S.info.pax=e.pax; S.info.time=e.time||''; S.info.late=e.late?1:0; S.info.tAuto=e.time?0:1; ['fDate','fMeal','fPax','fTime'].forEach(id=>$(id).value=S.info[fields[id]]||''); $('fLate').checked=!!S.info.late; try{ if(!e.time) mpTimeFill(); }catch(x){} $('det').open=true;
   S.edit=id; save(); pack(S.r, renderAll);
   toast(miss.length ? 'Нет в меню сейчас: '+miss.join(', ') : 'Открыто — правьте и нажмите «Сохранить изменения»');
   window.scrollTo(0,0);
@@ -884,7 +907,7 @@ function renderAll(){ renderTabs(); renderMenu(); renderPanel(); renderPlan(); }
 // кладёт PDF заказа в папку группы (Personal / Restaurant Order (confirmed for rest.) / 06 Dec) и вписывает ресторан
 // в путеводитель, только если там пусто или «?». Нужен код сайта меню из бота («🍽 Питание»), вводится один раз.
 const MPU='https://script.google.com/macros/s/AKfycbyJJ79_yLRlB_PcgRYWGURlCdB2H0Z_zou8xl-4m-t5t0iOQl73xTi5teqKq7U3CMN_/exec';
-let MP={key:'',groups:[],plan:{},st:'',busy:0};
+let MP={key:'',groups:[],plan:{},times:{},st:'',busy:0};
 try{ MP.key=localStorage.getItem('kwmk')||''; }catch(e){}
 // 05.12.2026: ссылки из бота несут код (#k=123456) → телефон подключается к Диску сам. Код сразу убирается из адреса.
 (function(){ const m=/(?:^#|&)k=(\d{6})/.exec(location.hash||''); if(!m) return;
@@ -905,10 +928,10 @@ async function mpLoad(force){
   try{ const r=await fetch(MPU+'?a=ph&x=mp&k='+encodeURIComponent(MP.key)+'&t='+Date.now()); const j=await r.json();
     if(!j||!j.ok){ if(j&&j.e==='auth'){ MP.key=''; try{localStorage.removeItem('kwmk');localStorage.removeItem('kwmp');}catch(e){} toast('Код не подошёл — введите заново'); MP.st='err'; MP.busy=0; renderPlan(); return; }
       MP.busy=0; if(had){ MP.off=1; renderPlan(); return; } MP.st='err'; renderPlan(); return; }
-    MP.groups=j.groups||[]; MP.plan=j.plan||{}; MP.st='ok'; MP.busy=0; MP.off=0;
-    try{ localStorage.setItem('kwmp',JSON.stringify({groups:MP.groups,plan:MP.plan,at:Date.now()})); }catch(e){}
+    MP.groups=j.groups||[]; MP.plan=j.plan||{}; MP.times=j.times||MP.times||{}; MP.st='ok'; MP.busy=0; MP.off=0;
+    try{ localStorage.setItem('kwmp',JSON.stringify({groups:MP.groups,plan:MP.plan,times:MP.times,at:Date.now()})); }catch(e){}
     $('mpGroups').innerHTML=MP.groups.map(x=>`<option value="${esc(x.g)}">`).join('');
-    mpUse(); renderAll(); mpOpenFromLink();
+    mpUse(); mpTimeFill(); renderAll(); mpOpenFromLink();
   }catch(e){ MP.busy=0; if(had){ MP.off=1; renderPlan(); return; } MP.st='err'; renderPlan(); }
 }
 /** Группа есть в боте → программа берётся с Диска (общая для всех устройств). */
@@ -956,9 +979,9 @@ async function mpDelete(id){
 }
 // 05.12.2026: сразу показываем последнюю копию программы (память телефона), потом тихо обновляем с Диска — без ожидания.
 (function(){ if(!MP.key) return; try{ const c=JSON.parse(localStorage.getItem('kwmp')||'null'); if(!c||!Array.isArray(c.groups)) return;
-  MP.groups=c.groups; MP.plan=c.plan||{}; MP.st='ok';
+  MP.groups=c.groups; MP.plan=c.plan||{}; MP.times=c.times||{}; MP.st='ok';
   $('mpGroups').innerHTML=MP.groups.map(x=>`<option value="${esc(x.g)}">`).join('');
-  mpUse(); mpOpenFromLink(); }catch(e){} })();
+  mpUse(); mpTimeFill(); mpOpenFromLink(); }catch(e){} })();
 mpLoad();
 (function(){ const Q=new URLSearchParams(location.search); if(!Q.get('d')||!Q.get('m')) return pack(S.r, renderAll);
   const e=S.plan.find(p=>p.r===S.r && p.date===Q.get('d') && p.meal===Q.get('m'));   // 04.12: из бота — открыть этот же заказ, где остановились
