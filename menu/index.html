@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612050950">
+<meta name="kwver" content="202612051000">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -526,27 +526,26 @@ function waSec(rid,l){ const Rr=DATA.find(r=>r.id===rid); let t='';
   if(!t&&Rr) for(const sec of Rr.sections){ if(sec.items.some(it=>it.n===l.n)){ t=sec.t; break; } }
   for(const x of WA_SEC) if(x[0].test(t)) return x.slice(1); return WA_HOT; }
 function waOrder(e){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=(S.info.group||GP||'').trim();
+  // 05.12.2026 (владелец): без короны, без ссылки, без «банальных» иконок — строго: жирные заголовки, блюда жирным, итог в цитате.
   const n=v=>plain(v)+' '+sym;
   let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
   const L=[];
-  L.push('👑 *KING WINGS TRAVEL*'); L.push('_Заказ питания для группы_'); L.push('━━━━━━━━━━━━━━━');
-  L.push('🏠 *'+e.rname+'*');
-  if(d||e.meal) L.push('📅 *'+[d,e.meal].filter(Boolean).join(' · ')+'*');
-  if(g) L.push('👥 '+g);
-  if(pax) L.push('🧑‍🤝‍🧑 *'+pax+' гостей*');
+  L.push('*KING WINGS TRAVEL*'); L.push('_Заказ для ресторана_ *'+e.rname+'*'); L.push('');
+  if(d||e.meal) L.push('*'+[d,e.meal].filter(Boolean).join(' · ')+'*'+(pax?' · '+pax+' гостей':''));
+  else if(pax) L.push(pax+' гостей');
+  if(g) L.push('Группа: '+g);
   const groups={}; e.lines.forEach(l=>{ const s=waSec(e.r,l); (groups[s[1]]=groups[s[1]]||{s,ls:[]}).ls.push(l); });
   Object.values(groups).sort((a,b)=>a.s[2]-b.s[2]).forEach(G=>{
-    L.push(''); L.push(G.s[0]+' *'+G.s[1].toUpperCase()+'*');
-    G.ls.forEach(l=>{ L.push('▫️ *'+l.n+'*'+(l.w?' _('+l.w+')_':'')+' — *'+l.q+'* × '+plain(l.p)+' = '+n(l.p*l.q)); });
+    L.push(''); L.push('*'+G.s[1].toUpperCase()+'*');
+    G.ls.forEach(l=>{ L.push('• *'+l.n+'*'+(l.w?' _('+l.w+')_':'')+' — *'+l.q+'* × '+plain(l.p)+' = '+n(l.p*l.q)); });
   });
-  L.push(''); L.push('━━━━━━━━━━━━━━━');
+  L.push(''); L.push('───────────────');
   L.push('Блюда и напитки: '+n(x.sum));
   if(x.disc) L.push('Скидка '+e.disc+'%: −'+n(x.disc));
   if(x.svc) L.push('Обслуживание '+e.svc+'%: '+n(x.svc));
-  L.push('> 💰 *ИТОГО: '+n(x.tot)+'*');
-  if(pax) L.push('> 👤 На человека: '+n(x.tot/pax));
-  L.push(''); L.push('✅ Просим проверить и подтвердить заказ.'); L.push('🙏 Спасибо! _King Wings Travel_');
-  L.push('https://trip.kingwingstravel-dmc.com/o/');
+  L.push('> *ИТОГО: '+n(x.tot)+'*');
+  if(pax) L.push('> На человека: '+n(x.tot/pax));
+  L.push(''); L.push('Просим проверить и подтвердить заказ. Спасибо!'); L.push('_King Wings Travel_');
   return L.join('\n'); }
 function textPartner(){
   const c=calc(), r=R(); if(!c.lines.length) return '';
