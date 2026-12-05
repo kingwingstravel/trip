@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051030">
+<meta name="kwver" content="202612051040">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -527,19 +527,21 @@ function waSec(rid,l){ const Rr=DATA.find(r=>r.id===rid); let t='';
   if(Rr) for(const sec of Rr.sections){ if(sec.items.some(it=>it.n===l.n&&it.p===l.p)){ t=sec.t; break; } }
   if(!t&&Rr) for(const sec of Rr.sections){ if(sec.items.some(it=>it.n===l.n)){ t=sec.t; break; } }
   for(const x of WA_SEC) if(x[0].test(t)) return x.slice(1); return WA_HOT; }
-function waOrder(e){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=(S.info.group||GP||'').trim();
+function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=(S.info.group||GP||'').trim();
   // 05.12.2026 (владелец): без короны, без ссылки, без «банальных» иконок — строго: жирные заголовки, блюда жирным, итог в цитате.
-  const n=v=>plain(v)+' '+sym;
+  // 05.12: числа и «кол-во × цена = сумма» не рвутся на две строки (неразрывные пробелы)
+  const NB='\u00A0', pn=v=>Math.round(v).toLocaleString('ru-RU').replace(/\s/g,NB), n=v=>pn(v)+NB+sym;
   let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
   const L=[];
-  L.push('*KING WINGS TRAVEL*'); L.push('_Заказ для ресторана_ *'+e.rname+'*'); L.push('');
-  if(d||e.meal) L.push('*'+[d,e.meal].filter(Boolean).join(' · ')+'*'+(pax?' · '+pax+' гостей':''));
-  else if(pax) L.push(pax+' гостей');
+  if(withBanner){}   // ресторан, дата, приём и гости — на шапке-картинке; в подписи не повторяем
+  else { L.push('*KING WINGS TRAVEL*'); L.push('_Заказ для ресторана_ *'+e.rname+'*'); L.push(''); }
+  if(!withBanner){ if(d||e.meal) L.push('*'+[d,e.meal].filter(Boolean).join(' · ')+'*'+(pax?' · '+pax+' гостей':''));
+  else if(pax) L.push(pax+' гостей'); }
   if(g) L.push('Группа: '+g);
   const groups={}; e.lines.forEach(l=>{ const s=waSec(e.r,l); (groups[s[1]]=groups[s[1]]||{s,ls:[]}).ls.push(l); });
   Object.values(groups).sort((a,b)=>a.s[2]-b.s[2]).forEach(G=>{
     L.push(''); L.push('*'+G.s[1].toUpperCase()+'*');
-    G.ls.forEach(l=>{ L.push('• *'+l.n+'*'+(l.w?' _('+l.w+')_':'')+' — *'+l.q+'* × '+plain(l.p)+' = '+n(l.p*l.q)); });
+    G.ls.forEach(l=>{ L.push('• *'+l.n+'*'+(l.w?' _('+l.w+')_':'')+' — *'+l.q+'* × '+pn(l.p)+' = '+n(l.p*l.q)); });
   });
   L.push(''); L.push('───────────────');
   L.push('Блюда и напитки: '+n(x.sum));
@@ -572,12 +574,31 @@ $('bWa').onclick=()=>sendWa(textRest());
 // Если телефон/браузер так не умеет — кнопки не видно, остаётся обычная зелёная (только текст).
 let waLogoFile=null;
 (async function(){ try{ if(!navigator.canShare||location.protocol==='file:') return;
-  const r=await fetch('/logo.png',{cache:'force-cache'}); if(!r.ok) return; const b=await r.blob();
-  const f=new File([b],'King-Wings-Travel.png',{type:'image/png'}); if(!navigator.canShare({files:[f],text:'x'})) return;
-  waLogoFile=f; $('bWaLogo').hidden=false; }catch(e){} })();
-$('bWaLogo').onclick=async()=>{ const s=textRest(); if(!s){ toast('Сначала добавьте блюда'); return; }
-  try{ await navigator.share({files:[waLogoFile],text:s}); }
-  catch(e){ if(e&&e.name==='AbortError') return; toast('⚠ Не получилось с логотипом — отправляю обычным текстом'); setTimeout(()=>sendWa(s),900); } };
+  const f=new File([new Blob(['x'],{type:'image/png'})],'t.png',{type:'image/png'}); if(!navigator.canShare({files:[f],text:'x'})) return;
+  waLogoFile=1; $('bWaLogo').hidden=false; }catch(e){} })();
+// 05.12.2026 (владелец: логотип громоздкий) — узкая «шапка» заказа 1200×330: слева крылья, справа ресторан, дата, приём, гости.
+let wingsImg=null;
+function loadWings(){ return wingsImg||(wingsImg=new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src='kw-wings.png'; })); }
+async function makeBanner(e){
+  const W=1200,H=330, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  const F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif', NAVY='#1f3556', TEAL='#2f8f9d', GOLD='#e3b341', GRAY='#5b6472';
+  x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
+  x.fillStyle=NAVY; x.fillRect(0,H-14,W,14); x.fillStyle=GOLD; x.fillRect(0,H-14,W*0.28,14);
+  const wi=await loadWings(); if(wi){ const ww=300, wh=ww*wi.height/wi.width; x.drawImage(wi,50,(H-14-wh)/2-18,ww,wh);
+    x.fillStyle=NAVY; x.font='800 30px '+F; x.textAlign='center'; x.fillText('KING WINGS',200,(H-14+wh)/2+22); x.fillStyle=TEAL; x.font='600 20px '+F; x.fillText('TRAVEL  DMC',200,(H-14+wh)/2+50); x.textAlign='left'; }
+  x.fillStyle='#e6e1d3'; x.fillRect(395,46,3,H-106);
+  const fit=(t,w0,max,min,weight)=>{ let z=max; do{ x.font=weight+' '+z+'px '+F; if(x.measureText(t).width<=w0) break; z-=2; }while(z>min); return z; };
+  const X=440, Wt=W-X-50; let y=92;
+  x.fillStyle=TEAL; x.font='700 26px '+F; x.fillText('ЗАКАЗ ДЛЯ РЕСТОРАНА',X,y);
+  y+=70; fit(e.rname,Wt,64,34,'800'); x.fillStyle=NAVY; x.fillText(e.rname,X,y);
+  let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+  const pax=parseInt(e.pax)||0, line=[d,e.meal,pax?pax+' гостей':''].filter(Boolean).join('  ·  ');
+  y+=62; fit(line,Wt,40,24,'600'); x.fillStyle=GRAY; x.fillText(line,X,y);
+  return await new Promise(ok=>c.toBlob(b=>ok(new File([b],'King-Wings-Travel-zakaz.png',{type:'image/png'})),'image/png'));
+}
+$('bWaLogo').onclick=async()=>{ if(!calc().lines.length){ toast('Сначала добавьте блюда'); return; } const e=curEntry(true), s=waOrder(e,true);
+  try{ const f=await makeBanner(e); await navigator.share({files:[f],text:s}); }
+  catch(e){ if(e&&e.name==='AbortError') return; toast('⚠ Не получилось с логотипом — отправляю обычным текстом'); setTimeout(()=>sendWa(waOrder(curEntry(true))),900); } };
 // 05.12.2026 (владелец): перед отправкой видеть заказ крупно. 🟢 в строке программы → заказ открывается во весь экран,
 // внизу зелёная «Отправить ресторану в WhatsApp» — проверил и отправил.
 function waPreview(id){ openEntry(id);
