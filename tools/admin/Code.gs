@@ -1053,7 +1053,7 @@ function api_opsGroup(id) {
     try {
       var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
       if (url && k) {
-        res.botUrl = url + '?a=ph&x=ops&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid);   // v20.7: с сервера Google отвечает 400 — данные бота забирает браузер (как путеводитель)
+        res.botFrame = url + '?a=opsf&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid);   // v20.7: с сервера Google отвечает 400 — данные бота забирает браузер (как путеводитель)
       } else res.botErr = 'Бот ещё не передал ключ для админки (обновится сам после версии 4.83).';
     } catch (e) { res.botErr = String(e && e.message || e).slice(0, 150); }
   }
