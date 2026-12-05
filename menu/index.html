@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612050910">
+<meta name="kwver" content="202612050920">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -148,6 +148,9 @@ body.th-kg .rtab.on{color:var(--brand)}
 .plan .pe b{font-weight:700}
 .plan .pe .m{color:var(--mute)}
 .plan .pe button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;font-size:13px}
+.plan .pe button.wa{background:#1fa855;border-color:#1fa855;color:#fff;font-weight:700}
+.plan .pe .acts{display:flex;gap:6px;align-items:center}
+@media(max-width:700px){.plan .pe{grid-template-columns:1fr auto}.plan .pe .acts{grid-column:1/3;justify-content:flex-end}.plan .pe .acts button{padding:8px 12px;font-size:14px}}
 .plan .pt{border-top:1px solid var(--line);padding-top:8px;margin-top:4px;font-weight:700;display:flex;justify-content:space-between}
 .plan .pb{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .plan .pb button{border:1px solid var(--brand);background:#fff;color:var(--brand);border-radius:9px;padding:7px 10px;font-size:13px;font-weight:600}
@@ -533,9 +536,21 @@ async function copy(s){
 }
 $('bRest').onclick=()=>copy(textRest());
 // 05.12.2026: одной рукой с телефона — открывает WhatsApp с готовым текстом заказа, остаётся выбрать чат ресторана.
-$('bWa').onclick=()=>{ const s=textRest(); if(!s){ toast('Сначала добавьте блюда'); return; }
+function sendWa(s){ if(!s){ toast('Сначала добавьте блюда'); return; }
   const a=document.createElement('a'); a.href='https://wa.me/?text='+encodeURIComponent(s); a.target='_blank'; a.rel='noopener';
-  document.body.appendChild(a); a.click(); a.remove(); };
+  document.body.appendChild(a); a.click(); a.remove(); }
+$('bWa').onclick=()=>sendWa(textRest());
+/** Тот же текст, что «Скопировать заказ для ресторана», но из сохранённого заказа программы (кнопка 🟢 в строке программы). */
+function textEntry(e){ const x=eTot(e), tg=CUR[ecur(e)].t, pax=parseInt(e.pax)||0;
+  const meta=[S.info.group||GP, e.date?new Date(e.date+'T00:00').toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}):'', e.meal, pax?pax+' гост.':''].filter(Boolean).join(' · ');
+  let t=`Заказ от King Wings Travel\nРесторан: ${e.rname}\n`+(meta?meta+'\n':'')+'\n';
+  e.lines.forEach((l,i)=>{ t+=`${i+1}. ${l.n}${l.w?' ('+l.w+')':''} — ${l.q} × ${plain(l.p)} = ${plain(l.p*l.q)} ${tg}\n`; });
+  t+=`\nБлюда и напитки: ${plain(x.sum)} ${tg}\n`;
+  if(x.disc) t+=`Скидка ${e.disc}%: −${plain(x.disc)} ${tg}\n`;
+  if(x.svc) t+=`Обслуживание ${e.svc}%: ${plain(x.svc)} ${tg}\n`;
+  t+=`ИТОГО: ${plain(x.tot)} ${tg}\n`;
+  if(pax) t+=`На человека: ${plain(x.tot/pax)} ${tg} (${pax} гостей)\n`;
+  return t+'\nПросим проверить и подтвердить заказ. Спасибо!'; }
 function curEntry(ours){ const c=calc(), r=R(); return {id:'cur', cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:ours?(+c.o.disc||0):0, svc:ours?(+c.o.svc||0):0,
     lines:c.lines.map(l=>({n:l.it.n, w:l.it.w||'', p:l.it.p, q:l.q, e:l.it.e||'', i:l.it.i||'', ns:l.it.ns?1:0}))}; }
 function printBlob(blob){ const u=URL.createObjectURL(blob); const f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u;
@@ -611,13 +626,14 @@ function renderPlan(){
   if(!S.plan.length) h+=`<div class="hint">Пока пусто. Выберите ресторан и блюда, укажите дату и приём пищи (✎ выше) и нажмите справа «➕ В программу группы».</div>`;
   const all=[];
   sortedPlan().forEach(e=>{ const t=eTot(e), cu=ecur(e); all.push([t.tot,cu]); const pax=parseInt(e.pax)||0; const fmt=n=>fmtC(n,cu);
-    h+=`<div class="pe ${S.edit===e.id?'ed':''}"><div><b>${dRU(e.date)}${e.meal?' · '+esc(e.meal):''}</b> · ${esc(e.rname)} <span class="m">· ${e.lines.length} ${(n=>n%10==1&&n%100!=11?'блюдо':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'блюда':'блюд'))(e.lines.length)}${pax?' · '+pax+' гост.':''}</span></div><div><b>${fmt(t.tot)}</b>${pax?`<div class="m" style="font-size:12px">${fmt(t.tot/pax)} / чел.</div>`:''}</div><button data-op="${e.id}">✎ открыть</button><button data-del="${e.id}">✕</button></div>`; });
+    h+=`<div class="pe ${S.edit===e.id?'ed':''}"><div><b>${dRU(e.date)}${e.meal?' · '+esc(e.meal):''}</b> · ${esc(e.rname)} <span class="m">· ${e.lines.length} ${(n=>n%10==1&&n%100!=11?'блюдо':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'блюда':'блюд'))(e.lines.length)}${pax?' · '+pax+' гост.':''}</span></div><div><b>${fmt(t.tot)}</b>${pax?`<div class="m" style="font-size:12px">${fmt(t.tot/pax)} / чел.</div>`:''}</div><div class="acts"><button class="wa" data-wa="${e.id}" title="Отправить заказ ресторану в WhatsApp">🟢 WhatsApp</button><button data-op="${e.id}">✎ открыть</button><button data-del="${e.id}">✕</button></div></div>`; });
   if(S.plan.length>1){ const m=sumsBy(all); h+=`<div class="pt"><span>Всего по программе</span><span>${fmtSums(m)}</span></div>`; if(m.KGS&&RT){ const kzt=(m.KZT||0)+m.KGS*RT.kgs; h+=`<div class="pt" style="font-size:13px;font-weight:400;color:var(--mute)"><span>≈ всё в тенге / долларах</span><span>≈ ${num(kzt)} ₸ · ≈ ${usd(kzt/RT.usd)}</span></div>`; } }
   h+=`<div class="pb"><button class="pri" id="pSave">💾 Сохранить PDF в папку группы</button><button id="pPartner">📄 Меню для партнёра (English) ▾</button><button id="pOpen">📂 Открыть файл группы</button><button id="pPrint">🖨 Печать</button><button id="pNew" class="newg" title="Стереть всё: программу, заказы во всех ресторанах, группу и даты">🆕 Новая группа (всё с нуля)</button></div>`;
   $('plan').innerHTML=h;
 }
 $('plan').addEventListener('change', e=>{ const c=e.target.closest('[data-set]'); if(c){ S.set[c.dataset.set]=c.checked?1:0; save(); renderPlan(); } });
 $('plan').addEventListener('click', e=>{
+  const wa=e.target.closest('[data-wa]'); if(wa){ const x=S.plan.find(p=>p.id===wa.dataset.wa); if(x) sendWa(textEntry(x)); return; }
   const op=e.target.closest('[data-op]'); if(op){ openEntry(op.dataset.op); return; }
   const del=e.target.closest('[data-del]'); if(del){ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent='точно?'; setTimeout(()=>{ if(del.isConnected){ delete del.dataset.sure; del.textContent='✕'; } },3000); return; } S.plan=S.plan.filter(x=>x.id!==del.dataset.del); if(S.edit===del.dataset.del) S.edit=null; save(); renderPlan(); renderPanel(); mpDelete(del.dataset.del); return; }
   if(e.target.id==='pGear'){ setsOpen=!setsOpen; renderPlan(); return; }
