@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051422">
+<meta name="kwver" content="202612051428">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -197,6 +197,7 @@ body.th-kg .rtab.on{color:var(--brand)}
 .tbs button.add{color:var(--brand);border-style:dashed}
 .tbrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px;color:var(--mute)}
 .tbrow .mini{background:#fff}
+.tbrow .tpi{width:44px;border:0;text-align:center;font-weight:700;font-size:15px;padding:0;-moz-appearance:textfield}.tbrow .tpi::-webkit-inner-spin-button{display:none}
 .tbrow .lk{border:0;background:transparent;color:var(--brand);font-weight:600;padding:2px 0;font-size:14px}
 .tbrow .lk.q{color:var(--mute);font-weight:400;text-decoration:underline}
 .tbwarn{color:var(--red);font-size:13px;margin-top:6px}
@@ -565,7 +566,7 @@ function renderPanel(){
   const tb=tbOn(c.o), m=qMap(c.o), shown=tb ? c.lines.filter(l=>m[l.it.k]>0).map(l=>({it:l.it,q:m[l.it.k],s:m[l.it.k]*l.it.p})) : c.lines;
   $('lSum').textContent = tb ? 'Блюда и напитки (все столы)' : 'Блюда и напитки';
   $('lines').innerHTML = shown.length ? shown.map(l=>`<div class="ln"><div class="n">${esc(l.it.n)}</div><div class="s">${fmt(l.s)}</div><div class="c"><div class="mini"><button data-a="-" data-k="${l.it.k}">−</button><span>${l.q}</span><button data-a="+" data-k="${l.it.k}">+</button></div>× ${fmt(l.it.p)}<button class="rm" data-rm="${l.it.k}">убрать</button></div></div>`).join('')
-    : tb ? `<div class="noitems">Стол ${c.o.ti+1} пока пустой.<br>Добавьте блюда в меню или «📋 Копировать на остальные столы» с другого стола</div>`
+    : tb ? `<div class="noitems">Стол ${c.o.ti+1} пока пустой.<br>Добавьте блюда в меню или «📋 Копировать на все столы» с другого стола</div>`
     : '<div class="noitems">Нажмите «+ Добавить» у блюда —<br>оно появится здесь</div>';
   $('fDisc').value = c.o.disc||0; $('fSvc').value = c.o.svc||0;
   $('tSum').textContent=fmt(c.sum); $('tDisc').textContent=c.disc?('− '+fmt(c.disc)):fmt(0);
@@ -581,15 +582,16 @@ function renderTbar(o){ const el=$('tbar');
   if(!tbOn(o)){ el.innerHTML=calc().lines.length||parseInt(S.info.pax)?'<button class="tb1" id="tbSplit" type="button">🍽 Один стол · <b>разделить на столы</b></button>':''; return; }
   const t=tbCur(o), all=tbPax(o), want=parseInt(S.info.pax)||0;
   let h='<div class="tbs">'+o.tb.map((x,i)=>{ const nd=Object.values(x.q).filter(v=>v>0).length; return `<button type="button" class="${i===o.ti?'on':''}" data-tb="${i}">Стол ${i+1}<small>${x.p?x.p+' гост.':'гостей ?'} · ${nd?nd+' '+(nd%10===1&&nd%100!==11?'блюдо':(nd%10>=2&&nd%10<=4&&(nd%100<10||nd%100>=20)?'блюда':'блюд')):'пусто'}</small></button>`; }).join('')+'<button type="button" class="add" id="tbAdd" title="Ещё один стол">+ стол</button></div>';
-  h+=`<div class="tbrow"><span>Гостей<span class="tbl"> за столом ${o.ti+1}</span>:</span><span class="mini"><button type="button" data-tp="-">−</button><span>${t.p||0}</span><button type="button" data-tp="+">+</button></span>`
+  h+=`<div class="tbrow"><span>Гостей<span class="tbl"> за столом ${o.ti+1}</span>:</span><span class="mini"><button type="button" data-tp="-">−</button><input class="tpi" type="number" min="0" inputmode="numeric" placeholder="?" value="${t.p||''}" aria-label="Гостей за столом"><button type="button" data-tp="+">+</button></span>`
     +`<button type="button" class="lk" id="tbCopy">📋 Копировать на все столы</button>`
     +`<button type="button" class="lk q" id="tbDel">убрать стол</button><button type="button" class="lk q" id="tbOne">один стол</button></div>`;
-  if(want && all!==want) h+=`<div class="tbwarn">⚠ За столами ${all} гост., а в группе ${want}. Поправьте гостей за столами.</div>`;
+  if(o.tb.some(x=>!x.p)) h+=`<div class="tbwarn" style="color:var(--mute)">Впишите гостей за каждым столом.</div>`;
+  else if(want && all!==want) h+=`<div class="tbwarn">⚠ За столами ${all} гост., а в группе ${want}. Поправьте гостей за столами.</div>`;
   el.innerHTML=h; }
 function sure(b,txt,fn){ if(b.dataset.sure){ fn(); return; } const old=b.textContent; b.dataset.sure=1; b.textContent=txt; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent=old; } },3000); }
-function tbSplit(n){ const o=ord(S.r), pax=parseInt(S.info.pax)||0, base=Math.floor(pax/n), extra=pax%n;
-  o.tb=[...Array(n)].map((_,i)=>({p:pax?base+(i<extra?1:0):0, q:i===0?Object.assign({},o.q):{}})); o.ti=0; tbSync(o); save(); renderAll();
-  toast(calc().lines.length?'Заказ — на столе 1. «📋 Копировать на остальные» — и правьте каждый стол':'Выберите стол и добавляйте блюда'); }
+function tbSplit(n){ const o=ord(S.r);   // 05.12 (владелец): гостей НЕ делим сами — менеджер вписывает за каждый стол
+  o.tb=[...Array(n)].map((_,i)=>({p:0, q:i===0?Object.assign({},o.q):{}})); o.ti=0; tbSync(o); save(); renderAll();
+  toast('Впишите гостей за каждым столом'); }
 $('tbar').addEventListener('click', e=>{ const o=ord(S.r), b=e.target.closest('button'); if(!b) return;
   if(b.id==='tbSplit'){ e.stopPropagation(); choose(b,[2,3,4,5,6,7,8].map(n=>[n+' '+(n<5?'стола':'столов'),()=>tbSplit(n)])); return; }
   if(b.dataset.tb){ o.ti=+b.dataset.tb; save(); renderAll(); return; }
@@ -602,6 +604,7 @@ $('tbar').addEventListener('click', e=>{ const o=ord(S.r), b=e.target.closest('b
     if(Object.keys(tbCur(o).q).length) sure(b,'Блюда стола уйдут из заказа. Ещё раз',go); else go(); return; }
   if(b.id==='tbOne'){ sure(b,'Всё на один стол? Ещё раз',()=>{ o.tb=null; o.ti=0; save(); renderAll(); toast('Один стол — блюда всех столов сложены вместе'); }); return; }
 });
+$('tbar').addEventListener('change', e=>{ if(!e.target.matches('.tpi')) return; const o=ord(S.r); tbCur(o).p=Math.max(0,parseInt(e.target.value)||0); save(); renderPanel(); });
 $('lines').addEventListener('click', e=>{
   const rm=e.target.closest('[data-rm]'); if(rm){ setQ(rm.dataset.rm,0); return; }
   const b=e.target.closest('button[data-a]'); if(!b) return;
