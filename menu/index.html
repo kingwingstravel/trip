@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051920">
+<meta name="kwver" content="202612051924">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -657,18 +657,20 @@ function gName(g){ g=String(g||'');
      .replace(/\s*[·|,]\s*(?=[·|,]|$)/g,'').replace(/^[\s·|,.\-–—]+|[\s·|,.\-–—]+$/g,'').replace(/\s{2,}/g,' ');
   return g.replace(/#?\s*\d+/g,' ').replace(/^[\s·|,.\-–—#]+|[\s·|,.\-–—#]+$/g,'').replace(/\s{2,}/g,' ').trim(); }   // и никаких других цифр (#2 и т.п.)
 // 05.12.2026 19:19 (владелец): ресторанам НЕ показываем имя группы/партнёра — только страну коротко (SG, IND, MY). Страну даёт бот (по гражданству из руминга).
+// 05.12.2026 19:23 (владелец): дата ресторану — месяц буквами (06 ДЕК 2026), приём пищи в скобках. Никаких 06.12, чтобы не путали.
+function dTxt(iso){ if(!iso) return ''; const dt=new Date(iso+'T00:00'); return ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'][dt.getDay()]+', '+iso.slice(8,10)+' '+['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'][+iso.slice(5,7)-1]+' '+iso.slice(0,4); }
 function gCode(){ const x=(typeof mpG==='function'&&mpG())||null; if(x&&x.c) return x.c; const g=String(S.info.group||GP||'');
   return /singap/i.test(g)?'SG':/indones|jakarta|surabaya|bali\b/i.test(g)?'IND':/malays|kuala/i.test(g)?'MY':/brunei/i.test(g)?'BN':''; }
 function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=gCode(), TB=Array.isArray(e.tb)&&e.tb.length>1?e.tb:null;
   // 05.12.2026 (владелец): без короны, без ссылки, без «банальных» иконок — строго: жирные заголовки, блюда жирным, итог в цитате.
   // 05.12: числа и «кол-во × цена = сумма» не рвутся на две строки (неразрывные пробелы)
   const NB='\u00A0', pn=v=>Math.round(v).toLocaleString('ru-RU').replace(/\s/g,NB), n=v=>pn(v)+NB+sym;
-  let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+  const d=dTxt(e.date);
   const L=[];
   if(withBanner){}   // ресторан, дата, приём и гости — на шапке-картинке; в подписи не повторяем
   else { L.push('*KING WINGS TRAVEL* · заказ для ресторана *'+e.rname+'*'); L.push(''); }
   // 05.12.2026 19:15 (владелец): главное крупно и первым — ДЕНЬ, ОБЕД/УЖИН, СКОЛЬКО ЛЮДЕЙ. Других дат и цифр в шапке нет.
-  if(!withBanner){ if(d) L.push('*'+d.toUpperCase()+'*'); if(e.meal||pax) L.push('*'+[String(e.meal||'').toUpperCase(),pax?pax+' ГОСТЕЙ':''].filter(Boolean).join(' — ')+'*'); L.push(''); }
+  if(!withBanner){ if(d||e.meal) L.push('*'+d+(e.meal?' ('+String(e.meal).toUpperCase()+')':'')+'*'); if(pax) L.push('*'+pax+' ГОСТЕЙ*'); L.push(''); }
   if(g) L.push('Группа: '+g);
   const nt=noteOf(e);   // блок времени: время жирным → почему (курсив) → что просим у ресторана
   if(e.time||nt){ L.push('');
@@ -737,8 +739,8 @@ async function makeBanner(e){
   const X=440, Wt=W-X-50; let y=70;
   // 05.12.2026 19:15 (владелец): крупнее всего — день и приём пищи, затем гости и время; ресторан — мельче. Других дат нет.
   x.fillStyle=TEAL; fit('ЗАКАЗ · '+e.rname,Wt,30,20,'700'); x.fillText('ЗАКАЗ · '+e.rname,X,y);
-  let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
-  const big=[d,String(e.meal||'').toUpperCase()].filter(Boolean).join(' · ');
+  const d=dTxt(e.date);
+  const big=d+(e.meal?' ('+String(e.meal).toUpperCase()+')':'');
   y+=92; fit(big,Wt,76,36,'900'); x.fillStyle=NAVY; x.fillText(big,X,y);
   const pax=parseInt(e.pax)||0, tw=timeWin(e), sub=[pax?pax+' гостей':'',tw?'к '+tw:''].filter(Boolean).join('  ·  ');
   y+=78; fit(sub,Wt,58,30,'800'); x.fillStyle='#b23a2e'; x.fillText(sub,X,y);
@@ -796,7 +798,8 @@ $('bClear').onclick=()=>{ const o=ord(S.r); if(!Object.keys(o.q).length) return;
 $('bPrint').onclick=e=>{ e.stopPropagation(); choose(e.currentTarget,[['🖨 Печать',()=>printOrder()],['💾 Сохранить PDF',()=>orderPDF(false,'save')]]); };
 function printOrder(){
   const c=calc(), r=R(); if(!c.lines.length){ toast('Сначала добавьте блюда'); return; } const tg=CUR[r.cur||'KZT'].t;
-  let h=`<h1>King Wings Travel — заказ · ${esc(r.name)}</h1><p>${esc(metaText())}</p><table><tr><th>Блюдо</th><th class="r">Кол-во</th><th class="r">Цена</th><th class="r">Сумма</th></tr>`;
+  const i=S.info, pax=parseInt(i.pax)||0, gc=gCode();   // 05.12 (владелец): печать/PDF заказа — крупно дата буквами и приём пищи, гости; страна вместо группы
+  let h=`<div style="font-size:12px;color:#2f8f9d;font-weight:bold">KING WINGS TRAVEL · заказ для ресторана ${esc(r.name)}</div><h1 style="font-size:28px;margin:4px 0">${esc(dTxt(i.date)+(i.meal?' ('+String(i.meal).toUpperCase()+')':''))}</h1><p style="font-size:20px;font-weight:bold;color:#b23a2e;margin:0 0 4px">${pax?pax+' гостей':''}${i.time?' · к '+esc(timeWin(i)):''}</p><p>${gc?'Группа: '+gc:''}</p><table><tr><th>Блюдо</th><th class="r">Кол-во</th><th class="r">Цена</th><th class="r">Сумма</th></tr>`;
   c.lines.forEach(l=>{ h+=`<tr><td>${esc(l.it.n)}${l.it.w?' <small>('+esc(l.it.w)+')</small>':''}</td><td class="r">${l.q}</td><td class="r">${plain(l.it.p)}</td><td class="r">${plain(l.s)}</td></tr>`; });
   h+=`</table><p>Блюда и напитки: <b>${plain(c.sum)} ${tg}</b>${c.disc?`<br>Скидка ${c.o.disc}%: −${plain(c.disc)} ${tg}`:''}${c.svc?`<br>Обслуживание ${c.o.svc}%: ${plain(c.svc)} ${tg}`:''}<br><b style="font-size:16pt">Итого: ${plain(c.tot)} ${tg}</b>${c.pax?`<br>На человека: ${plain(c.tot/c.pax)} ${tg}`:''}</p><p>Просим проверить и подтвердить заказ.</p>`;
   $('printout').innerHTML=h; window.print();
