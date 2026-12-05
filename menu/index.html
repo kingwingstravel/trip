@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051432">
+<meta name="kwver" content="202612051526">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -575,7 +575,7 @@ function renderPanel(){
   cvRow(c);
   const n=c.lines.reduce((a,l)=>a+l.q,0);
   let waitLink=false; try{ const Q=new URLSearchParams(location.search); waitLink=!c.lines.length && !mpLinkDone && Q.get('d') && Q.get('m') && MP.key && (MP.busy||MP.st==='load'); }catch(_){}
-  $('mCount').textContent = c.lines.length ? (tb?`Стол ${c.o.ti+1} из ${c.o.tb.length} · `:'')+`🧾 ${c.lines.length} блюд · ${n} шт.` : waitLink ? '⏳ Загружаю заказ с Диска…' : 'Заказ пуст';
+  $('mCount').textContent = c.lines.length ? (tb?`Стол ${c.o.ti+1} из ${c.o.tb.length} · `:'')+`🧾 ${c.lines.length} ${(k=>k%10===1&&k%100!==11?'блюдо':(k%10>=2&&k%10<=4&&(k%100<10||k%100>=20)?'блюда':'блюд'))(c.lines.length)} · ${n} шт.` : waitLink ? '⏳ Загружаю заказ с Диска…' : 'Заказ пуст';
   $('mSum').textContent = c.lines.length ? fmt(c.tot)+' ›' : '';
 }
 function renderTbar(o){ const el=$('tbar');
