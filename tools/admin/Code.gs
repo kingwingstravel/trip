@@ -881,3 +881,142 @@ function api_analytics(fresh) {
   try { c.put('ana2', JSON.stringify(out), 600); } catch (e) {}
   return out;
 }
+
+/* ================= ОПЕРАЦИОНКА (05.12.2026): Диск = компьютер = админка = бот ================= */
+// Папка = статус. Берём только группы, у которых в пути есть «Confirmed» или «Completed» И папка месяца.
+// B2B: 1.b2b / <партнёр> / <год> / N. Confirmed|Completed / <Месяц> / <группа>
+// B2C: 2. b2c / <год> / <страна> / N. Confirmed|Completed / <Месяц> / <группа>  (порядок внутри пути не важен)
+var OPS_ROOTS = [{ name: '1.b2b', kind: 'B2B' }, { name: '2. b2c', kind: 'B2C' }];
+var OPS_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function opsStage_(name) { var n = String(name).toLowerCase(); return /complet/.test(n) ? 'done' : /confirm/.test(n) ? 'ok' : /quot|draft/.test(n) ? 'skip' : ''; }
+function opsIsMonth_(name) { var n = String(name).trim(); return mon_(n) >= 0 && n.replace(/[^A-Za-zА-Яа-я]/g, '').length <= 9 && !/\d/.test(n); }
+function opsRoot_(name) { var it = DriveApp.getFoldersByName(name), best = null; while (it.hasNext()) { var f = it.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; } return best; }
+function scanOps_(fresh) {
+  var c = CacheService.getScriptCache();
+  if (!fresh) { var h = c.get('ops1'); if (h) return JSON.parse(h); }
+  var out = [];
+  OPS_ROOTS.forEach(function (R) {
+    var root = opsRoot_(R.name); if (!root) return;
+    (function walk(f, path, depth) {
+      if (depth > 6) return;
+      var it = f.getFolders();
+      while (it.hasNext()) {
+        var sf = it.next(), nm = sf.getName(), p = path.concat([{ name: nm, id: sf.getId() }]);
+        var st = opsStage_(nm);
+        if (st === 'skip') continue;                                    // Drafted / Quoted — только на компьютере
+        if (depth === 0 && (SKIP.test(nm) || /email|website|whatsapp|figma|оплата/i.test(nm))) continue;
+        var parent = path[path.length - 1], stageNode = null, year = 0;
+        path.forEach(function (x) { var s = opsStage_(x.name); if (s === 'ok' || s === 'done') stageNode = x; if (/^20\d\d$/.test(x.name.trim())) year = +x.name.trim(); });
+        if (parent && opsIsMonth_(parent.name) && stageNode && !SKIP.test(nm)) {   // это группа
+          var m0 = mon_(parent.name), dd = datesFromName_(nm, year || new Date().getFullYear(), m0);
+          var who = R.kind === 'B2B' ? (path[0] || {}).name : (path.filter(function (x) { return !/^20\d\d$/.test(x.name.trim()) && !opsStage_(x.name) && !opsIsMonth_(x.name); })[0] || {}).name;
+          out.push({ id: sf.getId(), name: nm, kind: R.kind, who: who || '', year: year, month: parent.name, m0: m0,
+            stage: stageNode.name === nm ? '' : opsStage_(stageNode.name), stageName: stageNode.name, stageId: stageNode.id, monthId: parent.id,
+            start: dd ? dd.start.getTime() : 0, end: dd ? dd.end.getTime() : 0, folder: sf.getUrl(), upd: sf.getLastUpdated().getTime() });
+          continue;                                                     // внутрь группы не заходим
+        }
+        walk(sf, p, depth + 1);
+      }
+    })(root, [], 0);
+  });
+  out.sort(function (a, b) { return (a.start || 9e15) - (b.start || 9e15) || a.name.localeCompare(b.name); });
+  try { c.put('ops1', JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
+// Даты группы: из названия папки, иначе из таблицы «Путеводитель» в папке группы (кэш в свойствах)
+function opsDates_(g) {
+  if (g.start) return g;
+  var P = PropertiesService.getScriptProperties(), k = 'opsd_' + g.id, v = P.getProperty(k);
+  if (v) { var j = JSON.parse(v); if (Date.now() - j.t < 6 * 3600e3) { g.start = j.s; g.end = j.e; g.pax = j.p; return g; } }
+  try {
+    var fs = DriveApp.getFolderById(g.id).getFilesByType(MimeType.GOOGLE_SHEETS);
+    while (fs.hasNext()) {
+      var sh = SpreadsheetApp.openById(fs.next().getId()).getSheetByName('Путеводитель'); if (!sh) continue;
+      var r = sh.getRange('A1:B26').getValues(), s = 0, e = 0, p = '';
+      r.forEach(function (x) { var a = String(x[0]).toLowerCase();
+        if (x[1] instanceof Date) { if (/нач|start|заезд|прил|from/.test(a)) s = x[1].getTime(); if (/конец|end|выезд|выл|to\b|до\b/.test(a)) e = x[1].getTime(); }
+        if (/pax|чел|гост|turis/.test(a) && x[1]) p = String(x[1]); });
+      if (s) { g.start = s; g.end = e || s; g.pax = p; P.setProperty(k, JSON.stringify({ t: Date.now(), s: g.start, e: g.end, p: p })); break; }
+    }
+  } catch (err) {}
+  return g;
+}
+// Экран «Операционка»: Confirmed (работа) и Completed (история) — как на компьютере
+function api_ops(fresh) {
+  var today = new Date(); today.setHours(0, 0, 0, 0); var T = today.getTime();
+  var all = scanOps_(fresh).map(opsDates_);
+  all.forEach(function (g) { g.now = g.stage === 'ok' && g.start && g.start <= T + 864e5 - 1 && g.end >= T;
+    g.over = g.stage === 'ok' && g.end && g.end < T; });           // тур закончился, а папка ещё в Confirmed → плашка «перенести»
+  return { at: Date.now(), work: all.filter(function (g) { return g.stage === 'ok'; }), done: all.filter(function (g) { return g.stage === 'done'; }) };
+}
+// «Перенести в Completed»: <…>/N. Confirmed/<Месяц>/<группа> → <…>/M. Completed/<Месяц>/<группа>. Ничего не удаляется.
+function api_opsComplete(id) {
+  var g = scanOps_(true).filter(function (x) { return x.id === id; })[0];
+  if (!g || g.stage !== 'ok') throw new Error('Группа не найдена в Confirmed');
+  var stF = DriveApp.getFolderById(g.stageId), base = stF.getParents().next(), done = null, nums = [];
+  var it = base.getFolders();
+  while (it.hasNext()) { var f = it.next(), n = f.getName(); var m = n.match(/^\s*(\d+)\./); if (m) nums.push(+m[1]); if (opsStage_(n) === 'done') done = f; }
+  if (!done) done = base.createFolder((nums.length ? Math.max.apply(null, nums) + 1 : 2) + '. Completed');   // как у Sanjar: «2. Completed»
+  var mIt = done.getFoldersByName(g.month), mf = mIt.hasNext() ? mIt.next() : done.createFolder(g.month);
+  DriveApp.getFolderById(g.id).moveTo(mf);
+  CacheService.getScriptCache().remove('ops1');
+  return { ok: true, to: done.getName() + ' / ' + g.month };
+}
+// «＋ Новая группа»: создаёт папку группы в Confirmed / <Месяц> с подпапками по стандарту владельца
+function api_opsNewGroup(o) {
+  o = o || {}; var name = String(o.name || '').trim(); if (!name) throw new Error('Нет названия группы');
+  var root = opsRoot_(o.kind === 'B2C' ? '2. b2c' : '1.b2b'); if (!root) throw new Error('Нет папки ' + (o.kind === 'B2C' ? '2. b2c' : '1.b2b'));
+  var one = function (parent, nm, rx) { var it = parent.getFolders(); while (it.hasNext()) { var f = it.next(); if ((rx || new RegExp('^' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i')).test(f.getName().trim())) return f; } return parent.createFolder(nm); };
+  var yr = String(o.year || new Date().getFullYear()), mon = OPS_MONTHS[+o.m0] || OPS_MONTHS[new Date().getMonth()];
+  var who = String(o.who || '').trim(); if (!who) throw new Error('Не выбран ' + (o.kind === 'B2C' ? 'страна' : 'партнёр'));
+  var base = o.kind === 'B2C' ? one(one(root, yr), who) : one(one(root, who), yr);
+  var conf = one(base, '1. Confirmed', /confirm/i), mf = one(conf, mon, new RegExp('^' + mon.slice(0, 3), 'i'));
+  if (mf.getFoldersByName(name).hasNext()) throw new Error('Такая группа уже есть');
+  var g = mf.createFolder(name);
+  if (o.kind === 'B2C') { g.createFolder('From Client'); g.createFolder('Personal'); }
+  else { g.createFolder('From ' + who.replace(/\s+(bb|aka bb)$/i, function (s) { return /aka/i.test(s) ? ' aka' : ''; })); g.createFolder('Quotation');
+    var h = g.createFolder('Personal').createFolder('Hotel'); h.createFolder('Directly from hotel'); h.createFolder('Modified'); }
+  CacheService.getScriptCache().remove('ops1');
+  return { ok: true, id: g.getId(), url: g.getUrl(), path: [o.kind === 'B2C' ? '2. b2c' : '1.b2b'].concat(o.kind === 'B2C' ? [yr, who] : [who, yr]).concat([conf.getName(), mf.getName(), name]).join(' / ') };
+}
+// Карточка группы в «Операционке»: руминг, питание, водитель — из бота (тем же расчётом, что в боте), расчёты — из таблицы бота
+var BOT_SS_ = '191QH1XH3BdrkKna5FY_Ncma_eBbtmExTbqm5_OV8fe4';
+function opsGuideId_(folderId) {
+  var fs = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS), best = null;
+  while (fs.hasNext()) { var f = fs.next(); if (/путеводител|guide/i.test(f.getName()) && (!best || f.getLastUpdated() > best.getLastUpdated())) best = f; }
+  if (best) return best.getId();
+  fs = DriveApp.getFolderById(folderId).getFilesByType(MimeType.GOOGLE_SHEETS);
+  while (fs.hasNext()) { var g = fs.next(); try { if (SpreadsheetApp.openById(g.getId()).getSheetByName('Путеводитель')) return g.getId(); } catch (e) {} }
+  return '';
+}
+function opsQuotes_(folderId) {   // Quotation-PDF в папке группы: «… _ 2755$.pdf» → сумма
+  var out = [], it = DriveApp.getFolderById(folderId).getFolders();
+  while (it.hasNext()) { var q = it.next(); if (!/^quotation/i.test(q.getName().trim())) continue;
+    var fs = q.getFiles(); while (fs.hasNext()) { var f = fs.next(), m = f.getName().match(/([\d\s.,]+)\s*\$/); out.push({ name: f.getName(), usd: m ? +m[1].replace(/[\s,]/g, '') : 0, url: f.getUrl() }); } }
+  return out;
+}
+function api_opsGroup(id) {
+  var g = scanOps_().filter(function (x) { return x.id === id; })[0] || scanOps_(true).filter(function (x) { return x.id === id; })[0];
+  if (!g) throw new Error('Группа не найдена в Confirmed / Completed');
+  g = opsDates_(g);
+  var res = { g: g, sid: opsGuideId_(id), quotes: [], bot: null };
+  try { res.quotes = opsQuotes_(id); } catch (e) {}
+  if (res.sid) {
+    try {
+      var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
+      if (url && k) {
+        var r = UrlFetchApp.fetch(url + '?a=ph&x=ops&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid), { muteHttpExceptions: true, followRedirects: true });
+        res.bot = JSON.parse(r.getContentText());
+      } else res.botErr = 'Бот ещё не передал ключ для админки (обновится сам после версии 4.83).';
+    } catch (e) { res.botErr = String(e && e.message || e).slice(0, 150); }
+  }
+  // расчёты: подтверждённые записи журнала, где группа совпадает с названием quotation или папки
+  try {
+    var names = [g.name.toLowerCase()].concat(res.quotes.map(function (q) { var p = q.name.split(/\s+_\s+/); return (p[1] || '').toLowerCase().trim(); })).filter(String);
+    var j = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Журнал').getDataRange().getDisplayValues(), got = 0, wait = 0, n = 0;
+    j.slice(1).forEach(function (r) { var grp = String(r[4]).toLowerCase().trim(); if (!grp || names.indexOf(grp) < 0) return; n++;
+      var usd = +String(r[7]).replace(/[^\d.]/g, '') || 0; if (/подтвержд/i.test(r[12])) { if (/плат/i.test(r[3])) got += usd; } else if (!/спор|отмен/i.test(r[12])) wait++; });
+    res.money = { quote: res.quotes.reduce(function (s, q) { return s + q.usd; }, 0), got: got, wait: wait, rows: n };
+  } catch (e) { res.money = null; }
+  return res;
+}
