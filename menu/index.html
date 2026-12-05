@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051245">
+<meta name="kwver" content="202612051250">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -390,7 +390,9 @@ if(!DATA.find(r=>r.id===S.r)) S.r=DATA[0].id;
   if(Q.get('t')){ S.info.time=Q.get('t'); S.info.to=''; S.info.tAuto=1; S.info.where=Q.get('w')||''; S.info.late=lateOf(S.info.where,S.info.date,S.info.time); S.info.nAuto=1; S.info.note=autoNote(S.info.where,S.info.date,S.info.time); }
 })();
 function save(){ try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){} }
-function ord(id){ const R=DATA.find(r=>r.id===id); if(!S.orders[id]) S.orders[id]={q:{},disc:0,svc:R.svc}; return S.orders[id]; }
+function ord(id){ const R=DATA.find(r=>r.id===id); if(!S.orders[id]) S.orders[id]={q:{},disc:R.disc||0,svc:R.svc};
+  const o=S.orders[id]; if(R.disc && !o.disc && !Object.values(o.q||{}).some(v=>v>0)) o.disc=R.disc;   // пустая корзина — скидка ресторана по умолчанию
+  return o; }   // 05.12: скидка ресторана по умолчанию (Мараканда 10%)
 
 // index items
 DATA.forEach(R=>{ let k=0; R.sections.forEach(sec=>sec.items.forEach(it=>{ it.k=R.id+'_'+(k++); it.sec=sec.t; })); });
@@ -458,7 +460,7 @@ function cardHTML(it){
 function renderMenu(){
   const r=R(), qq=$('q').value.trim().toLowerCase();
   const nd=r.sections.reduce((a,s)=>a+s.items.length,0);
-  let info=`<div class="rinfo"><b>${esc(r.name)}</b> · ${esc(r.city)}${r.kind?' · '+esc(r.kind):''} · ${nd} позиций · обслуживание ${r.svc}%</div>`;
+  let info=`<div class="rinfo"><b>${esc(r.name)}</b> · ${esc(r.city)}${r.kind?' · '+esc(r.kind):''} · ${nd} позиций · обслуживание ${r.svc}%${r.disc?` · <b style="color:#1fa855">наша скидка ${r.disc}%</b>`:''}</div>`;
   const w=[]; if(/wolt|2gis|доставк/i.test(r.note||'')) w.push('Цены этого ресторана в нашей базе взяты с доставки / 2ГИС, а не из меню зала — уточните у ресторана.'); if(/обслуживание уточнить/i.test(r.note||'')) w.push('Процент обслуживания нужно уточнить у ресторана.'); if(/ЗАПАСНОЙ/.test(r.note||'')) w.push('Запасной вариант: ресторан то работает, то нет.'); if(/название ресторана уточнить/.test(r.note||'')) w.push('Новый ресторан из вашего PDF-меню: точное название и процент обслуживания уточнить. Код блюда (A1, B5…) указан под названием — по нему удобно заказывать.');
   if(r.cur==='KGS') info=info.replace('</div>',` · цены в <b>сомах</b>${RT?' — под ценой серым ≈ ₸ и $ (курс МиГ)':''}</div>`);
   if(r.addr) info+=`<div class="raddr">📍 ${esc(r.addr)}</div>`;
@@ -1018,7 +1020,7 @@ mpLoad();
 (function(){ const Q=new URLSearchParams(location.search); if(!Q.get('d')||!Q.get('m')) return pack(S.r, renderAll);
   const e=S.plan.find(p=>p.r===S.r && p.date===Q.get('d') && p.meal===Q.get('m'));   // 04.12: из бота — открыть этот же заказ, где остановились
   if(e){ openEntry(e.id); return; }
-  const o=ord(S.r), prev=S.edit&&S.plan.find(p=>p.id===S.edit&&p.r===S.r); if(prev){ o.q={}; o.disc=0; o.svc=R().svc; }   // прошлый заказ уже сохранён в программе — корзина чистая для нового приёма
+  const o=ord(S.r), prev=S.edit&&S.plan.find(p=>p.id===S.edit&&p.r===S.r); if(prev){ o.q={}; o.disc=R().disc||0; o.svc=R().svc; }   // прошлый заказ уже сохранён в программе — корзина чистая для нового приёма
   S.edit=null; save(); pack(S.r, renderAll); if(Object.keys(o.q).some(k=>o.q[k]>0)) setTimeout(()=>toast('В корзине этого ресторана уже есть блюда (другой заказ) — нажмите «Очистить этот заказ», если начинаете новый'),800);
 })();
 </script>
