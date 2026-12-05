@@ -1005,8 +1005,10 @@ function api_opsGroup(id) {
     try {
       var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
       if (url && k) {
-        var r = UrlFetchApp.fetch(url + '?a=ph&x=ops&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid), { muteHttpExceptions: true, followRedirects: true });
-        res.bot = JSON.parse(r.getContentText());
+        var r = UrlFetchApp.fetch(url + '?a=ph&x=ops&k=' + encodeURIComponent(k) + '&sid=' + encodeURIComponent(res.sid), { muteHttpExceptions: true, followRedirects: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });   // v20.1: бот открыт только для аккаунта — заходим своим входом
+        var tx = r.getContentText();
+        if (tx.charAt(0) !== '{') throw new Error('бот ответил не данными (код ' + r.getResponseCode() + ')');
+        res.bot = JSON.parse(tx);
       } else res.botErr = 'Бот ещё не передал ключ для админки (обновится сам после версии 4.83).';
     } catch (e) { res.botErr = String(e && e.message || e).slice(0, 150); }
   }
