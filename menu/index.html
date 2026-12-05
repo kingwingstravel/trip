@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051020">
+<meta name="kwver" content="202612051030">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -876,16 +876,19 @@ function mpBar(){
   if(MP.st==='err') return `<div class="mpbar off">⚠ Нет связи с Диском — работаю только в этом браузере. <button id="mpRe">🔄 Повторить</button></div>`;
   const g=mpG();
   if(!g) return `<div class="mpbar off">☁ Диск подключён, но группа «${esc(S.info.group||GP||'—')}» не найдена в боте — выберите группу из списка в «✎ Группа». Пока сохраняется только здесь.</div>`;
-  return `<div class="mpbar">☁ <b>Сохраняется на Диск</b> · ${esc(g.g)} — заказы видны на любом телефоне и компьютере, PDF ложится в папку группы. <button id="mpRe">🔄 Обновить</button></div>`;
+  return `<div class="mpbar">☁ <b>Сохраняется на Диск</b> · ${esc(g.g)} — заказы видны на любом телефоне и компьютере, PDF ложится в папку группы. ${MP.busy?'<i>Сверяю с Диском…</i>':MP.off?'<i>⚠ Нет связи — показана последняя копия.</i> <button id="mpRe">🔄 Повторить</button>':'<button id="mpRe">🔄 Обновить</button>'}</div>`;
 }
 async function mpLoad(force){
-  if(!MP.key) return; MP.st='load'; renderPlan();
+  if(!MP.key) return; const had=MP.st==='ok';   // 05.12: есть копия из памяти телефона — показываем её, Диск обновляет тихо
+  if(had){ MP.busy=1; } else MP.st='load'; renderPlan();
   try{ const r=await fetch(MPU+'?a=ph&x=mp&k='+encodeURIComponent(MP.key)+'&t='+Date.now()); const j=await r.json();
-    if(!j||!j.ok){ if(j&&j.e==='auth'){ MP.key=''; try{localStorage.removeItem('kwmk');}catch(e){} toast('Код не подошёл — введите заново'); } MP.st='err'; renderPlan(); return; }
-    MP.groups=j.groups||[]; MP.plan=j.plan||{}; MP.st='ok';
+    if(!j||!j.ok){ if(j&&j.e==='auth'){ MP.key=''; try{localStorage.removeItem('kwmk');localStorage.removeItem('kwmp');}catch(e){} toast('Код не подошёл — введите заново'); MP.st='err'; MP.busy=0; renderPlan(); return; }
+      MP.busy=0; if(had){ MP.off=1; renderPlan(); return; } MP.st='err'; renderPlan(); return; }
+    MP.groups=j.groups||[]; MP.plan=j.plan||{}; MP.st='ok'; MP.busy=0; MP.off=0;
+    try{ localStorage.setItem('kwmp',JSON.stringify({groups:MP.groups,plan:MP.plan,at:Date.now()})); }catch(e){}
     $('mpGroups').innerHTML=MP.groups.map(x=>`<option value="${esc(x.g)}">`).join('');
     mpUse(); renderAll(); mpOpenFromLink();
-  }catch(e){ MP.st='err'; renderPlan(); }
+  }catch(e){ MP.busy=0; if(had){ MP.off=1; renderPlan(); return; } MP.st='err'; renderPlan(); }
 }
 /** Группа есть в боте → программа берётся с Диска (общая для всех устройств). */
 function mpUse(){ const g=mpG(); if(!g||MP.st!=='ok') return;
@@ -930,7 +933,12 @@ async function mpDelete(id){
   const g=mpG(); if(!MP.key||!g||MP.st!=='ok') return;
   try{ const j=await mpPost({op:'del',g:g.g,id:id}); if(j&&j.ok){ MP.plan[g.g]=(MP.plan[g.g]||[]).filter(x=>x.id!==id); toast('Удалено и с Диска (PDF в корзине Диска)'); } }catch(x){ toast('⚠ С Диска не удалилось — нет связи'); }
 }
-setTimeout(()=>mpLoad(),400);
+// 05.12.2026: сразу показываем последнюю копию программы (память телефона), потом тихо обновляем с Диска — без ожидания.
+(function(){ if(!MP.key) return; try{ const c=JSON.parse(localStorage.getItem('kwmp')||'null'); if(!c||!Array.isArray(c.groups)) return;
+  MP.groups=c.groups; MP.plan=c.plan||{}; MP.st='ok';
+  $('mpGroups').innerHTML=MP.groups.map(x=>`<option value="${esc(x.g)}">`).join('');
+  mpUse(); mpOpenFromLink(); }catch(e){} })();
+mpLoad();
 (function(){ const Q=new URLSearchParams(location.search); if(!Q.get('d')||!Q.get('m')) return pack(S.r, renderAll);
   const e=S.plan.find(p=>p.r===S.r && p.date===Q.get('d') && p.meal===Q.get('m'));   // 04.12: из бота — открыть этот же заказ, где остановились
   if(e){ openEntry(e.id); return; }
