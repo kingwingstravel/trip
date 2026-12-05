@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051250">
+<meta name="kwver" content="202612051310">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -351,6 +351,10 @@ function timeWin(e){ if(!e||!e.time) return ''; if(e.to) return e.time+'–'+e.t
 // 05.12.2026 (владелец): пояснение для админа ресторана — почему такое время, чтобы не осталось вопросов. Правила владельца:
 // Шымбулак — канатка ~9:30, там ~3,5 ч, потом ~1 ч до города; Кордай → Алматы: летом 3,5–4 ч, зимой 4,5–5 ч.
 // Город (Панфилов, Кок-Тобе, сити-тур) — обычно успевают, пояснение не нужно. Будни, вечер с 17:00 — пробки, задержка 30–40 мин.
+// Правила владельца для времени обеда (если вручную не вписано): день Чарына — обед в Парвазе (Байсеит) на обратном пути, 14:00–15:00.
+function ruleTime(where,meal){ const w=String(where||''); if(!/обед/i.test(meal||'')) return null;
+  if(/charyn|чарын/i.test(w)) return ['14:00','15:00'];
+  return null; }
 function rushHour(date,time){ if(!date||!time) return false; const wd=new Date(date+'T00:00').getDay(), h=+String(time).slice(0,2); return wd>=1&&wd<=5&&h>=17&&h<20; }
 function lateOf(where,date,time){ return LATE_RE.test(String(where||''))||rushHour(date,time)?1:0; }
 function autoNote(where,date,time){ const w=String(where||''), m=date?(+date.slice(5,7)):(new Date().getMonth()+1), winter=(m>=11||m<=3);
@@ -387,7 +391,7 @@ if(!DATA.find(r=>r.id===S.r)) S.r=DATA[0].id;
   const qr=lo(Q.get('r')); if(qr){ const hit=DATA.find(x=>x.id===qr||lo(x.name)===qr||lo(x.en)===qr)||DATA.find(x=>(lo(x.name)&&qr.indexOf(lo(x.name))>=0)||(lo(x.en)&&qr.indexOf(lo(x.en))>=0)||lo(x.name).indexOf(qr)>=0||lo(x.en).indexOf(qr)>=0); if(hit) S.r=hit.id; }
   if(Q.get('d')) S.info.date=Q.get('d'); if(Q.get('m')) S.info.meal=Q.get('m'); if(Q.get('p')) S.info.pax=Q.get('p');
   // 05.12.2026: время из путеводителя (бот) и место дня — «горы/Шымбулак/Лесная сказка» = могут опоздать (+40 мин)
-  if(Q.get('t')){ S.info.time=Q.get('t'); S.info.to=''; S.info.tAuto=1; S.info.where=Q.get('w')||''; S.info.late=lateOf(S.info.where,S.info.date,S.info.time); S.info.nAuto=1; S.info.note=autoNote(S.info.where,S.info.date,S.info.time); }
+  if(Q.get('t')){ const rt=ruleTime(Q.get('w'),S.info.meal); S.info.time=rt?rt[0]:Q.get('t'); S.info.to=rt?rt[1]:''; S.info.tAuto=1; S.info.where=Q.get('w')||''; S.info.late=lateOf(S.info.where,S.info.date,S.info.time); S.info.nAuto=1; S.info.note=autoNote(S.info.where,S.info.date,S.info.time); }
 })();
 function save(){ try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){} }
 function ord(id){ const R=DATA.find(r=>r.id===id); if(!S.orders[id]) S.orders[id]={q:{},disc:R.disc||0,svc:R.svc};
@@ -556,7 +560,7 @@ $('fLate').checked=!!S.info.late; $('fLate').onchange=e=>{ S.info.late=e.target.
 function mpTimeFill(force){ const g=(S.info.group||GP||'').trim(), T=(MP&&MP.times&&MP.times[g])||{}, m=/ужин/i.test(S.info.meal||'')?'ужин':/обед/i.test(S.info.meal||'')?'обед':'';
   if(!S.info.date||!m) return; const x=T[S.info.date+'|'+m]; if(!x) return;
   if(S.info.time && !S.info.tAuto) return;   // вписано вручную — не трогаем
-  S.info.time=x[0]||''; S.info.to=''; S.info.tAuto=1; S.info.where=x[1]||''; S.info.late=lateOf(S.info.where,S.info.date,S.info.time); $('fTime').value=S.info.time; $('fTo').value=''; $('fLate').checked=!!S.info.late;
+  const rt=ruleTime(x[1],S.info.meal); S.info.time=rt?rt[0]:(x[0]||''); S.info.to=rt?rt[1]:''; S.info.tAuto=1; S.info.where=x[1]||''; S.info.late=lateOf(S.info.where,S.info.date,S.info.time); $('fTime').value=S.info.time; $('fTo').value=S.info.to||''; $('fLate').checked=!!S.info.late;
   if(S.info.nAuto!==0){ S.info.note=autoNote(S.info.where,S.info.date,S.info.time); S.info.nAuto=1; $('fNote').value=S.info.note; } save(); }
 if(Object.values(S.info).some(v=>v)) $('det').open=true;
 
