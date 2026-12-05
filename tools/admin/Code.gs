@@ -1020,3 +1020,10 @@ function api_opsGroup(id) {
   } catch (e) { res.money = null; }
   return res;
 }
+
+// ===== v20 (05.12.2026): 🍽 Рестораны групп — ссылка на живую таблицу бота (тот же ключ админки из «Настройки бота»!B2) =====
+function api_mealsTableUrl() {
+  var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
+  if (!url || !k) throw new Error('Бот ещё не передал адрес или ключ (лист «Настройки бота»).');
+  return url + '?a=mxg&k=' + encodeURIComponent(k);
+}

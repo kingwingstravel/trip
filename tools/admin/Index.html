@@ -157,6 +157,7 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
     <div class="brand">King Wings<small>Админка сайта</small></div>
     <button class="nav on" data-v="hub"><i>⌂</i><span>Главная</span></button>
     <button class="nav" data-v="ops"><i>⚙️</i><span>Операционка</span></button>
+    <button class="nav" data-v="meals"><i>🍽</i><span>Рестораны групп</span></button>
     <button class="nav" data-v="ana"><i>📊</i><span>Аналитика</span></button>
     <div class="sec">🧭 Сайт программ</div>
     <button class="nav x" data-v="home"><i>◎</i><span>Обзор</span></button>
@@ -206,6 +207,7 @@ async function render(){
  if(view==='more')return vMore();
  if(view==='pins')return vPins();
  if(view==='ops')return vOps();
+ if(view==='meals')return vMeals();
  if(view.indexOf('og:')===0)return vOpsG(view.slice(3));
  if(view==='bookings')return vBookings();
  if(view==='prep')return vPrep();
@@ -898,6 +900,15 @@ function opsRow(g){const tg=g.kind==='B2C'?' <span class="tg c" style="margin:0 
  return `<button class="gr" data-og="${g.id}"><div class="nm"><b>${esc(g.name)}${tg}</b><small>${g.now?'<span class="lv">● в туре</span> · ':''}${rng(g)||'даты в названии нет'}${g.pax?' · '+esc(g.pax):''}</small></div><span class="arr">›</span></button>`}
 function opsAgent(a,showYear){const n=a.months.reduce((s,x)=>s+x[1].length,0);
  return `<div class="card ag"><div class="agh"><span class="fi">📁</span><div><b>${esc(a.who)}</b><br><small>${showYear?a.year+' · ':''}${esc(a.stage)}</small></div><span class="cnt">${n} ${n===1?'группа':n<5?'группы':'групп'}</span></div>${a.months.map(([mo,gs])=>`<div class="mo">${esc(mo)}</div>${gs.map(opsRow).join('')}`).join('')}</div>`}
+// v22 (05.12.2026): 🍽 Рестораны групп — та же живая таблица, что в боте King Wings Ops (одни данные, одни правила). Мышкой можно перетаскивать.
+let MEALS_URL=null;
+async function vMeals(){
+ m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>🍽 Рестораны групп</h1><p>Та же таблица, что в боте: нажмите на день — меню, 📷, сменить ресторан. Мышкой можно перетащить ресторан в другую ячейку.</p></div><span class="sp"></span><button class="btn ghost" id="mrf">↻ Обновить</button><a class="btn ghost" id="mnw" target="_blank" style="display:none">Открыть в новом окне ↗</a></div><div id="mb"><div class="skel" style="height:420px"></div></div></div>`;
+ try{if(!MEALS_URL)MEALS_URL=await call('api_mealsTableUrl')}catch(e){return err(e)}
+ $('#mnw').href=MEALS_URL;$('#mnw').style.display='';
+ const load=()=>{$('#mb').innerHTML=`<iframe src="${esc(MEALS_URL)}" style="width:100%;height:calc(100vh - 170px);min-height:520px;border:1px solid var(--line,#e5e5e5);border-radius:12px;background:#fff" title="Рестораны групп"></iframe>`};
+ load();$('#mrf').onclick=load;
+}
 async function vOps(fresh){
  m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>⚙️ Операционка</h1><p>Только папки <b>Confirmed</b> и <b>Completed</b> — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="orf">↻ Обновить</button><button class="btn main" id="onew">＋ Новая группа</button></div><div id="ob"><div class="skel"></div></div></div>`;
  $('#onew').onclick=opsNew;$('#orf').onclick=()=>{OPS=null;vOps(true)};
@@ -964,7 +975,7 @@ async function vOpsG(id){
  // 🍽 Питание
  const tot=meals.reduce((s,y)=>s+(+y.tot||0),0);
  h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🍽 Питание</h2><span class="sp"></span><span class="pill ${meals.length?'ok':'off'}">${meals.length} ${meals.length===1?'заказ':meals.length<5&&meals.length?'заказа':'заказов'}</span></div>
-  ${meals.length?meals.map(y=>{const d=new Date(y.date+'T00:00:00');return `<div class="ml"><div class="d"><b>${y.date.slice(8,10)}.${y.date.slice(5,7)}</b><br><small>${['вс','пн','вт','ср','чт','пт','сб'][d.getDay()]} · ${esc(y.meal.toLowerCase())}</small></div><div class="w">${esc(y.rest)}<br><small style="color:var(--muted)">${y.pax?esc(y.pax)+' гостей · ':''}${y.time?esc(y.time)+' · ':''}${y.tables>1?y.tables+' стола · ':''}${y.pdf?'PDF в папке':'без PDF'}</small></div><div class="s">${nmo(y.tot)} ₸</div></div>`}).join('')+`<div class="tot"><span>Итого</span><span>${nmo(tot)} ₸</span></div>`:'<p style="color:var(--muted)">Заказов ещё нет.</p>'}
+  ${meals.length?meals.map(y=>{const d=new Date(y.date+'T00:00:00');return `<div class="ml"><div class="d"><b>${y.date.slice(8,10)}.${y.date.slice(5,7)}</b><br><small>${['вс','пн','вт','ср','чт','пт','сб'][d.getDay()]} · ${esc(y.meal.toLowerCase())}</small></div><div class="w">${esc(y.rest)}<br><small style="color:var(--muted)">${y.pax?esc(y.pax)+' гостей · ':''}${y.time?esc(y.time)+' · ':''}${y.tables>1?y.tables+' стола · ':''}${y.photos?'📷 меню от ресторана: '+y.photos.map((p,i)=>`<a href="${esc(p.u)}" target="_blank" rel="noopener">фото ${i+1}</a>`).join(', '):y.pdf?'PDF в папке':'без PDF'}</small></div><div class="s">${y.photos&&!y.tot?'📷':nmo(y.tot)+' ₸'}</div></div>`}).join('')+`<div class="tot"><span>Итого</span><span>${nmo(tot)} ₸</span></div>`:'<p style="color:var(--muted)">Заказов ещё нет.</p>'}
   <div class="btns"><a class="btn dark" href="https://trip.kingwingstravel-dmc.com/menu/" target="_blank">✏️ Открыть сайт меню</a></div></div>`;
  // 🚌 Водителю
  h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🚌 Водителю</h2><span class="sp"></span>${dr.length>1?`<select class="t" id="drs" style="width:auto;padding:6px 10px">${dr.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select>`:dr.length?`<span class="pill">${esc(dr[0].name)}</span>`:''}</div>
