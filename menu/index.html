@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051230">
+<meta name="kwver" content="202612051245">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -532,7 +532,8 @@ function renderPanel(){
   $('rowPP').hidden = !c.pax; if(c.pax){ $('lPP').textContent='На человека ('+c.pax+')'; $('tPP').textContent=fmt(c.tot/c.pax); }
   cvRow(c);
   const n=c.lines.reduce((a,l)=>a+l.q,0);
-  $('mCount').textContent = c.lines.length ? `🧾 ${c.lines.length} блюд · ${n} шт.` : 'Заказ пуст';
+  let waitLink=false; try{ const Q=new URLSearchParams(location.search); waitLink=!c.lines.length && !mpLinkDone && Q.get('d') && Q.get('m') && MP.key && (MP.busy||MP.st==='load'); }catch(_){}
+  $('mCount').textContent = c.lines.length ? `🧾 ${c.lines.length} блюд · ${n} шт.` : waitLink ? '⏳ Загружаю заказ с Диска…' : 'Заказ пуст';
   $('mSum').textContent = c.lines.length ? fmt(c.tot)+' ›' : '';
 }
 $('lines').addEventListener('click', e=>{
@@ -954,15 +955,15 @@ function mpBar(){
 }
 async function mpLoad(force){
   if(!MP.key) return; const had=MP.st==='ok';   // 05.12: есть копия из памяти телефона — показываем её, Диск обновляет тихо
-  if(had){ MP.busy=1; } else MP.st='load'; renderPlan();
+  if(had){ MP.busy=1; } else MP.st='load'; renderPlan(); try{ renderPanel(); }catch(_){}
   try{ const r=await fetch(MPU+'?a=ph&x=mp&k='+encodeURIComponent(MP.key)+'&t='+Date.now()); const j=await r.json();
     if(!j||!j.ok){ if(j&&j.e==='auth'){ MP.key=''; try{localStorage.removeItem('kwmk');localStorage.removeItem('kwmp');}catch(e){} toast('Код не подошёл — введите заново'); MP.st='err'; MP.busy=0; renderPlan(); return; }
-      MP.busy=0; if(had){ MP.off=1; renderPlan(); return; } MP.st='err'; renderPlan(); return; }
+      MP.busy=0; if(had){ MP.off=1; renderPlan(); try{ renderPanel(); }catch(_){} return; } MP.st='err'; renderPlan(); try{ renderPanel(); }catch(_){} return; }
     MP.groups=j.groups||[]; MP.plan=j.plan||{}; MP.times=j.times||MP.times||{}; MP.st='ok'; MP.busy=0; MP.off=0;
     try{ localStorage.setItem('kwmp',JSON.stringify({groups:MP.groups,plan:MP.plan,times:MP.times,at:Date.now()})); }catch(e){}
     $('mpGroups').innerHTML=MP.groups.map(x=>`<option value="${esc(x.g)}">`).join('');
     mpUse(); mpTimeFill(); renderAll(); mpOpenFromLink();
-  }catch(e){ MP.busy=0; if(had){ MP.off=1; renderPlan(); return; } MP.st='err'; renderPlan(); }
+  }catch(e){ MP.busy=0; if(had){ MP.off=1; renderPlan(); try{ renderPanel(); }catch(_){} return; } MP.st='err'; renderPlan(); try{ renderPanel(); }catch(_){} }
 }
 /** Группа есть в боте → программа берётся с Диска (общая для всех устройств). */
 function mpUse(){ const g=mpG(); if(!g||MP.st!=='ok') return;
@@ -978,10 +979,11 @@ function mpUse(){ const g=mpG(); if(!g||MP.st!=='ok') return;
   save(); up.forEach(e=>mpPush(e)); }
 // 05.12.2026: ссылка из бота (?d=…&m=…) — открыть заказ этого дня из программы с Диска (Диск грузится позже, чем страница).
 let mpLinkDone=false;
-function mpOpenFromLink(){ if(mpLinkDone) return; mpLinkDone=true;
-  const Q=new URLSearchParams(location.search), d=Q.get('d'), m=Q.get('m'); if(!d||!m) return;
+function mpOpenFromLink(){ if(mpLinkDone) return;
+  // 05.12.2026: «готово» только когда заказ реально открыт — копия из памяти телефона может быть старой, тогда ждём свежую с Диска
+  const Q=new URLSearchParams(location.search), d=Q.get('d'), m=Q.get('m'); if(!d||!m){ mpLinkDone=true; return; }
   const same=S.plan.filter(p=>p.date===d && p.meal===m); if(!same.length) return;
-  const e=same.find(p=>p.r===S.r)||same[0];
+  mpLinkDone=true; const e=same.find(p=>p.r===S.r)||same[0];
   if(S.edit===e.id && ord(e.r) && Object.keys(ord(e.r).q||{}).some(k=>ord(e.r).q[k]>0)) return;   // уже открыт
   openEntry(e.id); }
 async function mpConnect(){
