@@ -5,7 +5,9 @@ import base64, json, os, re, sys, tempfile, requests, pymupdf
 sys.path.insert(0, os.path.dirname(__file__))
 from clean_rooming import clean
 
-url, key = os.environ['ROOM_FEED'].split('|', 1)
+feed = os.environ.get('ROOM_FEED', '').strip()
+if '|' not in feed: print('ROOM_FEED не задан — пропускаю'); sys.exit(0)
+url, key = feed.split('|', 1)
 j = requests.get(url, params={'a': 'ph', 'x': 'rcq', 'k': key}, timeout=120).json()
 if not j.get('ok'): sys.exit('feed: %s' % j.get('e'))
 for job in j.get('jobs', []):
