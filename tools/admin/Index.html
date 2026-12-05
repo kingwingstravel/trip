@@ -912,7 +912,7 @@ async function vMeals(){
 async function vOps(fresh){
  m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>⚙️ Операционка</h1><p>Только папки <b>Confirmed</b> и <b>Completed</b> — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="orf">↻ Обновить</button><button class="btn main" id="onew">＋ Новая группа</button></div><div id="ob"><div class="skel"></div></div></div>`;
  $('#onew').onclick=opsNew;$('#orf').onclick=()=>{OPS=null;vOps(true)};
- try{if(!OPS||fresh)OPS=await call('api_ops',!!fresh)}catch(e){return err(e)}
+ try{if(!OPS||fresh){OPS=await call('api_ops',!!fresh);if(OPS.moved&&OPS.moved.length)toast('📦 Тур закончился — перенесено в Completed: '+OPS.moved.length)}}catch(e){return err(e)}
  const work=OPS.work.filter(g=>!g.over),over=OPS.work.filter(g=>g.over),now=work.filter(g=>g.now);
  const T={B2B:work.filter(g=>g.kind==='B2B'),B2C:work.filter(g=>g.kind==='B2C')};
  const years=[...new Set(OPS.done.map(g=>g.year))].sort((a,b)=>b-a);

@@ -947,7 +947,28 @@ function api_ops(fresh) {
   var all = scanOps_(fresh).map(opsDates_);
   all.forEach(function (g) { g.now = g.stage === 'ok' && g.start && g.start <= T + 864e5 - 1 && g.end >= T;
     g.over = g.stage === 'ok' && g.end && g.end < T; });           // тур закончился, а папка ещё в Confirmed → плашка «перенести»
-  return { at: Date.now(), work: all.filter(function (g) { return g.stage === 'ok'; }), done: all.filter(function (g) { return g.stage === 'done'; }) };
+  // v20.4 (владелец 06.12 01:53): дата прошла, а группа в Confirmed → сама уходит в Completed. В Операционке её нет.
+  var moved = opsAutoComplete_(all);
+  if (moved.length) { all = scanOps_(true).map(opsDates_); all.forEach(function (g) { g.now = g.stage === 'ok' && g.start && g.start <= T + 864e5 - 1 && g.end >= T; g.over = false; }); }
+  try { opsEnsureTrigger_(); } catch (e) {}
+  return { at: Date.now(), moved: moved, work: all.filter(function (g) { return g.stage === 'ok'; }), done: all.filter(function (g) { return g.stage === 'done'; }) };
+}
+/** Группы, у которых последняя дата тура раньше сегодняшнего дня, переносит из Confirmed в Completed (тот же месяц). */
+function opsAutoComplete_(all) {
+  var today = new Date(); today.setHours(0, 0, 0, 0); var T = today.getTime(), moved = [];
+  (all || scanOps_(true).map(opsDates_)).forEach(function (g) {
+    if (g.stage !== 'ok' || !g.end || g.end >= T) return;
+    try { var r = api_opsComplete(g.id); moved.push(g.name + ' → ' + r.to); } catch (e) { console.error('auto complete ' + g.name + ': ' + e); }
+  });
+  return moved;
+}
+/** Раз в сутки (≈03:40) — то же самое, даже если админку не открывали. */
+function opsAutoDaily() { opsAutoComplete_(); }
+function opsEnsureTrigger_() {
+  var P = PropertiesService.getScriptProperties(); if (P.getProperty('opsAutoTrig')) return;
+  var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'opsAutoDaily'; });
+  if (!has) ScriptApp.newTrigger('opsAutoDaily').timeBased().everyDays(1).atHour(3).nearMinute(40).create();
+  P.setProperty('opsAutoTrig', '1');
 }
 // «Перенести в Completed»: <…>/N. Confirmed/<Месяц>/<группа> → <…>/M. Completed/<Месяц>/<группа>. Ничего не удаляется.
 function api_opsComplete(id) {
