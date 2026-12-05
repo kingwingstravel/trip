@@ -991,7 +991,7 @@ async function vOpsG(id){
  h+=`<h2 style="margin-top:26px">📁 Остальное — как сейчас</h2><button class="card row" id="omini" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;gap:14px"><div style="flex:1;min-width:0"><b>💵 Оплата · 👥 Команда · 🧳 Тур · 📅 Программа · 📲 Путеводитель</b><br><small style="color:var(--muted)">Открыть карточку брони — там всё как раньше</small></div><span class="arr">›</span></button>`;
  $('#ogc').innerHTML=h;
  const dd=$('#ogd');if(dd)dd.onclick=()=>{if(!OPS)OPS={work:[g],done:[]};opsDone(g.id)};
- if(dr.length){const show=i=>{const t=(dr[i]||{}).text||'';$('#drt').innerHTML=esc(t).replace(/\*([^*\n]+)\*/g,'<b>$1</b>');$('#drw').href='https://wa.me/?text='+encodeURIComponent(t).slice(0,1900)};show(0);
+ if(dr.length){const show=i=>{const t=(dr[i]||{}).text||'';$('#drt').innerHTML=esc(t).replace(new RegExp('\\*([^*\\n]+)\\*','g'),'<b>$1</b>');$('#drw').href='https://wa.me/?text='+encodeURIComponent(t).slice(0,1900)};show(0);
   const s=$('#drs');if(s)s.onchange=()=>show(+s.value);$('#drc').onclick=async()=>{try{await navigator.clipboard.writeText(dr[s?+s.value:0].text);toast('Скопировано ✓')}catch(e){toast('Не скопировалось',1)}}}
  $('#omini').onclick=async()=>{try{const L=await call('api_bookings');const bk=(L.list||[]).find(r=>JSON.stringify(r).indexOf(g.id)>=0);if(bk){view='bk:'+bk.id;render()}else window.open(g.folder,'_blank')}catch(e){window.open(g.folder,'_blank')}};
 }
