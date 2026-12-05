@@ -184,6 +184,7 @@ body.th-kg .rtab.on{color:var(--brand)}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .btn{border:1px solid var(--brand);background:#fff;color:var(--brand);border-radius:10px;padding:10px;font-weight:600;font-size:14px}
 .btn.pri{background:var(--brand);color:#fff}
+.btn.wa{background:#1fa855;border-color:#1fa855;color:#fff;font-size:15px;padding:12px 10px}
 .btn.wide{grid-column:1/3}
 .btn.ghost{border-color:var(--line);color:var(--mute);font-weight:400}
 .note{font-size:12px;color:var(--mute);margin-top:8px}
@@ -292,6 +293,7 @@ body.th-kg .rtab.on{color:var(--brand)}
       <div class="tr cvr" id="rowCV" hidden><span id="tCV"></span></div>
       <div class="btns">
         <button class="btn pri wide" id="bPlan">➕ В программу группы</button>
+        <button class="btn wa wide" id="bWa">🟢 Отправить ресторану в WhatsApp</button>
         <button class="btn wide" id="bRest">📋 Скопировать заказ для ресторана</button>
         <button class="btn" id="bPart">📄 Меню партнёру (EN, с фото) ▾</button>
         <button class="btn" id="bPrint">🖨 Печать / 💾 PDF ▾</button>
@@ -530,6 +532,10 @@ async function copy(s){
   catch(e){ const ta=document.createElement('textarea'); ta.value=s; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); toast('Скопировано');}catch(_){toast('Не удалось скопировать');} ta.remove(); }
 }
 $('bRest').onclick=()=>copy(textRest());
+// 05.12.2026: одной рукой с телефона — открывает WhatsApp с готовым текстом заказа, остаётся выбрать чат ресторана.
+$('bWa').onclick=()=>{ const s=textRest(); if(!s){ toast('Сначала добавьте блюда'); return; }
+  const a=document.createElement('a'); a.href='https://wa.me/?text='+encodeURIComponent(s); a.target='_blank'; a.rel='noopener';
+  document.body.appendChild(a); a.click(); a.remove(); };
 function curEntry(ours){ const c=calc(), r=R(); return {id:'cur', cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:ours?(+c.o.disc||0):0, svc:ours?(+c.o.svc||0):0,
     lines:c.lines.map(l=>({n:l.it.n, w:l.it.w||'', p:l.it.p, q:l.q, e:l.it.e||'', i:l.it.i||'', ns:l.it.ns?1:0}))}; }
 function printBlob(blob){ const u=URL.createObjectURL(blob); const f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u;
@@ -809,6 +815,10 @@ function renderAll(){ renderTabs(); renderMenu(); renderPanel(); renderPlan(); }
 const MPU='https://script.google.com/macros/s/AKfycbyJJ79_yLRlB_PcgRYWGURlCdB2H0Z_zou8xl-4m-t5t0iOQl73xTi5teqKq7U3CMN_/exec';
 let MP={key:'',groups:[],plan:{},st:'',busy:0};
 try{ MP.key=localStorage.getItem('kwmk')||''; }catch(e){}
+// 05.12.2026: ссылки из бота несут код (#k=123456) → телефон подключается к Диску сам. Код сразу убирается из адреса.
+(function(){ const m=/(?:^#|&)k=(\d{6})/.exec(location.hash||''); if(!m) return;
+  MP.key=m[1]; try{ localStorage.setItem('kwmk',m[1]); }catch(e){}
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} })();
 const mpG=()=>{ const g=(S.info.group||GP||'').trim().toLowerCase(); return MP.groups.find(x=>x.g.trim().toLowerCase()===g)||null; };
 function mpBar(){
   if(!MP.key) return `<div class="mpbar off">⚠ Программа хранится только в этом браузере. <button id="mpKey">🔑 Подключить к Диску</button></div>`;
