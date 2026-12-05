@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051539">
+<meta name="kwver" content="202612051916">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -647,16 +647,25 @@ function waSec(rid,l){ const Rr=DATA.find(r=>r.id===rid); let t='';
   if(!t&&Rr) for(const sec of Rr.sections){ if(sec.items.some(it=>it.n===l.n)){ t=sec.t; break; } }
   for(const x of WA_SEC) if(x[0].test(t)) return x.slice(1); return WA_HOT; }
 function tbWord(n){ return n+' '+(n%10===1&&n%100!==11?'стол':(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'стола':'столов')); }
-function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=(S.info.group||GP||'').trim(), TB=Array.isArray(e.tb)&&e.tb.length>1?e.tb:null;
+// 05.12.2026 (владелец): ресторану — имя группы БЕЗ дат тура (иначе думают, что заказ на другой день). Дата — только дата заказа.
+const GM='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)[a-zа-я]*\\.?';
+function gName(g){ g=String(g||'');
+  const D='\\d{1,2}(?:[.\\/]\\d{1,2}(?:[.\\/]\\d{2,4})?)?(?:[\\s-]*'+GM+')?';
+  g=g.replace(new RegExp(D+'\\s*[–—-]\\s*'+D+'(?:\\s*\\d{4})?','gi'),' ')
+     .replace(new RegExp('\\d{1,2}\\s*'+GM+'(?:\\s*\\d{4})?','gi'),' ')
+     .replace(/\b\d{1,2}[.\/]\d{1,2}(?:[.\/]\d{2,4})?\b/g,' ').replace(/\b20\d\d\b/g,' ').replace(/\b\d+\s*pax\b(\s*\([^)]*\))?/gi,' ')
+     .replace(/\s*[·|,]\s*(?=[·|,]|$)/g,'').replace(/^[\s·|,.\-–—]+|[\s·|,.\-–—]+$/g,'').replace(/\s{2,}/g,' ');
+  return g.replace(/#?\s*\d+/g,' ').replace(/^[\s·|,.\-–—#]+|[\s·|,.\-–—#]+$/g,'').replace(/\s{2,}/g,' ').trim(); }   // и никаких других цифр (#2 и т.п.)
+function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=gName(S.info.group||GP||''), TB=Array.isArray(e.tb)&&e.tb.length>1?e.tb:null;
   // 05.12.2026 (владелец): без короны, без ссылки, без «банальных» иконок — строго: жирные заголовки, блюда жирным, итог в цитате.
   // 05.12: числа и «кол-во × цена = сумма» не рвутся на две строки (неразрывные пробелы)
   const NB='\u00A0', pn=v=>Math.round(v).toLocaleString('ru-RU').replace(/\s/g,NB), n=v=>pn(v)+NB+sym;
   let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
   const L=[];
   if(withBanner){}   // ресторан, дата, приём и гости — на шапке-картинке; в подписи не повторяем
-  else { L.push('*KING WINGS TRAVEL*'); L.push('_Заказ для ресторана_ *'+e.rname+'*'); L.push(''); }
-  if(!withBanner){ if(d||e.meal) L.push('*'+[d,e.meal].filter(Boolean).join(' · ')+'*'+(pax?' · '+pax+' гостей':''));
-  else if(pax) L.push(pax+' гостей'); }
+  else { L.push('*KING WINGS TRAVEL* · заказ для ресторана *'+e.rname+'*'); L.push(''); }
+  // 05.12.2026 19:15 (владелец): главное крупно и первым — ДЕНЬ, ОБЕД/УЖИН, СКОЛЬКО ЛЮДЕЙ. Других дат и цифр в шапке нет.
+  if(!withBanner){ if(d) L.push('*'+d.toUpperCase()+'*'); if(e.meal||pax) L.push('*'+[String(e.meal||'').toUpperCase(),pax?pax+' ГОСТЕЙ':''].filter(Boolean).join(' — ')+'*'); L.push(''); }
   if(g) L.push('Группа: '+g);
   const nt=noteOf(e);   // блок времени: время жирным → почему (курсив) → что просим у ресторана
   if(e.time||nt){ L.push('');
@@ -722,16 +731,14 @@ async function makeBanner(e){
     x.fillStyle=NAVY; x.font='800 30px '+F; x.textAlign='center'; x.fillText('KING WINGS',200,(H-14+wh)/2+22); x.fillStyle=TEAL; x.font='600 20px '+F; x.fillText('TRAVEL  DMC',200,(H-14+wh)/2+50); x.textAlign='left'; }
   x.fillStyle='#e6e1d3'; x.fillRect(395,46,3,H-106);
   const fit=(t,w0,max,min,weight)=>{ let z=max; do{ x.font=weight+' '+z+'px '+F; if(x.measureText(t).width<=w0) break; z-=2; }while(z>min); return z; };
-  const X=440, Wt=W-X-50; let y=92;
-  x.fillStyle=TEAL; x.font='700 26px '+F; x.fillText('ЗАКАЗ ДЛЯ РЕСТОРАНА',X,y);
-  y+=70; fit(e.rname,Wt,64,34,'800'); x.fillStyle=NAVY; x.fillText(e.rname,X,y);
-  let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
-  // строка: дата · приём · ВРЕМЯ (жирно, тёмно-синим — ресторан держит стол) · гости
-  const pax=parseInt(e.pax)||0, tw=timeWin(e), parts=[[d,0],[e.meal,0],[tw,1],[pax?pax+' гостей':'',0]].filter(p=>p[0]), sep='  ·  ';
-  let z=40; const wOf=z=>{ let w=0; parts.forEach((p,i)=>{ x.font=(p[1]?'800 ':'600 ')+z+'px '+F; w+=x.measureText(p[0]).width; if(i<parts.length-1){ x.font='600 '+z+'px '+F; w+=x.measureText(sep).width; } }); return w; };
-  while(z>24 && wOf(z)>Wt) z-=2;
-  y+=62; let cx=X; parts.forEach((p,i)=>{ x.font=(p[1]?'800 ':'600 ')+z+'px '+F; x.fillStyle=p[1]?NAVY:GRAY; x.fillText(p[0],cx,y); cx+=x.measureText(p[0]).width;
-    if(i<parts.length-1){ x.font='600 '+z+'px '+F; x.fillStyle=GRAY; x.fillText(sep,cx,y); cx+=x.measureText(sep).width; } });
+  const X=440, Wt=W-X-50; let y=70;
+  // 05.12.2026 19:15 (владелец): крупнее всего — день и приём пищи, затем гости и время; ресторан — мельче. Других дат нет.
+  x.fillStyle=TEAL; fit('ЗАКАЗ · '+e.rname,Wt,30,20,'700'); x.fillText('ЗАКАЗ · '+e.rname,X,y);
+  let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'][dt.getDay()]+', '+dt.toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+  const big=[d,String(e.meal||'').toUpperCase()].filter(Boolean).join(' · ');
+  y+=92; fit(big,Wt,76,36,'900'); x.fillStyle=NAVY; x.fillText(big,X,y);
+  const pax=parseInt(e.pax)||0, tw=timeWin(e), sub=[pax?pax+' гостей':'',tw?'к '+tw:''].filter(Boolean).join('  ·  ');
+  y+=78; fit(sub,Wt,58,30,'800'); x.fillStyle='#b23a2e'; x.fillText(sub,X,y);
   return await new Promise(ok=>c.toBlob(b=>ok(new File([b],'King-Wings-Travel-zakaz.png',{type:'image/png'})),'image/png'));
 }
 $('bWaLogo').onclick=async()=>{ if(!calc().lines.length){ toast('Сначала добавьте блюда'); return; } const e=curEntry(true), s=waOrder(e,true);
