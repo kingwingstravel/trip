@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051010">
+<meta name="kwver" content="202612051020">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -546,7 +546,7 @@ function waOrder(e){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.
   if(x.disc) L.push('Скидка '+e.disc+'%: −'+n(x.disc));
   if(x.svc) L.push('Обслуживание '+e.svc+'%: '+n(x.svc));
   L.push('> *ИТОГО: '+n(x.tot)+'*');
-  if(pax) L.push('> На человека: '+n(x.tot/pax));
+  // 05.12.2026 (владелец): «на человека» ресторану не отправляем — внутренняя информация.
   L.push(''); L.push('Просим проверить и подтвердить заказ. Спасибо!'); L.push('_King Wings Travel_');
   return L.join('\n'); }
 function textPartner(){
