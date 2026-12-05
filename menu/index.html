@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051428">
+<meta name="kwver" content="202612051432">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -952,6 +952,15 @@ async function makePDF(planOverride){
       if(e.svc) row(T.svc+' '+e.svc+'%:',plain(x.svc)+T.cur);
       doc.setFontSize(11.5); row(T.tot,plain(x.tot)+T.cur,true); doc.setFontSize(10);
       if(pax) row(T.pp+' ('+pax+'):',plain(x.tot/pax)+T.cur);
+    }
+    // 05.12.2026 (владелец): столы — в нашем PDF (рус., с количеством) под итогом: что на каком столе. Партнёрскому PDF не нужно.
+    if(!EN && Q && Array.isArray(e.tb) && e.tb.length>1){
+      need(12); y+=3; doc.setFont('dv','bold'); doc.setFontSize(10.5); doc.setTextColor(15,61,62);
+      txt('Рассадка: '+tbWord(e.tb.length)+' — '+e.tb.map(t=>t.p||'?').join(' + ')+' гост.',L,y); y+=5.5;
+      e.tb.forEach((t,i)=>{ doc.setFontSize(9.5); const body=(t.lines||[]).map(l=>l.n+' — '+l.q).join(';  ')||'без заказа';
+        doc.setFont('dv','normal'); const ln=doc.splitTextToSize(body,R-L-34); need(ln.length*4.4+2);
+        doc.setFont('dv','bold'); doc.setTextColor(29,29,27); txt('Стол '+(i+1)+' · '+(t.p||'?')+' гост.',L,y);
+        doc.setFont('dv','normal'); doc.setTextColor(60,58,54); doc.text(ln,L+34,y); y+=ln.length*4.4+1.6; });
     }
     y+=8;
   }
