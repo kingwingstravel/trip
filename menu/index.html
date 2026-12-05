@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612050920">
+<meta name="kwver" content="202612050940">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -230,6 +230,11 @@ body.th-kg .rtab.on{color:var(--brand)}
   .panel.big .tot{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--line);max-height:46vh;border-radius:0}
 }
 @media print{.bigb,.bigshade{display:none!important}}
+/* 05.12.2026: просмотр перед отправкой в WhatsApp — список блюд крупно, внизу только итог и зелёная кнопка */
+.panel.big.wap .btns>*:not(#bWa),.panel.big.wap .note,.panel.big.wap #rowCV{display:none!important}
+.panel.big.wap .btns{display:block}
+.panel.big.wap #bWa{width:100%;font-size:18px;padding:16px 10px}
+@media(max-width:1000px){.panel.big.wap .tot{max-height:none}}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 .toast.on{opacity:.95}
 
@@ -540,6 +545,11 @@ function sendWa(s){ if(!s){ toast('Сначала добавьте блюда');
   const a=document.createElement('a'); a.href='https://wa.me/?text='+encodeURIComponent(s); a.target='_blank'; a.rel='noopener';
   document.body.appendChild(a); a.click(); a.remove(); }
 $('bWa').onclick=()=>sendWa(textRest());
+// 05.12.2026 (владелец): перед отправкой видеть заказ крупно. 🟢 в строке программы → заказ открывается во весь экран,
+// внизу зелёная «Отправить ресторану в WhatsApp» — проверил и отправил.
+function waPreview(id){ openEntry(id);
+  setTimeout(()=>{ $('panel').classList.add('open'); $('shade').classList.add('open'); bigOrder(true);
+    $('panel').classList.add('wap'); $('lines').scrollTop=0; clearTimeout(toastT); $('toast').classList.remove('on'); },150); }
 /** Тот же текст, что «Скопировать заказ для ресторана», но из сохранённого заказа программы (кнопка 🟢 в строке программы). */
 function textEntry(e){ const x=eTot(e), tg=CUR[ecur(e)].t, pax=parseInt(e.pax)||0;
   const meta=[S.info.group||GP, e.date?new Date(e.date+'T00:00').toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric'}):'', e.meal, pax?pax+' гост.':''].filter(Boolean).join(' · ');
@@ -604,7 +614,7 @@ $('zoom').onclick=()=>$('zoom').classList.remove('on');
 $('mbar').onclick=()=>{ $('panel').classList.add('open'); $('shade').classList.add('open'); };
 $('shade').onclick=$('closeP').onclick=()=>{ bigOrder(false); $('panel').classList.remove('open'); $('shade').classList.remove('open'); };
 // «⤢ Весь заказ»: заказ на весь экран — все блюда видно сразу, итог рядом; «⤡ Свернуть», Esc или клик мимо — обратно
-function bigOrder(on){ const p=$('panel'); p.classList.toggle('big',on); $('bigShade').classList.toggle('on',on); $('bigP').textContent=on?'⤡ Свернуть':'⤢ Весь заказ'; document.body.style.overflow=on?'hidden':''; }
+function bigOrder(on){ const p=$('panel'); p.classList.toggle('big',on); if(!on) p.classList.remove('wap'); $('bigShade').classList.toggle('on',on); $('bigP').textContent=on?'⤡ Свернуть':'⤢ Весь заказ'; document.body.style.overflow=on?'hidden':''; }
 $('bigP').onclick=()=>bigOrder(!$('panel').classList.contains('big'));
 $('bigShade').onclick=()=>bigOrder(false);
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && $('panel').classList.contains('big')) bigOrder(false); });
@@ -633,7 +643,7 @@ function renderPlan(){
 }
 $('plan').addEventListener('change', e=>{ const c=e.target.closest('[data-set]'); if(c){ S.set[c.dataset.set]=c.checked?1:0; save(); renderPlan(); } });
 $('plan').addEventListener('click', e=>{
-  const wa=e.target.closest('[data-wa]'); if(wa){ const x=S.plan.find(p=>p.id===wa.dataset.wa); if(x) sendWa(textEntry(x)); return; }
+  const wa=e.target.closest('[data-wa]'); if(wa){ waPreview(wa.dataset.wa); return; }
   const op=e.target.closest('[data-op]'); if(op){ openEntry(op.dataset.op); return; }
   const del=e.target.closest('[data-del]'); if(del){ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent='точно?'; setTimeout(()=>{ if(del.isConnected){ delete del.dataset.sure; del.textContent='✕'; } },3000); return; } S.plan=S.plan.filter(x=>x.id!==del.dataset.del); if(S.edit===del.dataset.del) S.edit=null; save(); renderPlan(); renderPanel(); mpDelete(del.dataset.del); return; }
   if(e.target.id==='pGear'){ setsOpen=!setsOpen; renderPlan(); return; }
