@@ -958,7 +958,7 @@ function opsAutoComplete_(all) {
   var today = new Date(); today.setHours(0, 0, 0, 0); var T = today.getTime(), moved = [];
   (all || scanOps_(true).map(opsDates_)).forEach(function (g) {
     if (g.stage !== 'ok' || !g.end || g.end >= T) return;
-    try { var r = api_opsComplete(g.id); moved.push(g.name + ' → ' + r.to); } catch (e) { console.error('auto complete ' + g.name + ': ' + e); }
+    try { var r = opsMove_(g); moved.push(g.name + ' → ' + r.to); } catch (e) { console.error('auto complete ' + g.name + ': ' + e); }
   });
   return moved;
 }
@@ -974,6 +974,9 @@ function opsEnsureTrigger_() {
 function api_opsComplete(id) {
   var g = scanOps_(true).filter(function (x) { return x.id === id; })[0];
   if (!g || g.stage !== 'ok') throw new Error('Группа не найдена в Confirmed');
+  return opsMove_(g);
+}
+function opsMove_(g) {   // v20.5: перенос без повторного обхода Диска (для авто-переноса многих групп)
   var stF = DriveApp.getFolderById(g.stageId), base = stF.getParents().next(), done = null, nums = [];
   var it = base.getFolders();
   while (it.hasNext()) { var f = it.next(), n = f.getName(); var m = n.match(/^\s*(\d+)\./); if (m) nums.push(+m[1]); if (opsStage_(n) === 'done') done = f; }
