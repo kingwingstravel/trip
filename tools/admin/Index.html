@@ -955,7 +955,7 @@ async function vOpsG(id){
  m.innerHTML=`<div class="view"><button class="btn ghost" id="ogb">← Операционка</button><div id="ogc" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:300px"></div></div></div>`;
  $('#ogb').onclick=()=>go('ops');
  let x;try{x=await call('api_opsGroup',id)}catch(e){return err(e)}
- if(!x.bot&&x.botUrl){try{const rr=await fetch(x.botUrl);x.bot=await rr.json()}catch(e){x.botErr='нет связи с ботом ('+String(e&&e.message||e).slice(0,60)+')'}}
+ if(!x.bot&&x.botUrl){try{const rr=await fetch(x.botUrl);const tx=await rr.text();if(tx.charAt(0)!=='{'){const tt=(tx.match(/<title>([^<]*)/i)||[])[1]||'';const bd=tx.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,160);throw new Error('код '+rr.status+' · '+tt+' · '+bd)}x.bot=JSON.parse(tx)}catch(e){x.botErr='нет связи с ботом ('+String(e&&e.message||e).slice(0,260)+')'}}
  const g=x.g,b=x.bot||{},rm=b.rm||{},meals=b.meals||[],dr=b.dr||[],mo=x.money,T=Date.now();
  const tag=g.kind==='B2C'?'<span class="tg c" style="margin:0 8px 0 0">B2C</span>':'';
  const stLine=g.stage==='done'?['📦 Completed','#F1F3F7','var(--muted)']:g.now?['● В туре','#E3F5EC','var(--ok)']:g.over?['⏳ Тур закончился','#FFF4DA','#8A5B00']:['● Confirmed','#E7EEF9','var(--blue)'];
