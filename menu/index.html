@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051916">
+<meta name="kwver" content="202612051920">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -656,7 +656,10 @@ function gName(g){ g=String(g||'');
      .replace(/\b\d{1,2}[.\/]\d{1,2}(?:[.\/]\d{2,4})?\b/g,' ').replace(/\b20\d\d\b/g,' ').replace(/\b\d+\s*pax\b(\s*\([^)]*\))?/gi,' ')
      .replace(/\s*[·|,]\s*(?=[·|,]|$)/g,'').replace(/^[\s·|,.\-–—]+|[\s·|,.\-–—]+$/g,'').replace(/\s{2,}/g,' ');
   return g.replace(/#?\s*\d+/g,' ').replace(/^[\s·|,.\-–—#]+|[\s·|,.\-–—#]+$/g,'').replace(/\s{2,}/g,' ').trim(); }   // и никаких других цифр (#2 и т.п.)
-function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=gName(S.info.group||GP||''), TB=Array.isArray(e.tb)&&e.tb.length>1?e.tb:null;
+// 05.12.2026 19:19 (владелец): ресторанам НЕ показываем имя группы/партнёра — только страну коротко (SG, IND, MY). Страну даёт бот (по гражданству из руминга).
+function gCode(){ const x=(typeof mpG==='function'&&mpG())||null; if(x&&x.c) return x.c; const g=String(S.info.group||GP||'');
+  return /singap/i.test(g)?'SG':/indones|jakarta|surabaya|bali\b/i.test(g)?'IND':/malays|kuala/i.test(g)?'MY':/brunei/i.test(g)?'BN':''; }
+function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=gCode(), TB=Array.isArray(e.tb)&&e.tb.length>1?e.tb:null;
   // 05.12.2026 (владелец): без короны, без ссылки, без «банальных» иконок — строго: жирные заголовки, блюда жирным, итог в цитате.
   // 05.12: числа и «кол-во × цена = сумма» не рвутся на две строки (неразрывные пробелы)
   const NB='\u00A0', pn=v=>Math.round(v).toLocaleString('ru-RU').replace(/\s/g,NB), n=v=>pn(v)+NB+sym;
