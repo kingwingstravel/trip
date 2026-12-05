@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612051200">
+<meta name="kwver" content="202612051230">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -281,7 +281,7 @@ body.th-kg .rtab.on{color:var(--brand)}
         <label>Гостей<input id="fPax" type="number" min="0" inputmode="numeric" placeholder="0"></label>
         <label>Время<input id="fTime" type="time"></label>
         <label>до (если знаете)<input id="fTo" type="time"></label>
-        <label class="late"><input id="fLate" type="checkbox"> Могут опоздать (+40 мин) — горы, Шымбулак, Лесная сказка</label>
+        <label class="late"><input id="fLate" type="checkbox"> Могут опоздать (+40 мин) — горы, граница, будний вечер в пробках</label>
         <label class="note2">Пояснение для ресторана — подставляется само по программе дня, можно поправить<textarea id="fNote" rows="3" placeholder="например: утром группа на Шымбулаке, затем около часа дорога в город"></textarea></label>
       </div>
     </details>
@@ -350,7 +350,14 @@ function addMin(t,m){ const x=/^(\d{1,2}):(\d{2})/.exec(t||''); if(!x) return ''
 function timeWin(e){ if(!e||!e.time) return ''; if(e.to) return e.time+'–'+e.to; return e.late ? e.time+'–'+addMin(e.time,40) : e.time; }
 // 05.12.2026 (владелец): пояснение для админа ресторана — почему такое время, чтобы не осталось вопросов. Правила владельца:
 // Шымбулак — канатка ~9:30, там ~3,5 ч, потом ~1 ч до города; Кордай → Алматы: летом 3,5–4 ч, зимой 4,5–5 ч.
-function autoNote(where,date){ const w=String(where||''), m=date?(+date.slice(5,7)):(new Date().getMonth()+1), winter=(m>=11||m<=3);
+// Город (Панфилов, Кок-Тобе, сити-тур) — обычно успевают, пояснение не нужно. Будни, вечер с 17:00 — пробки, задержка 30–40 мин.
+function rushHour(date,time){ if(!date||!time) return false; const wd=new Date(date+'T00:00').getDay(), h=+String(time).slice(0,2); return wd>=1&&wd<=5&&h>=17&&h<20; }
+function lateOf(where,date,time){ return LATE_RE.test(String(where||''))||rushHour(date,time)?1:0; }
+function autoNote(where,date,time){ const w=String(where||''), m=date?(+date.slice(5,7)):(new Date().getMonth()+1), winter=(m>=11||m<=3);
+  const n=autoNote0(w,winter); if(n) return n;
+  if(rushHour(date,time)) return 'Будний вечер — в городе пробки, возможна задержка на 30–40 минут.';
+  return ''; }
+function autoNote0(w,winter){
   if(/shymbulak|шымбулак|чимбулак/i.test(w)) return 'Утром группа на Шымбулаке (канатная дорога), затем около часа дорога в город.';
   if(/medeu|медеу/i.test(w)) return 'Группа едет с Медеу, дорога в город около 40 минут.';
   if(/korday|кордай|border|граница/i.test(w)) return 'Группа едет из Бишкека через границу Кордай. Дорога от границы до Алматы '+(winter?'зимой занимает 4,5–5 часов':'занимает 3,5–4 часа')+'.';
@@ -361,7 +368,7 @@ function autoNote(where,date){ const w=String(where||''), m=date?(+date.slice(5,
   return ''; }
 function noteOf(e){ if(e.note!=null&&e.note!=='') return e.note; if(e.nAuto===0) return '';
   let w=e.where||''; if(!w){ try{ const g=(S.info.group||GP||'').trim(), T=(MP.times&&MP.times[g])||{}, mm=/ужин/i.test(e.meal||'')?'ужин':'обед', x=T[(e.date||'')+'|'+mm]; if(x) w=x[1]||''; }catch(_){} }
-  return autoNote(w,e.date); }
+  return autoNote(w,e.date,e.time); }
 const SKEY = 'kw_menu_v1'+(GP?'|g:'+GP:'');
 window.KWIMG = window.KWIMG||{};
 function imgSrc(p){ if(!p) return p; return KWIMG[p] || p; }
@@ -380,7 +387,7 @@ if(!DATA.find(r=>r.id===S.r)) S.r=DATA[0].id;
   const qr=lo(Q.get('r')); if(qr){ const hit=DATA.find(x=>x.id===qr||lo(x.name)===qr||lo(x.en)===qr)||DATA.find(x=>(lo(x.name)&&qr.indexOf(lo(x.name))>=0)||(lo(x.en)&&qr.indexOf(lo(x.en))>=0)||lo(x.name).indexOf(qr)>=0||lo(x.en).indexOf(qr)>=0); if(hit) S.r=hit.id; }
   if(Q.get('d')) S.info.date=Q.get('d'); if(Q.get('m')) S.info.meal=Q.get('m'); if(Q.get('p')) S.info.pax=Q.get('p');
   // 05.12.2026: время из путеводителя (бот) и место дня — «горы/Шымбулак/Лесная сказка» = могут опоздать (+40 мин)
-  if(Q.get('t')){ S.info.time=Q.get('t'); S.info.to=''; S.info.tAuto=1; S.info.where=Q.get('w')||''; S.info.late=LATE_RE.test(S.info.where)?1:0; S.info.nAuto=1; S.info.note=autoNote(S.info.where,S.info.date); }
+  if(Q.get('t')){ S.info.time=Q.get('t'); S.info.to=''; S.info.tAuto=1; S.info.where=Q.get('w')||''; S.info.late=lateOf(S.info.where,S.info.date,S.info.time); S.info.nAuto=1; S.info.note=autoNote(S.info.where,S.info.date,S.info.time); }
 })();
 function save(){ try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){} }
 function ord(id){ const R=DATA.find(r=>r.id===id); if(!S.orders[id]) S.orders[id]={q:{},disc:0,svc:R.svc}; return S.orders[id]; }
@@ -540,14 +547,14 @@ function renderPanelKeep(){ const c=calc(); cvRow(c); $('tDisc').textContent=c.d
 
 // details
 const fields={fGroup:'group',fDate:'date',fMeal:'meal',fPax:'pax',fTime:'time',fTo:'to',fNote:'note'};
-Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; if(k==='time'||k==='to') S.info.tAuto=0; if(k==='note') S.info.nAuto=e.target.value?0:1; if(k==='date'||k==='meal'||k==='group'){ if(S.info.tAuto!==0||!S.info.time){ S.info.tAuto=1; } } save(); if(k==='date'||k==='meal'||k==='group') mpTimeFill(true); renderPanel(); if(k==='group'){ mpUse(); renderPlan(); } }; });
+Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; if(k==='time'||k==='to') S.info.tAuto=0; if(k==='time'){ S.info.late=lateOf(S.info.where,S.info.date,S.info.time); $('fLate').checked=!!S.info.late; if(S.info.nAuto!==0){ S.info.note=autoNote(S.info.where,S.info.date,S.info.time); $('fNote').value=S.info.note; } } if(k==='note') S.info.nAuto=e.target.value?0:1; if(k==='date'||k==='meal'||k==='group'){ if(S.info.tAuto!==0||!S.info.time){ S.info.tAuto=1; } } save(); if(k==='date'||k==='meal'||k==='group') mpTimeFill(true); renderPanel(); if(k==='group'){ mpUse(); renderPlan(); } }; });
 $('fLate').checked=!!S.info.late; $('fLate').onchange=e=>{ S.info.late=e.target.checked?1:0; save(); renderPanel(); };
 /** Время и «могут опоздать» — из путеводителя (бот) по группе, дате и приёму пищи. Вписанное вручную не трогаем. */
 function mpTimeFill(force){ const g=(S.info.group||GP||'').trim(), T=(MP&&MP.times&&MP.times[g])||{}, m=/ужин/i.test(S.info.meal||'')?'ужин':/обед/i.test(S.info.meal||'')?'обед':'';
   if(!S.info.date||!m) return; const x=T[S.info.date+'|'+m]; if(!x) return;
   if(S.info.time && !S.info.tAuto) return;   // вписано вручную — не трогаем
-  S.info.time=x[0]||''; S.info.to=''; S.info.tAuto=1; S.info.where=x[1]||''; S.info.late=LATE_RE.test(S.info.where)?1:0; $('fTime').value=S.info.time; $('fTo').value=''; $('fLate').checked=!!S.info.late;
-  if(S.info.nAuto!==0){ S.info.note=autoNote(S.info.where,S.info.date); S.info.nAuto=1; $('fNote').value=S.info.note; } save(); }
+  S.info.time=x[0]||''; S.info.to=''; S.info.tAuto=1; S.info.where=x[1]||''; S.info.late=lateOf(S.info.where,S.info.date,S.info.time); $('fTime').value=S.info.time; $('fTo').value=''; $('fLate').checked=!!S.info.late;
+  if(S.info.nAuto!==0){ S.info.note=autoNote(S.info.where,S.info.date,S.info.time); S.info.nAuto=1; $('fNote').value=S.info.note; } save(); }
 if(Object.values(S.info).some(v=>v)) $('det').open=true;
 
 // ---------- texts ----------
