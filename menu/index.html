@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612041615">
+<meta name="kwver" content="202612050910">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -834,7 +834,7 @@ async function mpLoad(force){
     if(!j||!j.ok){ if(j&&j.e==='auth'){ MP.key=''; try{localStorage.removeItem('kwmk');}catch(e){} toast('Код не подошёл — введите заново'); } MP.st='err'; renderPlan(); return; }
     MP.groups=j.groups||[]; MP.plan=j.plan||{}; MP.st='ok';
     $('mpGroups').innerHTML=MP.groups.map(x=>`<option value="${esc(x.g)}">`).join('');
-    mpUse(); renderAll();
+    mpUse(); renderAll(); mpOpenFromLink();
   }catch(e){ MP.st='err'; renderPlan(); }
 }
 /** Группа есть в боте → программа берётся с Диска (общая для всех устройств). */
@@ -849,6 +849,14 @@ function mpUse(){ const g=mpG(); if(!g||MP.st!=='ok') return;
   S.plan=srv; if(S.edit && !S.plan.find(x=>x.id===S.edit)) S.edit=null;
   if(!S.info.pax && g.pax){ S.info.pax=g.pax; $('fPax').value=g.pax; }
   save(); up.forEach(e=>mpPush(e)); }
+// 05.12.2026: ссылка из бота (?d=…&m=…) — открыть заказ этого дня из программы с Диска (Диск грузится позже, чем страница).
+let mpLinkDone=false;
+function mpOpenFromLink(){ if(mpLinkDone) return; mpLinkDone=true;
+  const Q=new URLSearchParams(location.search), d=Q.get('d'), m=Q.get('m'); if(!d||!m) return;
+  const same=S.plan.filter(p=>p.date===d && p.meal===m); if(!same.length) return;
+  const e=same.find(p=>p.r===S.r)||same[0];
+  if(S.edit===e.id && ord(e.r) && Object.keys(ord(e.r).q||{}).some(k=>ord(e.r).q[k]>0)) return;   // уже открыт
+  openEntry(e.id); }
 async function mpConnect(){
   const k=(prompt('Код сайта меню из бота King Wings (кнопка «🍽 Питание», строка «🔑 Код сайта меню»):')||'').trim();
   if(!k) return; MP.key=k; try{ localStorage.setItem('kwmk',k); }catch(e){} await mpLoad(true);
