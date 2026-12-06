@@ -35,6 +35,7 @@ function doGet(e) {
   var q = (e && e.parameter) || {};
   if (!ok_(q.k)) return out_({ error: 'denied' });
   if (q.op === 'feed') return out_(feed_());
+  if (q.op === 'rcq') return out_(rcBot_('get', null));   // 06.12.2026: очередь чистки руминга (бот 4.101)
   return out_({ ok: true, now: new Date().toISOString() });
 }
 
@@ -42,11 +43,26 @@ function doPost(e) {
   var b = {};
   try { b = JSON.parse(e.postData.contents); } catch (x) { return out_({ error: 'bad json' }); }
   if (!ok_(b.k)) return out_({ error: 'denied' });
+  if (b.op === 'rcr') return out_(rcBot_('post', b));   // 06.12.2026: чистый руминг → бот
   if (b.op === 'tr') return out_({ t: translate_(b.texts || [], b.to || 'en') });
   if (b.op === 'write') return out_(write_(b));
   if (b.op === 'filllist') return out_({ list: fillList_() });
   if (b.op === 'fill') { try { return out_({ ok: fillOne_(b.folder, b.partner || '') }); } catch (x) { return out_({ error: String(x) }); } }
   return out_({ error: 'unknown op' });
+}
+
+// 06.12.2026: руминг для гостиницы (оригинал партнёра без названия и телефонов).
+// Робот GitHub (rooming-clean.yml) ходит сюда с тем же ключом GUIDE_FEED; здесь берём адрес бота и его ключ
+// из «Настройки бота» (A1:B3) таблицы «Взаиморасчёты King Wings» и пересылаем боту. Ключи нигде вводить не нужно.
+function rcBot_(how, b) {
+  var sh = SpreadsheetApp.openById('191QH1XH3BdrkKna5FY_Ncma_eBbtmExTbqm5_OV8fe4').getSheetByName('Настройки бота');
+  var url = String(sh.getRange('B1').getValue()).trim(), key = String(sh.getRange('B3').getValue()).trim();
+  if (!url || !key) return { ok: false, e: 'нет адреса бота или ключа B3' };
+  var r;
+  if (how === 'get') r = UrlFetchApp.fetch(url + '?a=ph&x=rcq&k=' + encodeURIComponent(key), { muteHttpExceptions: true });
+  else r = UrlFetchApp.fetch(url + '?a=star', { method: 'post', contentType: 'text/plain', muteHttpExceptions: true,
+    payload: JSON.stringify({ x: 'rcr', k: key, j: b.j, b64: b.b64 || '', err: b.err || '' }) });
+  try { return JSON.parse(r.getContentText()); } catch (x) { return { ok: false, e: 'бот: ' + r.getResponseCode() }; }
 }
 
 // значения как у Sheets API: отображаемый текст, без пустых хвостов строк и пустых строк в конце
