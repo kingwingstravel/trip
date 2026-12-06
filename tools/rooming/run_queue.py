@@ -13,6 +13,8 @@ BASE = urllib.parse.urlunsplit((u.scheme, u.netloc, u.path, '', ''))
 
 j = requests.get(BASE, params={'k': K, 'op': 'rcq'}, timeout=300).json()
 if not j.get('ok'): sys.exit('feed: %s' % (j.get('e') or j.get('error')))
+if 'jobs' not in j: sys.exit('автопилот путеводителей не знает op=rcq (старая версия?): %s' % list(j))
+print('в очереди:', len(j['jobs']))
 for job in j.get('jobs', []):
     res = {'op': 'rcr', 'k': K, 'j': job['j']}
     try:
