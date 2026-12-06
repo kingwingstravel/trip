@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612052016">
+<meta name="kwver" content="202612061814">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -210,6 +210,16 @@ body.th-kg .rtab.on{color:var(--brand)}
 .tr.big{font-size:22px;font-weight:800;padding-top:8px;border-top:1px solid var(--line);margin-top:6px}
 .tr.pp{color:var(--brand);font-weight:700}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+/* 06.12.2026 (владелец): «нижняя шапка» заказа — как подавать. По умолчанию «К приезду» (белое на красном). */
+.serve{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px}
+.serve .sl{font-size:12px;color:#6b7486;margin:0 0 6px}
+.serve .sb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.serve .sb button{border:1px solid #cfd5de;background:#fff;border-radius:8px;padding:8px 4px;font-size:13px;font-weight:700;cursor:pointer;color:#1d2433}
+.serve .sb button.on{color:#fff}
+.serve .sb button.on[data-sv=arr]{background:#D62E2E;border-color:#D62E2E}
+.serve .sb button.on[data-sv=call]{background:#E07B00;border-color:#E07B00}
+.serve .sb button.on[data-sv=after]{background:#2F6FD6;border-color:#2F6FD6}
+.serve .sv{margin-top:8px;color:#fff;font-weight:700;font-size:13px;line-height:1.35;border-radius:8px;padding:8px 10px}
 .btn{border:1px solid var(--brand);background:#fff;color:var(--brand);border-radius:10px;padding:10px;font-weight:600;font-size:14px}
 .btn.pri{background:var(--brand);color:#fff}
 .btn.wa{background:#1fa855;border-color:#1fa855;color:#fff;font-size:15px;padding:12px 10px}
@@ -333,6 +343,7 @@ body.th-kg .rtab.on{color:var(--brand)}
       <div class="tr big"><span>Итого</span><span id="tTot">0 ₸</span></div>
       <div class="tr pp" id="rowPP" hidden><span id="lPP">На человека</span><span id="tPP"></span></div>
       <div class="tr cvr" id="rowCV" hidden><span id="tCV"></span></div>
+      <div class="serve" id="serve"><div class="sl">Нижняя шапка — как подавать</div><div class="sb"><button type="button" data-sv="arr">🔴 К приезду</button><button type="button" data-sv="call">🟠 По звонку гида</button><button type="button" data-sv="after">🔵 После приезда</button></div><div class="sv" id="svPrev"></div></div>
       <div class="btns">
         <button class="btn pri wide" id="bPlan">➕ В программу группы</button>
         <button class="btn wa wide" id="bWa">🟢 Отправить ресторану в WhatsApp</button>
@@ -413,7 +424,7 @@ if(!DATA.find(r=>r.id===S.r)) S.r=DATA[0].id;
 // 04.12.2026: из бота «📋 Составить меню» — ?g=группа&r=ресторан&d=гггг-мм-дд&m=Обед|Ужин&p=гостей
 (function(){ const Q=new URLSearchParams(location.search), lo=s=>String(s||'').toLowerCase().trim();
   const qr=lo(Q.get('r')); if(qr){ const hit=DATA.find(x=>x.id===qr||lo(x.name)===qr||lo(x.en)===qr)||DATA.find(x=>(lo(x.name)&&qr.indexOf(lo(x.name))>=0)||(lo(x.en)&&qr.indexOf(lo(x.en))>=0)||lo(x.name).indexOf(qr)>=0||lo(x.en).indexOf(qr)>=0); if(hit) S.r=hit.id; }
-  if(Q.get('d')) S.info.date=Q.get('d'); if(Q.get('m')) S.info.meal=Q.get('m'); if(Q.get('p')) S.info.pax=Q.get('p');
+  if(Q.get('d')){ S.info.date=Q.get('d'); S.info.serve='arr'; } if(Q.get('m')) S.info.meal=Q.get('m'); if(Q.get('p')) S.info.pax=Q.get('p');
   // 05.12.2026: время из путеводителя (бот) и место дня — «горы/Шымбулак/Лесная сказка» = могут опоздать (+40 мин)
   if(Q.get('t')){ const rt=ruleTime(Q.get('w'),S.info.meal); S.info.time=rt?rt[0]:Q.get('t'); S.info.to=rt?rt[1]:''; S.info.tAuto=1; S.info.where=Q.get('w')||''; S.info.late=lateOf(S.info.where,S.info.date,S.info.time); S.info.nAuto=1; S.info.note=autoNote(S.info.where,S.info.date,S.info.time); }
 })();
@@ -561,7 +572,7 @@ function metaText(){
   return p.join(' · ');
 }
 function renderPanel(){
-  const c=calc(), r=R();
+  const c=calc(), r=R(); serveUI();
   $('pTitle').textContent = 'Заказ · '+r.name;
   $('pMeta').textContent = metaText() || 'Группа и дата не указаны';
   $('bPlan').textContent = S.edit ? '💾 Сохранить изменения в программе' : '➕ В программу группы';
@@ -621,6 +632,11 @@ function cvRow(c){ const cur=rcur(S.r), v=cvParts(c.tot,cur); $('rowCV').hidden=
 function renderPanelKeep(){ const c=calc(); cvRow(c); $('tDisc').textContent=c.disc?('− '+fmt(c.disc)):fmt(0); $('tSvc').textContent=fmt(c.svc); $('tTot').textContent=fmt(c.tot); $('rowPP').hidden=!c.pax; if(c.pax) $('tPP').textContent=fmt(c.tot/c.pax); $('mSum').textContent=c.lines.length?fmt(c.tot)+' ›':''; }
 
 // details
+function serveUI(){ const v=serveOf(S.info); document.querySelectorAll('#serve [data-sv]').forEach(b=>b.classList.toggle('on',b.dataset.sv===v)); const p=$('svPrev'); if(p){ p.textContent='⚠ '+SERVE[v].x; p.style.background=SERVE[v].c; } }
+document.querySelectorAll('#serve [data-sv]').forEach(b=>b.onclick=()=>{ S.info.serve=b.dataset.sv; save(); serveUI();
+  // открыт сохранённый заказ — сразу обновить его и PDF на Диске
+  if(S.edit){ const e=S.plan.find(x=>x.id===S.edit); if(e){ e.serve=S.info.serve; save(); renderPlan(); mpPush(e); return; } }
+  toast(SERVE[S.info.serve].t+' — так будет в заказе'); });
 const fields={fGroup:'group',fDate:'date',fMeal:'meal',fPax:'pax',fTime:'time',fTo:'to',fNote:'note'};
 Object.entries(fields).forEach(([id,k])=>{ $(id).value=S.info[k]||''; $(id).oninput=e=>{ S.info[k]=e.target.value; if(k==='time'||k==='to') S.info.tAuto=0; if(k==='time'){ S.info.late=lateOf(S.info.where,S.info.date,S.info.time); $('fLate').checked=!!S.info.late; if(S.info.nAuto!==0){ S.info.note=autoNote(S.info.where,S.info.date,S.info.time); $('fNote').value=S.info.note; } } if(k==='note') S.info.nAuto=e.target.value?0:1; if(k==='date'||k==='meal'||k==='group'){ if(S.info.tAuto!==0||!S.info.time){ S.info.tAuto=1; } } save(); if(k==='date'||k==='meal'||k==='group') mpTimeFill(true); renderPanel(); if(k==='group'){ mpUse(); renderPlan(); } }; });
 $('fLate').checked=!!S.info.late; $('fLate').onchange=e=>{ S.info.late=e.target.checked?1:0; save(); renderPanel(); };
@@ -661,43 +677,42 @@ function gName(g){ g=String(g||'');
 function dTxt(iso){ if(!iso) return ''; const dt=new Date(iso+'T00:00'); return ['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'][dt.getDay()]+', '+iso.slice(8,10)+' '+['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'][+iso.slice(5,7)-1]+' '+iso.slice(0,4); }
 function gCode(){ const x=(typeof mpG==='function'&&mpG())||null; if(x&&x.c) return x.c; const g=String(S.info.group||GP||'');
   return /singap/i.test(g)?'SG':/indones|jakarta|surabaya|bali\b/i.test(g)?'IND':/malays|kuala/i.test(g)?'MY':/brunei/i.test(g)?'BN':''; }
-function waOrder(e,withBanner){ const x=eTot(e), cu=ecur(e), sym=CUR[cu].s, pax=parseInt(e.pax)||0, g=gCode(), TB=Array.isArray(e.tb)&&e.tb.length>1?e.tb:null;
-  // 05.12.2026 (владелец): без короны, без ссылки, без «банальных» иконок — строго: жирные заголовки, блюда жирным, итог в цитате.
-  // 05.12: числа и «кол-во × цена = сумма» не рвутся на две строки (неразрывные пробелы)
-  const NB='\u00A0', pn=v=>Math.round(v).toLocaleString('ru-RU').replace(/\s/g,NB), n=v=>pn(v)+NB+sym;
-  const d=dTxt(e.date);
+// 06.12.2026 (владелец): заказ ресторану — коротко. «Верхняя шапка»: дата (день недели), обед/ужин — гостей, прибытие.
+// Названия группы нет (ресторан знает, что от нас). Блюда — только количество, без цен: ресторан сам считает и присылает счёт.
+// Наш расчёт (цены, итог) остаётся у нас: на сайте, в программе группы на Диске, в боте («🧾 Заказы») и в «💾 PDF расчёт».
+// «Нижняя шапка»: как подавать (переключатель) + «Посчитайте, пожалуйста, и пришлите счёт».
+// Если в тот же день в этот ресторан идёт ещё наша группа — «Группа 2» (третья — «Группа 3»); у первой пометки нет.
+const SERVE={arr:{t:'🔴 К приезду',c:'#D62E2E',x:'Все блюда на стол одновременно, к приезду группы. По одному не выносить.'},
+  call:{t:'🟠 По звонку гида',c:'#E07B00',x:'Готовить по звонку гида — он позвонит за 30 минут до приезда. Все блюда на стол одновременно.'},
+  after:{t:'🔵 После приезда',c:'#2F6FD6',x:'Готовить после приезда группы. Все блюда на стол одновременно.'}};
+const BILL='Посчитайте, пожалуйста, и пришлите счёт.';
+function serveOf(e){ const v=e&&e.serve; return SERVE[v]?v:'arr'; }
+function idT(id){ const n=parseInt(String(id||''),36); return (id&&id!=='cur'&&isFinite(n)&&n>1e12&&n<4e12)?n:Date.now(); }
+/** Номер нашей группы в этом ресторане в этот день (по порядку заказов). 0 — пометка не нужна. */
+function grpNo(e){ try{ if(!e||!e.date||!e.r) return 0; const me=(mpG()&&mpG().g)||(S.info.group||GP||'').trim(), first={};
+    Object.entries(MP.plan||{}).forEach(([g,L])=>{ if(g===me) return; (L||[]).forEach(x=>{ if(x&&x.r===e.r&&x.date===e.date){ const t=idT(x.id); if(first[g]==null||t<first[g]) first[g]=t; } }); });
+    const o=Object.values(first); if(!o.length) return 0;
+    let mine=idT(e.id); (S.plan||[]).forEach(x=>{ if(x&&x.r===e.r&&x.date===e.date) mine=Math.min(mine,idT(x.id)); });
+    const n=1+o.filter(t=>t<mine).length; return n>1?n:0; }catch(_){ return 0; } }
+function headTxt(e){ const pax=parseInt(e.pax)||0; let d=''; if(e.date){ const dt=new Date(e.date+'T00:00'); d=e.date.slice(8,10)+' '+['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'][+e.date.slice(5,7)-1]+' '+e.date.slice(0,4)+' ('+['вс','пн','вт','ср','чт','пт','сб'][dt.getDay()]+')'; }
+  return [d, String(e.meal||'').toLowerCase()].filter(Boolean).join(', ')+(pax?' — '+pax+' гостей':''); }
+function waOrder(e,withBanner){ const pax=parseInt(e.pax)||0, TB=Array.isArray(e.tb)&&e.tb.length>1?e.tb:null, gn=grpNo(e), sv=SERVE[serveOf(e)];
   const L=[];
-  if(withBanner){}   // ресторан, дата, приём и гости — на шапке-картинке; в подписи не повторяем
-  else { L.push('*KING WINGS TRAVEL* · заказ для ресторана *'+e.rname+'*'); L.push(''); }
-  // 05.12.2026 19:15 (владелец): главное крупно и первым — ДЕНЬ, ОБЕД/УЖИН, СКОЛЬКО ЛЮДЕЙ. Других дат и цифр в шапке нет.
-  if(!withBanner){ if(d||e.meal) L.push('*'+d+(e.meal?' ('+String(e.meal).toUpperCase()+')':'')+'*'); if(pax) L.push('*'+pax+' ГОСТЕЙ*'); L.push(''); }
-  if(g) L.push('Группа: '+g);
-  const nt=noteOf(e);   // блок времени: время жирным → почему (курсив) → что просим у ресторана
-  if(e.time||nt){ L.push('');
-    if(e.time) L.push('Время прибытия: *'+timeWin(e)+'*'+(e.to||e.late?'':' (±30 мин)'));
-    if(nt) nt.split(/\n+/).forEach(t=>{ t=t.trim(); if(t) L.push('_'+t.replace(/[_*]/g,'')+'_'); });
-    L.push(TB?'Просим держать '+tbWord(TB.length)+': '+TB.map(t=>t.p||'?').join(' + ')+' гостей. Если группа задерживается — мы заранее предупредим.'
-      :'Просим держать стол'+(pax?' на '+pax+' гостей':'')+'. Если группа задерживается — мы заранее предупредим.'); }
-  else if(TB){ L.push(''); L.push('Просим подготовить '+tbWord(TB.length)+': '+TB.map(t=>t.p||'?').join(' + ')+' гостей.'); }
-  // 05.12.2026 (владелец): столы — что ставить на каждый стол (без цен); одинаковые столы — одним блоком. Ниже — весь заказ для общего счёта.
+  if(!withBanner){ L.push('Здравствуйте! Заказ от *King Wings Travel*'); L.push(''); L.push('*'+headTxt(e)+'*'); }
+  if(gn) L.push('*Группа '+gn+'*');
+  if(e.time) L.push('Прибытие: *'+timeWin(e)+'*'+(e.to||e.late?'':' (±30 мин)'));
+  const nt=noteOf(e); if(nt) nt.split(/\n+/).forEach(t=>{ t=t.trim(); if(t) L.push('_'+t.replace(/[_*]/g,'')+'_'); });
+  if(TB) L.push('Столы: '+TB.map(t=>t.p||'?').join(' + ')+' гостей');
+  const srt=a=>a.slice().sort((x,y)=>waSec(e.r,x)[2]-waSec(e.r,y)[2]);
   if(TB){ const sig=t=>JSON.stringify([t.p,(t.lines||[]).map(l=>[l.n,l.q])]), done={};
     TB.forEach((t,i)=>{ const s=sig(t); if(done[s]) return; const idx=TB.map((u,j)=>sig(u)===s?j+1:0).filter(Boolean); done[s]=1;
       L.push(''); L.push(idx.length>1?'*СТОЛЫ '+idx.join(', ')+'* · по '+(t.p||'?')+' гостей — на каждый стол:':'*СТОЛ '+(i+1)+'* · '+(t.p||'?')+' гостей');
-      (t.lines||[]).slice().sort((a,b)=>waSec(e.r,a)[2]-waSec(e.r,b)[2]).forEach(l=>L.push('• *'+l.n+'* — *'+l.q+'*'));
+      srt(t.lines||[]).forEach(l=>L.push('• '+l.n+' — *'+l.q+'*'));
       if(!(t.lines||[]).length) L.push('_без заказа_'); });
-    L.push(''); L.push('───────────────'); L.push('*ВЕСЬ ЗАКАЗ — ОБЩИЙ СЧЁТ*'); }
-  const groups={}; e.lines.forEach(l=>{ const s=waSec(e.r,l); (groups[s[1]]=groups[s[1]]||{s,ls:[]}).ls.push(l); });
-  Object.values(groups).sort((a,b)=>a.s[2]-b.s[2]).forEach(G=>{
-    L.push(''); L.push('*'+G.s[1].toUpperCase()+'*');
-    G.ls.forEach(l=>{ L.push('• *'+l.n+'*'+(l.w?' _('+l.w+')_':'')+' — *'+l.q+'* × '+pn(l.p)+' = '+n(l.p*l.q)); });
-  });
-  L.push(''); L.push('───────────────');
-  L.push('Блюда и напитки: '+n(x.sum));
-  if(x.disc) L.push('Скидка '+e.disc+'%: −'+n(x.disc));
-  if(x.svc) L.push('Обслуживание '+e.svc+'%: '+n(x.svc));
-  L.push('> *ИТОГО: '+n(x.tot)+'*');
-  // 05.12.2026 (владелец): «на человека» ресторану не отправляем — внутренняя информация.
-  L.push(''); L.push('Просим проверить и подтвердить заказ. Спасибо!'); L.push('_King Wings Travel_');
+    L.push(''); L.push('*ВЕСЬ ЗАКАЗ (общий счёт):*'); }
+  else L.push('');
+  srt(e.lines).forEach((l,i)=>L.push((i+1)+'. '+l.n+(l.w?' _('+l.w+')_':'')+' — *'+l.q+'*'));
+  L.push(''); L.push('*⚠️ '+sv.x.toUpperCase()+'*'); L.push(''); L.push(BILL);
   return L.join('\n'); }
 function textPartner(){
   const c=calc(), r=R(); if(!c.lines.length) return '';
@@ -746,7 +761,7 @@ async function makeBanner(e){
   const d=dTxt(e.date);
   const big=d+(e.meal?' ('+String(e.meal).toUpperCase()+')':'');
   y+=92; fit(big,Wt,76,36,'900'); x.fillStyle=NAVY; x.fillText(big,X,y,Wt);   // 06.12: главное — никогда не обрезается (maxWidth)
-  const pax=parseInt(e.pax)||0, tw=timeWin(e), sub=[pax?pax+' гостей':'',tw?'к '+tw:''].filter(Boolean).join('  ·  ');
+  const pax=parseInt(e.pax)||0, tw=timeWin(e), gn=grpNo(e), sub=[pax?pax+' гостей':'',tw?'к '+tw:'',gn?'группа '+gn:''].filter(Boolean).join('  ·  ');
   y+=78; fit(sub,Wt,58,30,'800'); x.fillStyle='#b23a2e'; x.fillText(sub,X,y,Wt);
   return await new Promise(ok=>c.toBlob(b=>ok(new File([b],'King-Wings-Travel-zakaz.png',{type:'image/png'})),'image/png'));
 }
@@ -758,7 +773,7 @@ function waPreview(id){ openEntry(id);
     $('panel').classList.add('wap'); $('lines').scrollTop=0; clearTimeout(toastT); $('toast').classList.remove('on'); },150); }
 /** Тот же текст, что «Скопировать заказ для ресторана», но из сохранённого заказа программы (кнопка 🟢 в строке программы). */
 function textEntry(e){ return waOrder(e); }
-function curEntry(ours){ const c=calc(), r=R(); return {id:'cur', cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', to:S.info.to||'', late:S.info.late?1:0, where:S.info.where||'', note:S.info.note||'', nAuto:S.info.nAuto===0?0:1, r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:ours?(+c.o.disc||0):0, svc:ours?(+c.o.svc||0):0,
+function curEntry(ours){ const c=calc(), r=R(); return {id:'cur', cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', to:S.info.to||'', late:S.info.late?1:0, where:S.info.where||'', note:S.info.note||'', nAuto:S.info.nAuto===0?0:1, serve:serveOf(S.info), r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:ours?(+c.o.disc||0):0, svc:ours?(+c.o.svc||0):0,
     lines:c.lines.map(l=>({n:l.it.n, w:l.it.w||'', p:l.it.p, q:l.q, e:l.it.e||'', i:l.it.i||'', ns:l.it.ns?1:0})), tb:tbOut(c.o,r)}; }
 function printBlob(blob){ const u=URL.createObjectURL(blob); const f=document.createElement('iframe'); f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0'; f.src=u;
   f.onload=()=>setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){ window.open(u,'_blank'); } },400); document.body.appendChild(f); setTimeout(()=>f.remove(),120000); }
@@ -797,13 +812,13 @@ async function orderPDF(partner,mode){
 }
 $('bPart').onclick=e=>{ e.stopPropagation(); choose(e.currentTarget,[['🖨 Печать',()=>orderPDF(true,'print')],['💾 Сохранить PDF',()=>orderPDF(true,'save')]]); };
 $('bClear').onclick=()=>{ const o=ord(S.r); if(!Object.keys(o.q).length) return; if(!$('bClear').dataset.sure){ $('bClear').dataset.sure=1; $('bClear').textContent='Точно очистить? Нажмите ещё раз'; setTimeout(()=>{delete $('bClear').dataset.sure; $('bClear').textContent='Очистить этот заказ';},3000); return; } o.q={}; o.tb=null; o.ti=0; save(); delete $('bClear').dataset.sure; $('bClear').textContent='Очистить этот заказ'; renderAll(); };
-$('bPrint').onclick=e=>{ e.stopPropagation(); choose(e.currentTarget,[['🖨 Печать',()=>printOrder()],['💾 Сохранить PDF',()=>orderPDF(false,'save')]]); };
-function printOrder(){
-  const c=calc(), r=R(); if(!c.lines.length){ toast('Сначала добавьте блюда'); return; } const tg=CUR[r.cur||'KZT'].t;
-  const i=S.info, pax=parseInt(i.pax)||0, gc=gCode();   // 05.12 (владелец): печать/PDF заказа — крупно дата буквами и приём пищи, гости; страна вместо группы
-  let h=`<div style="font-size:12px;color:#2f8f9d;font-weight:bold">KING WINGS TRAVEL · заказ для ресторана ${esc(r.name)}</div><h1 style="font-size:28px;margin:4px 0">${esc(dTxt(i.date)+(i.meal?' ('+String(i.meal).toUpperCase()+')':''))}</h1><p style="font-size:20px;font-weight:bold;color:#b23a2e;margin:0 0 4px">${pax?pax+' гостей':''}${i.time?' · к '+esc(timeWin(i)):''}</p><p>${gc?'Группа: '+gc:''}</p><table><tr><th>Блюдо</th><th class="r">Кол-во</th><th class="r">Цена</th><th class="r">Сумма</th></tr>`;
-  c.lines.forEach(l=>{ h+=`<tr><td>${esc(l.it.n)}${l.it.w?' <small>('+esc(l.it.w)+')</small>':''}</td><td class="r">${l.q}</td><td class="r">${plain(l.it.p)}</td><td class="r">${plain(l.s)}</td></tr>`; });
-  h+=`</table><p>Блюда и напитки: <b>${plain(c.sum)} ${tg}</b>${c.disc?`<br>Скидка ${c.o.disc}%: −${plain(c.disc)} ${tg}`:''}${c.svc?`<br>Обслуживание ${c.o.svc}%: ${plain(c.svc)} ${tg}`:''}<br><b style="font-size:16pt">Итого: ${plain(c.tot)} ${tg}</b>${c.pax?`<br>На человека: ${plain(c.tot/c.pax)} ${tg}`:''}</p><p>Просим проверить и подтвердить заказ.</p>`;
+$('bPrint').onclick=e=>{ e.stopPropagation(); choose(e.currentTarget,[['🖨 Печать для ресторана (без цен)',()=>printOrder()],['💾 PDF расчёт — для нас (с ценами)',()=>orderPDF(false,'save')]]); };
+function printOrder(){   // 06.12.2026: печать для ресторана — как PDF ресторану: без цен, нижняя шапка
+  const c=calc(), r=R(); if(!c.lines.length){ toast('Сначала добавьте блюда'); return; }
+  const e=curEntry(false); if(S.edit) e.id=S.edit; const sv=SERVE[serveOf(e)], gn=grpNo(e);
+  let h=`<div style="font-size:12px;color:#8a6a1f;font-weight:bold">KING WINGS TRAVEL · заказ · ${esc(r.name)}</div><h1 style="font-size:26px;margin:6px 0 4px">${esc(headTxt(e))}</h1>`+(gn?`<p style="font-size:18px;font-weight:bold;margin:0 0 4px">Группа ${gn}</p>`:'')+(e.time?`<p style="font-size:17px;margin:0 0 2px">Прибытие: <b>${esc(timeWin(e))}</b>${e.to||e.late?'':' (±30 мин)'}</p>`:'')+(noteOf(e)?`<p style="color:#555;margin:0 0 8px">${esc(noteOf(e))}</p>`:'')+`<table><tr><th>№</th><th>Блюдо</th><th class="r">Кол-во</th></tr>`;
+  c.lines.forEach((l,i)=>{ h+=`<tr><td>${i+1}</td><td>${esc(l.it.n)}${l.it.w?' <small>('+esc(l.it.w)+')</small>':''}</td><td class="r"><b>${l.q}</b></td></tr>`; });
+  h+=`</table><div style="margin-top:14px;background:${sv.c};color:#fff;font-weight:bold;font-size:16px;padding:10px 12px;border-radius:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact">⚠ ${esc(sv.x)}</div><p style="font-size:15px">${BILL}</p>`;
   $('printout').innerHTML=h; window.print();
 }
 
@@ -859,11 +874,11 @@ $('plan').addEventListener('click', e=>{
 });
 $('bPlan').onclick=()=>{
   const c=calc(), r=R(); if(!c.lines.length){ toast('Сначала добавьте блюда'); return; }
-  const e={id:S.edit||Date.now().toString(36), cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', to:S.info.to||'', late:S.info.late?1:0, where:S.info.where||'', note:S.info.note||'', nAuto:S.info.nAuto===0?0:1, r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:+c.o.disc||0, svc:+c.o.svc||0,
+  const e={id:S.edit||Date.now().toString(36), cur:r.cur||'KZT', date:S.info.date||'', meal:S.info.meal||'', pax:S.info.pax||'', time:S.info.time||'', to:S.info.to||'', late:S.info.late?1:0, where:S.info.where||'', note:S.info.note||'', nAuto:S.info.nAuto===0?0:1, serve:serveOf(S.info), r:r.id, rname:r.name, en:r.en||r.name, cen:r.cen||r.city, kind:r.kind||'', ken:r.ken||'', disc:+c.o.disc||0, svc:+c.o.svc||0,
     lines:c.lines.map(l=>({n:l.it.n, w:l.it.w||'', p:l.it.p, q:l.q, e:l.it.e||'', i:l.it.i||'', ns:l.it.ns?1:0})), tb:tbOut(c.o,r)};
   if(!e.tb) delete e.tb;
   const i=S.plan.findIndex(x=>x.id===e.id); if(i>=0) S.plan[i]=e; else S.plan.push(e);
-  const was=S.edit; S.edit=null; c.o.q={}; c.o.tb=null; c.o.ti=0; save(); renderAll();
+  const was=S.edit; S.edit=null; S.info.serve='arr'; c.o.q={}; c.o.tb=null; c.o.ti=0; save(); renderAll();
   toast(was?'Изменения сохранены в программе':'Добавлено в программу группы');
   mpPush(e);
   $('plan').scrollIntoView({behavior:'smooth',block:'start'});
@@ -875,7 +890,7 @@ function openEntry(id){
   const fk=l=>{ let f=null; Rr.sections.forEach(sec=>sec.items.forEach(it=>{ if(it.n===l.n && (!f || (it.p===l.p && f.p!==l.p))) f=it; })); return f; };
   e.lines.forEach(l=>{ const f=fk(l); if(f) o.q[f.k]=(o.q[f.k]||0)+l.q; else miss.push(l.n); });
   if(Array.isArray(e.tb)&&e.tb.length>1){ o.tb=e.tb.map(t=>{ const q={}; (t.lines||[]).forEach(l=>{ const f=fk(l); if(f) q[f.k]=(q[f.k]||0)+l.q; }); return {p:t.p||0,q}; }); tbSync(o); }
-  S.info.date=e.date; S.info.meal=e.meal; S.info.pax=e.pax; S.info.time=e.time||''; S.info.to=e.to||''; S.info.late=e.late?1:0; S.info.tAuto=e.time?0:1; S.info.where=e.where||''; S.info.nAuto=e.nAuto===0?0:1; S.info.note=e.note||noteOf(e); ['fDate','fMeal','fPax','fTime','fTo','fNote'].forEach(id=>$(id).value=S.info[fields[id]]||''); $('fLate').checked=!!S.info.late; try{ if(!e.time) mpTimeFill(); }catch(x){} $('det').open=true;
+  S.info.date=e.date; S.info.meal=e.meal; S.info.pax=e.pax; S.info.time=e.time||''; S.info.to=e.to||''; S.info.late=e.late?1:0; S.info.tAuto=e.time?0:1; S.info.where=e.where||''; S.info.nAuto=e.nAuto===0?0:1; S.info.serve=serveOf(e); S.info.note=e.note||noteOf(e); ['fDate','fMeal','fPax','fTime','fTo','fNote'].forEach(id=>$(id).value=S.info[fields[id]]||''); $('fLate').checked=!!S.info.late; try{ if(!e.time) mpTimeFill(); }catch(x){} $('det').open=true;
   S.edit=id; save(); pack(S.r, renderAll);
   toast(miss.length ? 'Нет в меню сейчас: '+miss.join(', ') : 'Открыто — правьте и нажмите «Сохранить изменения»');
   window.scrollTo(0,0);
