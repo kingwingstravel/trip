@@ -141,7 +141,7 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .st div{flex:1;min-width:0}.st em{font-style:normal;color:var(--muted);font-size:14px;white-space:nowrap}
 .sd{border-bottom:1px solid var(--line)}.sd:last-of-type{border:0}.sd>summary{list-style:none;cursor:pointer;border:0}.sd>summary::-webkit-details-marker{display:none}.sd>summary:hover div{color:var(--brand,#1F4E9A)}
 .chv{font-style:normal;color:var(--muted);font-size:18px;transition:transform .15s;flex:none}.sd[open] .chv{transform:rotate(90deg)}
-.sdb{padding:2px 0 12px 34px;font-size:14px;line-height:1.7}.sdb a{color:var(--brand,#1F4E9A);text-decoration:underline;word-break:break-word}.sdb .mu{color:var(--muted)}
+.sdb{padding:2px 0 12px 34px;font-size:14px;line-height:1.7}.sdb .fl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:3px 0}.snd{display:inline-flex;gap:6px}.sb{border:1px solid var(--line);background:#fff;border-radius:9px;padding:4px 10px;font-size:13px;font-weight:600;cursor:pointer}.sb.wa{color:#128C4A}.sb.em{color:var(--navy)}.sb:hover{background:#F2F6FC}.sdb a{color:var(--brand,#1F4E9A);text-decoration:underline;word-break:break-word}.sdb .mu{color:var(--muted)}
 .wrn{color:var(--bad);font-size:14px;margin-top:8px;line-height:1.45}
 .ml{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ml .d{width:62px;flex:none;line-height:1.25}.ml .d b{color:var(--blue)}.ml .d small{color:var(--muted)}.ml .w{flex:1;min-width:0}.ml .s{font-weight:700;white-space:nowrap}
 .tot{display:flex;justify-content:space-between;padding:12px 0 2px;font-weight:700;font-size:17px}
@@ -954,7 +954,23 @@ function opsNew(){const ag=[...new Set((OPS?[...OPS.work,...OPS.done]:[]).filter
  $('#dlg').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;$('#dlg').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b));$('#nwl').innerHTML=kind==='B2C'?'Страна <small>как папка: INDIA, UAE…</small>':'Партнёр <small>как папка на компьютере</small>';prev()});
  ['#nw','#nn','#nm'].forEach(s=>$(s).oninput=prev);prev();
  $('#ngo').onclick=async()=>{$('#ngo').disabled=true;try{const r=await call('api_opsNewGroup',{kind,who:$('#nw').value,name:$('#nn').value,m0:+$('#nm').value,year:yr()});close_();toast('✅ Создано: '+r.path);OPS=null;vOps(true)}catch(e){err(e);$('#ngo').disabled=false}}}
-function rmDet(a){if(!a||!a.length)return '<span class="mu">Бот обновится через пару минут — откройте карточку ещё раз.</span>';return a.map(x=>x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:`<span class="mu">${esc(x.t)}</span>`).join('<br>')}
+let RMF=[];
+function rmDet(a){if(!a||!a.length)return '<span class="mu">Бот обновится через пару минут — откройте карточку ещё раз.</span>';return a.map(x=>{if(!x.u)return `<span class="mu">${esc(x.t)}</span>`;let b='';if(x.id&&x.to){const k=RMF.push(x)-1;b=`<span class="snd"><button class="sb wa" data-snd="${k}" data-ch="wa">🟢 WhatsApp</button><button class="sb em" data-snd="${k}" data-ch="em">✉️ Email</button></span>`}return `<div class="fl"><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>${b}</div>`}).join('')}
+function sendDlg(x,ch,g){const P=x.to==='p',who=P?'партнёру':'гостинице',key=(P?'p:':'h:')+(P?(g.who||''):(x.t.split(' (')[0]||'')),gn=g.name||'';
+ const txt=P?`Dear partner,\n\nPlease find attached the hotel confirmation for group ${gn}.\n\nKind regards,\nKing Wings Travel`:`Dear colleagues,\n\nPlease find attached the rooming list for our group ${gn}.\nKindly confirm.\n\nKind regards,\nKing Wings Travel`;
+ const D='https:'+'\/\/drive.google.com\/uc?export=download&id='+encodeURIComponent(x.id);
+ dlg(`<h2 style="margin:0 0 4px">${ch==='wa'?'🟢 WhatsApp':'✉️ Email'} — ${esc(who)}</h2><p style="margin:0 0 12px;color:var(--muted)">📄 ${esc(x.t)}</p>
+ ${ch==='em'?`<label class="f">Кому (email)</label><input class="t" id="sto" type="email" placeholder="hotel@example.com"><label class="f">Тема</label><input class="t" id="ssu" value="${esc(gn+' — '+x.t.replace(/\.pdf$/i,''))}">`:`<label class="f">Номер WhatsApp (можно пусто — выберете чат сами)</label><input class="t" id="sto" inputmode="tel" placeholder="+7 700 000 00 00">`}
+ <label class="f">Текст</label><textarea class="t" id="stx" rows="6">${esc(txt)}</textarea>
+ ${ch==='wa'?'<p style="font-size:14px;color:var(--muted);margin:8px 0 0">WhatsApp не умеет прикладывать файл сам: нажмите «Скачать файл», потом «Открыть WhatsApp» и перетащите файл в чат.</p>':''}
+ <div class="btns" style="margin-top:14px">${ch==='wa'?`<a class="btn" href="${esc(D)}" target="_blank">📥 Скачать файл</a><button class="btn main" id="sgo">🟢 Открыть WhatsApp</button>`:`<button class="btn main" id="sgo">✉️ Отправить</button>`}<button class="btn ghost" id="sx">Отмена</button></div>`);
+ $('#sx').onclick=close_;
+ call('api_contact',key,'').then(v=>{if(v&&!$('#sto').value)$('#sto').value=v}).catch(()=>{});
+ $('#sgo').onclick=async()=>{const to=$('#sto').value.trim(),t=$('#stx').value;
+  if(ch==='wa'){const n=to.replace(/[^\d]/g,'');if(n)call('api_contact',key,to).catch(()=>{});window.open('https:'+'\/\/wa.me\/'+n+'?text='+encodeURIComponent(t),'_blank');close_();return}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){toast('Впишите email',1);return}
+  $('#sgo').disabled=true;$('#sgo').textContent='Отправляю…';
+  try{await call('api_sendFile',x.id,to,$('#ssu').value,t,key);close_();toast('✉️ Отправлено: '+to)}catch(e){$('#sgo').disabled=false;$('#sgo').textContent='✉️ Отправить';toast('Не отправилось: '+(e&&e.message||e),1)}}}
 async function vOpsG(id){
  m.innerHTML=`<div class="view"><button class="btn ghost" id="ogb">← Операционка</button><div id="ogc" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:300px"></div></div></div>`;
  $('#ogb').onclick=()=>go('ops');
@@ -974,6 +990,7 @@ async function vOpsG(id){
  else if(!x.bot||!x.bot.ok)h+=`<div class="card" style="margin-top:14px;background:#FCE8E6;color:var(--bad)"><b>Бот не ответил.</b> ${esc(x.botErr||(x.bot&&x.bot.e)||'')} Откройте ещё раз через минуту.</div>`;
  h+=`<div class="row" style="margin:24px 0 10px;gap:10px"><h2 style="margin:0">⚙️ Операционка</h2><small style="color:var(--muted)">те же данные, что в боте King Wings Ops</small></div><div class="ops">`;
  // 🛏 Руминг
+ RMF=[];
  if(rm.none||!rm.steps)h+=`<div class="card bk"><h2>🛏 Руминг</h2><p style="color:var(--muted)">В боте руминга по этой группе ещё нет. Перешлите рум-лист партнёра в Ops-бот → «🛏 Руминг».</p></div>`;
  else h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🛏 Руминг</h2><span class="sp"></span><span class="pill ${rm.done===rm.steps.length?'ok':'warn'}">${rm.done} из ${rm.steps.length}</span></div>
   ${rm.next?`<div class="next"><small>👇 Следующий шаг</small><b>${esc(rm.next)}</b></div>`:'<div class="next" style="background:#E3F5EC;border-color:#A8DCC0"><b style="color:var(--ok)">🎉 Все шаги сделаны</b></div>'}
@@ -999,6 +1016,7 @@ async function vOpsG(id){
  h+=`<h2 style="margin-top:26px">📁 Остальное — как сейчас</h2><button class="card row" id="omini" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;gap:14px"><div style="flex:1;min-width:0"><b>💵 Оплата · 👥 Команда · 🧳 Тур · 📅 Программа · 📲 Путеводитель</b><br><small style="color:var(--muted)">Открыть карточку брони — там всё как раньше</small></div><span class="arr">›</span></button>`;
  $('#ogc').innerHTML=h;
  const dd=$('#ogd');if(dd)dd.onclick=()=>{if(!OPS)OPS={work:[g],done:[]};opsDone(g.id)};
+ document.querySelectorAll('[data-snd]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();sendDlg(RMF[+b.dataset.snd],b.dataset.ch,g)});
  if(dr.length){const show=i=>{const t=(dr[i]||{}).text||'';$('#drt').innerHTML=esc(t).replace(new RegExp('\\*([^*\\n]+)\\*','g'),'<b>$1</b>');$('#drw').href='https:\/\/wa.me/?text='+encodeURIComponent(t).slice(0,1900)};show(0);
   const s=$('#drs');if(s)s.onchange=()=>show(+s.value);$('#drc').onclick=async()=>{try{await navigator.clipboard.writeText(dr[s?+s.value:0].text);toast('Скопировано ✓')}catch(e){toast('Не скопировалось',1)}}}
  $('#omini').onclick=async()=>{try{const L=await call('api_bookings');const bk=(L.list||[]).find(r=>JSON.stringify(r).indexOf(g.id)>=0);if(bk){view='bk:'+bk.id;render()}else window.open(g.folder,'_blank')}catch(e){window.open(g.folder,'_blank')}};

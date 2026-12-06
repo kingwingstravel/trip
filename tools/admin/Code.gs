@@ -1068,6 +1068,21 @@ function api_opsGroup(id) {
   return res;
 }
 
+// ===== v21 (06.12.2026): «Отправить» у файлов руминга — Email (с вложением) и запоминание адресов/номеров =====
+function api_contact(key, val) {
+  var P = PropertiesService.getUserProperties(), k = 'ct_' + String(key || '').toLowerCase().replace(/\s+/g, ' ').slice(0, 80);
+  if (val) { P.setProperty(k, String(val).slice(0, 200)); return val; }
+  return P.getProperty(k) || '';
+}
+function api_sendFile(id, to, subject, body, key) {
+  to = String(to || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw new Error('неверный email');
+  var f = DriveApp.getFileById(id);
+  MailApp.sendEmail({ to: to, subject: String(subject || f.getName()).slice(0, 200), body: String(body || ''), name: 'King Wings Travel', attachments: [f.getBlob()] });
+  if (key) api_contact(key, to);
+  return { ok: true };
+}
+
 // ===== v20 (05.12.2026): 🍽 Рестораны групп — ссылка на живую таблицу бота (тот же ключ админки из «Настройки бота»!B2) =====
 function api_mealsTableUrl() {
   var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
