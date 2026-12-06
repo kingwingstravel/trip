@@ -742,12 +742,12 @@ async function makeBanner(e){
   const fit=(t,w0,max,min,weight)=>{ let z=max; do{ x.font=weight+' '+z+'px '+F; if(x.measureText(t).width<=w0) break; z-=2; }while(z>min); return z; };
   const X=440, Wt=W-X-50; let y=70;
   // 05.12.2026 19:15 (владелец): крупнее всего — день и приём пищи, затем гости и время; ресторан — мельче. Других дат нет.
-  x.fillStyle=TEAL; fit('ЗАКАЗ · '+e.rname,Wt,30,20,'700'); x.fillText('ЗАКАЗ · '+e.rname,X,y);
+  x.fillStyle=TEAL; fit('ЗАКАЗ · '+e.rname,Wt,30,20,'700'); x.fillText('ЗАКАЗ · '+e.rname,X,y,Wt);
   const d=dTxt(e.date);
   const big=d+(e.meal?' ('+String(e.meal).toUpperCase()+')':'');
-  y+=92; fit(big,Wt,76,36,'900'); x.fillStyle=NAVY; x.fillText(big,X,y);
+  y+=92; fit(big,Wt,76,36,'900'); x.fillStyle=NAVY; x.fillText(big,X,y,Wt);   // 06.12: главное — никогда не обрезается (maxWidth)
   const pax=parseInt(e.pax)||0, tw=timeWin(e), sub=[pax?pax+' гостей':'',tw?'к '+tw:''].filter(Boolean).join('  ·  ');
-  y+=78; fit(sub,Wt,58,30,'800'); x.fillStyle='#b23a2e'; x.fillText(sub,X,y);
+  y+=78; fit(sub,Wt,58,30,'800'); x.fillStyle='#b23a2e'; x.fillText(sub,X,y,Wt);
   return await new Promise(ok=>c.toBlob(b=>ok(new File([b],'King-Wings-Travel-zakaz.png',{type:'image/png'})),'image/png'));
 }
 $('bWaLogo').onclick=()=>sendWa(textRest());
