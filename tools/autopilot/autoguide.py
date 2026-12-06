@@ -102,9 +102,9 @@ def noq(s):
     s = re.sub(r'\s*[\(\[][^()\[\]]*\?[^()\[\]]*[\)\]]', '', s)
     out = []
     for ln in s.splitlines():
-        if '?' in ln:
-            segs = re.split(r'\s+·\s+|;\s*|,\s*', ln)
-            ln = ' · '.join(x.strip() for x in segs if x.strip() and '?' not in x)
+        if '?' in re.sub(r'https?://\S+', '', ln):   # 06.12: «?» внутри ссылки (карта) — не вопрос
+            segs = re.split(r'\s+·\s+|;\s*|,\s*(?!\d)', ln)
+            ln = ' · '.join(x.strip() for x in segs if x.strip() and '?' not in re.sub(r'https?://\S+', '', x))
         if ln.strip() and ln.strip() not in ('—', '-'): out.append(ln.rstrip())
     return '\n'.join(out).strip()
 def hhmm(s):
