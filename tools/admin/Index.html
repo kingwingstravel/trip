@@ -139,6 +139,9 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .st{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.st:last-of-type{border:0}
 .st .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}.st .n.y{background:var(--ok);color:#fff}.st .n.o{background:#E7EEF9;color:var(--muted)}
 .st div{flex:1;min-width:0}.st em{font-style:normal;color:var(--muted);font-size:14px;white-space:nowrap}
+.sd{border-bottom:1px solid var(--line)}.sd:last-of-type{border:0}.sd>summary{list-style:none;cursor:pointer;border:0}.sd>summary::-webkit-details-marker{display:none}.sd>summary:hover div{color:var(--brand,#1F4E9A)}
+.chv{font-style:normal;color:var(--muted);font-size:18px;transition:transform .15s;flex:none}.sd[open] .chv{transform:rotate(90deg)}
+.sdb{padding:2px 0 12px 34px;font-size:14px;line-height:1.7}.sdb a{color:var(--brand,#1F4E9A);text-decoration:underline;word-break:break-word}.sdb .mu{color:var(--muted)}
 .wrn{color:var(--bad);font-size:14px;margin-top:8px;line-height:1.45}
 .ml{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ml .d{width:62px;flex:none;line-height:1.25}.ml .d b{color:var(--blue)}.ml .d small{color:var(--muted)}.ml .w{flex:1;min-width:0}.ml .s{font-weight:700;white-space:nowrap}
 .tot{display:flex;justify-content:space-between;padding:12px 0 2px;font-weight:700;font-size:17px}
@@ -951,6 +954,7 @@ function opsNew(){const ag=[...new Set((OPS?[...OPS.work,...OPS.done]:[]).filter
  $('#dlg').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;$('#dlg').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b));$('#nwl').innerHTML=kind==='B2C'?'Страна <small>как папка: INDIA, UAE…</small>':'Партнёр <small>как папка на компьютере</small>';prev()});
  ['#nw','#nn','#nm'].forEach(s=>$(s).oninput=prev);prev();
  $('#ngo').onclick=async()=>{$('#ngo').disabled=true;try{const r=await call('api_opsNewGroup',{kind,who:$('#nw').value,name:$('#nn').value,m0:+$('#nm').value,year:yr()});close_();toast('✅ Создано: '+r.path);OPS=null;vOps(true)}catch(e){err(e);$('#ngo').disabled=false}}}
+function rmDet(a){if(!a||!a.length)return '<span class="mu">Бот обновится через пару минут — откройте карточку ещё раз.</span>';return a.map(x=>x.u?`<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a>`:`<span class="mu">${esc(x.t)}</span>`).join('<br>')}
 async function vOpsG(id){
  m.innerHTML=`<div class="view"><button class="btn ghost" id="ogb">← Операционка</button><div id="ogc" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:300px"></div></div></div>`;
  $('#ogb').onclick=()=>go('ops');
@@ -973,7 +977,7 @@ async function vOpsG(id){
  if(rm.none||!rm.steps)h+=`<div class="card bk"><h2>🛏 Руминг</h2><p style="color:var(--muted)">В боте руминга по этой группе ещё нет. Перешлите рум-лист партнёра в Ops-бот → «🛏 Руминг».</p></div>`;
  else h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🛏 Руминг</h2><span class="sp"></span><span class="pill ${rm.done===6?'ok':'warn'}">${rm.done} из 6</span></div>
   ${rm.next?`<div class="next"><small>👇 Следующий шаг</small><b>${esc(rm.next)}</b></div>`:'<div class="next" style="background:#E3F5EC;border-color:#A8DCC0"><b style="color:var(--ok)">🎉 Все шаги сделаны</b></div>'}
-  ${rm.steps.map((s,i)=>`<div class="st"><span class="n ${s[0]?'y':'o'}">${i+1}</span><div>${esc(s[1])}</div><em>${esc(s[2])}</em></div>`).join('')}
+  ${rm.steps.map((s,i)=>`<details class="sd"><summary class="st"><span class="n ${s[0]?'y':'o'}">${i+1}</span><div>${esc(s[1])}</div><em>${esc(s[2])}</em><i class="chv">›</i></summary><div class="sdb">${rmDet(rm.det&&rm.det[i])}</div></details>`).join('')}
   ${(rm.warn||[]).length?`<div class="wrn">${rm.warn.map(w=>'⚠️ '+esc(w)).join('<br>')}</div>`:''}
   <p style="color:var(--muted);font-size:14px;margin:10px 0 0">Файлы присылайте в Ops-бот → «🛏 Руминг» — бот сам положит их в нужную папку.</p></div>`;
  // 🍽 Питание
