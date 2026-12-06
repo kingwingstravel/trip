@@ -975,7 +975,7 @@ async function vOpsG(id){
  h+=`<div class="row" style="margin:24px 0 10px;gap:10px"><h2 style="margin:0">⚙️ Операционка</h2><small style="color:var(--muted)">те же данные, что в боте King Wings Ops</small></div><div class="ops">`;
  // 🛏 Руминг
  if(rm.none||!rm.steps)h+=`<div class="card bk"><h2>🛏 Руминг</h2><p style="color:var(--muted)">В боте руминга по этой группе ещё нет. Перешлите рум-лист партнёра в Ops-бот → «🛏 Руминг».</p></div>`;
- else h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🛏 Руминг</h2><span class="sp"></span><span class="pill ${rm.done===6?'ok':'warn'}">${rm.done} из 6</span></div>
+ else h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🛏 Руминг</h2><span class="sp"></span><span class="pill ${rm.done===rm.steps.length?'ok':'warn'}">${rm.done} из ${rm.steps.length}</span></div>
   ${rm.next?`<div class="next"><small>👇 Следующий шаг</small><b>${esc(rm.next)}</b></div>`:'<div class="next" style="background:#E3F5EC;border-color:#A8DCC0"><b style="color:var(--ok)">🎉 Все шаги сделаны</b></div>'}
   ${rm.steps.map((s,i)=>`<details class="sd"><summary class="st"><span class="n ${s[0]?'y':'o'}">${i+1}</span><div>${esc(s[1])}</div><em>${esc(s[2])}</em><i class="chv">›</i></summary><div class="sdb">${rmDet(rm.det&&rm.det[i])}</div></details>`).join('')}
   ${(rm.warn||[]).length?`<div class="wrn">${rm.warn.map(w=>'⚠️ '+esc(w)).join('<br>')}</div>`:''}
