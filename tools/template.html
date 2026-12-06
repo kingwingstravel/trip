@@ -1139,9 +1139,11 @@ function renderLogo(){
  else h=kw;
  document.getElementById("logos").innerHTML=h;
 }
+function mapLk(t){return String(t||"").split(/(https?:\/\/\S+)/).map((x,i)=>i%2?`<a class="btn ghost" style="display:inline-block;margin:.35rem 0 0;padding:.35rem .8rem" href="${esc(x)}" target="_blank" rel="noopener">📍 Google Maps</a>`:esc(x.replace(/\s*·\s*$/,""))).join(" ")}
 function vMeals(d,l){
+ /* 06.12.2026 (владелец): ссылка на карту в тексте питания → кнопка «📍 Google Maps» (туристы идут пешком) */
  if(!d.meals||G.showMeals===false)return "";
- const rows=[["l",l.lunch],["d",l.dinner],["o",l.other]].filter(r=>d.meals[r[0]]&&tx(d.meals[r[0]])).map(r=>`<div><dt>${r[1]}</dt><dd>${esc(tx(d.meals[r[0]]))}</dd></div>`).join("");
+ const rows=[["l",l.lunch],["d",l.dinner],["o",l.other]].filter(r=>d.meals[r[0]]&&tx(d.meals[r[0]])).map(r=>`<div><dt>${r[1]}</dt><dd>${mapLk(tx(d.meals[r[0]]))}</dd></div>`).join("");
  return rows?`<section class="card"><h2>${l.meals}</h2><dl>${rows}</dl></section>`:"";
 }
 function vTonight(d,l){
