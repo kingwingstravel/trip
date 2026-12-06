@@ -143,7 +143,7 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .chv{font-style:normal;color:var(--muted);font-size:18px;transition:transform .15s;flex:none}.sd[open] .chv{transform:rotate(90deg)}
 .sdb{padding:2px 0 12px 34px;font-size:14px;line-height:1.7}.sdb .fl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:3px 0}.snd{display:inline-flex;gap:6px}.sb{border:1px solid var(--line);background:#fff;border-radius:9px;padding:4px 10px;font-size:13px;font-weight:600;cursor:pointer}.sb.wa{color:#128C4A}.sb.em{color:var(--navy)}.sb:hover{background:#F2F6FC}.sdb a{color:var(--brand,#1F4E9A);text-decoration:underline;word-break:break-word}.sdb .mu{color:var(--muted)}
 .wrn{color:var(--bad);font-size:14px;margin-top:8px;line-height:1.45}
-.ml{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ml .d{width:62px;flex:none;line-height:1.25}.ml .d b{color:var(--blue)}.ml .d small{color:var(--muted)}.ml .w{flex:1;min-width:0}.ml .s{font-weight:700;white-space:nowrap}
+.ml{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ml .d{width:62px;flex:none;line-height:1.25}.ml .d b{color:var(--blue)}.ml .d small{color:var(--muted)}.ml .w{flex:1;min-width:0}.ml .s{font-weight:700;white-space:nowrap}.ml{flex-wrap:wrap}.ml .sv{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:74px}.ml .sv small{color:var(--muted)}.ml .sv button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.ml .sv button.on{color:#fff}.ml .sv button.on[data-sv$='|arr']{background:#D62E2E;border-color:#D62E2E}.ml .sv button.on[data-sv$='|call']{background:#E07B00;border-color:#E07B00}.ml .sv button.on[data-sv$='|after']{background:#2F6FD6;border-color:#2F6FD6}
 .tot{display:flex;justify-content:space-between;padding:12px 0 2px;font-weight:700;font-size:17px}
 .wa{background:#F6F9FE;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.55;white-space:pre-wrap;max-height:236px;overflow:hidden;position:relative}
 .wa:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:linear-gradient(transparent,#F6F9FE)}
@@ -971,6 +971,15 @@ function sendDlg(x,ch,g){const P=x.to==='p',who=P?'партнёру':'гости
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){toast('Впишите email',1);return}
   $('#sgo').disabled=true;$('#sgo').textContent='Отправляю…';
   try{await call('api_sendFile',x.id,to,$('#ssu').value,t,key);close_();toast('✉️ Отправлено: '+to)}catch(e){$('#sgo').disabled=false;$('#sgo').textContent='✉️ Отправить';toast('Не отправилось: '+(e&&e.message||e),1)}}}
+// v27.1 (06.12.2026, владелец): «Подача» — нижняя шапка заказа ресторану. Нажал → бот меняет заказ и PDF ресторану на Диске.
+const SVB=[['arr','🔴 К приезду'],['call','🟠 По звонку гида'],['after','🔵 После приезда']];
+function svSet(x,bt){if(!x.botFrame){toast('Нет связи с ботом',1);return}const [id,s]=bt.dataset.sv.split('|');const row=bt.parentNode;
+ row.querySelectorAll('button').forEach(b=>b.disabled=true);bt.textContent='…';
+ const u=x.botFrame.replace(/\?.*$/,'')+'?a=opsv&k='+encodeURIComponent((/[?&]k=([^&]*)/.exec(x.botFrame)||[])[1]?decodeURIComponent(/[?&]k=([^&]*)/.exec(x.botFrame)[1]):'')+'&id='+encodeURIComponent(id)+'&s='+s;
+ const f=document.createElement('iframe');f.style.display='none';let done=false;
+ const fin=(ok,e)=>{done=true;window.removeEventListener('message',h);f.remove();row.querySelectorAll('button').forEach((b,i)=>{b.disabled=false;b.textContent=SVB[i][1];if(ok)b.classList.toggle('on',b.dataset.sv===id+'|'+s)});toast(ok?'✓ Подача: '+SVB.find(z=>z[0]===s)[1]+' — PDF ресторану обновлён':'Не получилось: '+(e||'бот не ответил'),!ok)};
+ const h=ev=>{const d=ev.data;if(d&&d.kwsv&&d.id===id)fin(d.ok,d.e)};
+ window.addEventListener('message',h);f.src=u;document.body.appendChild(f);setTimeout(()=>{if(!done)fin(false)},90000)}
 async function vOpsG(id){
  m.innerHTML=`<div class="view"><button class="btn ghost" id="ogb">← Операционка</button><div id="ogc" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:300px"></div></div></div>`;
  $('#ogb').onclick=()=>go('ops');
@@ -1000,7 +1009,7 @@ async function vOpsG(id){
  // 🍽 Питание
  const tot=meals.reduce((s,y)=>s+(+y.tot||0),0);
  h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🍽 Питание</h2><span class="sp"></span><span class="pill ${meals.length?'ok':'off'}">${meals.length} ${meals.length===1?'заказ':meals.length<5&&meals.length?'заказа':'заказов'}</span></div>
-  ${meals.length?meals.map(y=>{const d=new Date(y.date+'T00:00:00');return `<div class="ml"><div class="d"><b>${y.date.slice(8,10)}.${y.date.slice(5,7)}</b><br><small>${['вс','пн','вт','ср','чт','пт','сб'][d.getDay()]} · ${esc(y.meal.toLowerCase())}</small></div><div class="w">${esc(y.rest)}<br><small style="color:var(--muted)">${y.pax?esc(y.pax)+' гостей · ':''}${y.time?esc(y.time)+' · ':''}${y.tables>1?y.tables+' стола · ':''}${y.photos?'📷 меню от ресторана: '+y.photos.map((p,i)=>`<a href="${esc(p.u)}" target="_blank" rel="noopener">фото ${i+1}</a>`).join(', '):y.pdf?'PDF в папке':'без PDF'}</small></div><div class="s">${y.photos&&!y.tot?'📷':nmo(y.tot)+' ₸'}</div></div>`}).join('')+`<div class="tot"><span>Итого</span><span>${nmo(tot)} ₸</span></div>`:'<p style="color:var(--muted)">Заказов ещё нет.</p>'}
+  ${meals.length?meals.map(y=>{const d=new Date(y.date+'T00:00:00');return `<div class="ml"><div class="d"><b>${y.date.slice(8,10)}.${y.date.slice(5,7)}</b><br><small>${['вс','пн','вт','ср','чт','пт','сб'][d.getDay()]} · ${esc(y.meal.toLowerCase())}</small></div><div class="w">${esc(y.rest)}<br><small style="color:var(--muted)">${y.pax?esc(y.pax)+' гостей · ':''}${y.time?esc(y.time)+' · ':''}${y.tables>1?y.tables+' стола · ':''}${y.photos?'📷 меню от ресторана: '+y.photos.map((p,i)=>`<a href="${esc(p.u)}" target="_blank" rel="noopener">фото ${i+1}</a>`).join(', '):y.pdf?'PDF в папке':'без PDF'}</small></div><div class="s">${y.photos&&!y.tot?'📷':nmo(y.tot)+' ₸'}</div>${y.id&&!y.photos?`<div class="sv"><small>${y.gn?'<b>Группа '+y.gn+'</b> · ':''}Подача:</small>${SVB.map(z=>`<button data-sv="${esc(y.id)}|${z[0]}" class="${(y.serve||'arr')===z[0]?'on':''}">${z[1]}</button>`).join('')}</div>`:''}</div>`}).join('')+`<div class="tot"><span>Итого</span><span>${nmo(tot)} ₸</span></div>`:'<p style="color:var(--muted)">Заказов ещё нет.</p>'}
   <div class="btns"><a class="btn dark" href="https:\/\/trip.kingwingstravel-dmc.com/menu/" target="_blank">✏️ Открыть сайт меню</a></div></div>`;
  // 🚌 Водителю
  h+=`<div class="card bk"><div class="row"><h2 style="margin:0">🚌 Водителю</h2><span class="sp"></span>${dr.length>1?`<select class="t" id="drs" style="width:auto;padding:6px 10px">${dr.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select>`:dr.length?`<span class="pill">${esc(dr[0].name)}</span>`:''}</div>
@@ -1015,6 +1024,7 @@ async function vOpsG(id){
   <p style="margin:10px 0 0;color:var(--muted);font-size:14px">Записи вносятся только в боте — там их подтверждает партнёр.</p></div></div>`;
  h+=`<h2 style="margin-top:26px">📁 Остальное — как сейчас</h2><button class="card row" id="omini" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;gap:14px"><div style="flex:1;min-width:0"><b>💵 Оплата · 👥 Команда · 🧳 Тур · 📅 Программа · 📲 Путеводитель</b><br><small style="color:var(--muted)">Открыть карточку брони — там всё как раньше</small></div><span class="arr">›</span></button>`;
  $('#ogc').innerHTML=h;
+ document.querySelectorAll('[data-sv]').forEach(bt=>bt.onclick=()=>svSet(x,bt));
  const dd=$('#ogd');if(dd)dd.onclick=()=>{if(!OPS)OPS={work:[g],done:[]};opsDone(g.id)};
  document.querySelectorAll('[data-snd]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();sendDlg(RMF[+b.dataset.snd],b.dataset.ch,g)});
  if(dr.length){const show=i=>{const t=(dr[i]||{}).text||'';$('#drt').innerHTML=esc(t).replace(new RegExp('\\*([^*\\n]+)\\*','g'),'<b>$1</b>');$('#drw').href='https:\/\/wa.me/?text='+encodeURIComponent(t).slice(0,1900)};show(0);
