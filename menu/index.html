@@ -735,7 +735,7 @@ async function makeBanner(e){
   const W=1200,H=330, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
   const F='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif', NAVY='#1f3556', TEAL='#2f8f9d', GOLD='#e3b341', GRAY='#5b6472';
   x.fillStyle='#ffffff'; x.fillRect(0,0,W,H);
-  x.fillStyle=NAVY; x.fillRect(0,H-14,W,14); x.fillStyle=GOLD; x.fillRect(0,H-14,W*0.28,14);
+  x.fillStyle=NAVY; x.fillRect(0,H-14,W,14); x.fillStyle=GOLD; x.fillRect(0,H-14,398,14);   // 06.12 (владелец): золото кончается ровно под вертикальной чертой (x 395–398)
   const wi=await loadWings(); if(wi){ const ww=300, wh=ww*wi.height/wi.width; x.drawImage(wi,50,(H-14-wh)/2-18,ww,wh);
     x.fillStyle=NAVY; x.font='800 30px '+F; x.textAlign='center'; x.fillText('KING WINGS',200,(H-14+wh)/2+22); x.fillStyle=TEAL; x.font='600 20px '+F; x.fillText('TRAVEL  DMC',200,(H-14+wh)/2+50); x.textAlign='left'; }
   x.fillStyle='#e6e1d3'; x.fillRect(395,46,3,H-106);
