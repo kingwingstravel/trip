@@ -254,9 +254,9 @@ body{background:#fff;font-size:12.5px}.card{border:0;padding:0;margin:0 0 10px}.
 "use strict";
 const WA={en:'77783138201',id:'77025423923'};
 const CC={TJ:{c:'#534AB7',b:'#EEEDFE'},UZ:{c:'#0F6E56',b:'#E1F5EE'},KZ:{c:'#185FA5',b:'#E6F1FB'},KG:{c:'#993C1D',b:'#FAECE7'}};
-const PL={TAS:['Tashkent','Tashkent'],SKD:['Samarkand','Samarkand'],BHK:['Bukhara','Bukhara'],ALA:['Almaty','Almaty'],SATY:['Saty village','desa Saty'],BSZ:['Bishkek','Bishkek'],CHO:['Issyk-Kul','Issyk-Kul'],TUR:['Turkistan','Turkistan'],KRK:['Karakol','Karakol'],BAS:['Basshi (Altyn-Emel)','Basshi (Altyn-Emel)'],CHK:['Chon-Kemin','Chon-Kemin'],ARA:['Altyn-Arashan','Altyn-Arashan'],SON:['Son-Kul','Son-Kul'],NAR:['Naryn','Naryn'],KEL:['Kel-Suu','Kel-Suu'],TRB:['Tash-Rabat','Tash-Rabat']};
+const PL={TAS:['Tashkent','Tashkent'],SKD:['Samarkand','Samarkand'],BHK:['Bukhara','Bukhara'],ALA:['Almaty','Almaty'],SATY:['Saty village','desa Saty'],AST:['Astana','Astana'],BSZ:['Bishkek','Bishkek'],CHO:['Issyk-Kul','Issyk-Kul'],TUR:['Turkistan','Turkistan'],KRK:['Karakol','Karakol'],BAS:['Basshi (Altyn-Emel)','Basshi (Altyn-Emel)'],CHK:['Chon-Kemin','Chon-Kemin'],ARA:['Altyn-Arashan','Altyn-Arashan'],SON:['Son-Kul','Son-Kul'],NAR:['Naryn','Naryn'],KEL:['Kel-Suu','Kel-Suu'],TRB:['Tash-Rabat','Tash-Rabat']};
 const BASE={UZ:'TAS',KZ:'ALA',KG:'BSZ'};
-const CO={TAS:'UZ',SKD:'UZ',BHK:'UZ',ALA:'KZ',SATY:'KZ',BSZ:'KG',CHO:'KG',TUR:'KZ',KRK:'KG',BAS:'KZ',CHK:'KG',ARA:'KG',SON:'KG',NAR:'KG',KEL:'KG',TRB:'KG'};
+const CO={AST:'KZ',TAS:'UZ',SKD:'UZ',BHK:'UZ',ALA:'KZ',SATY:'KZ',BSZ:'KG',CHO:'KG',TUR:'KZ',KRK:'KG',BAS:'KZ',CHK:'KG',ARA:'KG',SON:'KG',NAR:'KG',KEL:'KG',TRB:'KG'};
 const T={
 en:{h1:'Build your Central Asia program in 2 minutes',sub:'Choose countries and flights. We build the days for you. Move, change or switch off any day, then get the price from King Wings.',
 s1:'Start',s1h:'Take one of our ready programs, or build your own.',exl:'Ready programs:',orown:'Or build your own — tap the countries:',ty:{ziarah:'Ziarah',cities:'Cities and Silk Road',nature:'Nature'},seas:'Season',ready:'Ready program',own:'Build my own instead',wCity:c=>`This program starts in ${c}. Choose a flight to ${c}.`,wCityD:c=>`This program ends in ${c}. Choose a flight from ${c}.`,wSeas:s=>`This program runs only in ${s}.`,ddFix:n=>`Fixed by the program: ${n} days`,soon:'soon',
@@ -279,9 +279,10 @@ wEarly:'Night arrival: we book the room from the night before (early check-in), 
 eStart:(a,b)=>`This day starts in ${a}, but the group sleeps in ${b} the night before. Move it or choose another place.`,
 okAll:'Program looks good. Ask for the price below.',
 a1:(c,t)=>`Night arrival in ${c} at ${t} · meet and greet · early check-in · rest · light walk in the afternoon`,
-a2:(c,t)=>`Arrival in ${c} at ${t} · meet and greet · lunch · afternoon city walk`,
-a3:(c,t)=>`Arrival in ${c} at ${t} · meet and greet · hotel check-in · free evening`,
-a4:(c,t)=>`Arrival in ${c} at ${t} · meet and greet · transfer and hotel check-in`,
+a2:(c,t)=>`Arrival in ${c} at ${t} · meet and greet · city tour with lunch · hotel check-in after the tour`,
+a3:(c,t)=>`Arrival in ${c} at ${t} · meet and greet · hotel check-in · evening walk in the centre`,
+a4:(c,t)=>`Arrival in ${c} at ${t} · meet and greet · dinner · hotel check-in`,
+a5:(c,t)=>`Late arrival in ${c} at ${t} · meet and greet · transfer and hotel check-in`,
 by:(c,t)=>`at ${c} airport by ${t}`,
 d1:(x)=>`Morning program · check-out · transfer, ${x}`,
 d2:(x)=>`Check-out · transfer, ${x}`,
@@ -317,9 +318,10 @@ wEarly:'Tiba malam hari: kamar kami pesan sejak malam sebelumnya (early check-in
 eStart:(a,b)=>`Hari ini mulai dari ${a}, tetapi rombongan menginap di ${b} malam sebelumnya. Pindahkan atau pilih tempat lain.`,
 okAll:'Program sudah baik. Minta harga di bawah.',
 a1:(c,t)=>`Tiba malam di ${c} pukul ${t} · penjemputan · early check-in · istirahat · jalan santai sore hari`,
-a2:(c,t)=>`Tiba di ${c} pukul ${t} · penjemputan · makan siang · jalan-jalan kota sore hari`,
-a3:(c,t)=>`Tiba di ${c} pukul ${t} · penjemputan · check-in hotel · malam bebas`,
-a4:(c,t)=>`Tiba di ${c} pukul ${t} · penjemputan · transfer dan check-in hotel`,
+a2:(c,t)=>`Tiba di ${c} pukul ${t} · penjemputan · city tour dengan makan siang · check-in hotel setelah tur`,
+a3:(c,t)=>`Tiba di ${c} pukul ${t} · penjemputan · check-in hotel · jalan sore di pusat kota`,
+a4:(c,t)=>`Tiba di ${c} pukul ${t} · penjemputan · makan malam · check-in hotel`,
+a5:(c,t)=>`Tiba larut malam di ${c} pukul ${t} · penjemputan · transfer dan check-in hotel`,
 by:(c,t)=>`tiba di bandara ${c} pukul ${t}`,
 d1:(x)=>`Program pagi · check-out · transfer, ${x}`,
 d2:(x)=>`Check-out · transfer, ${x}`,
@@ -380,19 +382,19 @@ pbT:'Harga',pbX:'King Wings menghitung harga dari daftar persis ini — setiap u
 waP:'Kirim ke King Wings',csv:'Daftar peserta (Excel)',eChk:'Ada yang belum lengkap — lihat poin merah di atas.',
 trvL:'Peserta',rmL:'Kamar',flL:'Penerbangan internasional',flA:'dipesan oleh travel agen',flK:'dipesan oleh King Wings (tarif grup)',agentL:'Agen'});
 const B={
-u_tas:{c:'UZ',f:'TAS',s:'TAS',city:1,en:'Tashkent city tour: Hazrati Imam complex, Chorsu Bazaar, the metro, Amir Temur Square',id:'Tur kota Tashkent: Kompleks Hazrati Imam, Pasar Chorsu, metro, Lapangan Amir Temur'},
+u_tas:{c:'UZ',f:'TAS',s:'TAS',city:1,en:'Tashkent city tour: Hazrati Imam complex, Chorsu Bazaar, plov lunch at Besh Qozon, the metro, Amir Temur Square',id:'Tur kota Tashkent: Kompleks Hazrati Imam, Pasar Chorsu, makan siang plov di Besh Qozon, metro, Lapangan Amir Temur'},
 u_sday:{c:'UZ',f:'TAS',s:'TAS',en:'Samarkand day trip by Afrosiyob fast train: Registan, ziarah Imam al-Bukhari, Shah-i-Zinda · back to Tashkent',id:'Sehari ke Samarkand dengan kereta cepat Afrosiyob: Registan, ziarah Imam al-Bukhari, Shah-i-Zinda · kembali ke Tashkent'},
 u_tosam:{c:'UZ',f:'TAS',s:'SKD',en:'Afrosiyob fast train to Samarkand: Registan, Gur-e-Amir, Bibi-Khanym Mosque',id:'Kereta cepat Afrosiyob ke Samarkand: Registan, Gur-e-Amir, Masjid Bibi-Khanym'},
 u_sam:{c:'UZ',f:'SKD',s:'TAS',en:'Samarkand: ziarah Imam al-Bukhari, Shah-i-Zinda, Siyob Bazaar · evening train to Tashkent',id:'Samarkand: ziarah Imam al-Bukhari, Shah-i-Zinda, Pasar Siyob · kereta sore ke Tashkent'},
 u_tobuk:{c:'UZ',f:'TAS',s:'BHK',en:'Train to Bukhara: old town, Lyabi-Hauz, Poi-Kalyan',id:'Kereta ke Bukhara: kota tua, Lyabi-Hauz, Poi-Kalyan'},
 u_bukz:{c:'UZ',f:'BHK',s:'BHK',en:'Bukhara: ziarah Bahauddin Naqshband and the Seven Pirs',id:'Bukhara: ziarah Bahauddin Naqshband dan Tujuh Pir'},
 u_buksam:{c:'UZ',f:'BHK',s:'SKD',en:'Train Bukhara → Samarkand: Registan, Gur-e-Amir',id:'Kereta Bukhara → Samarkand: Registan, Gur-e-Amir'},
-u_free:{c:'UZ',f:'TAS',s:'TAS',en:'Tashkent: Magic City, shopping and free time',id:'Tashkent: Magic City, belanja dan waktu bebas'},
+u_free:{c:'UZ',f:'TAS',s:'TAS',en:'Tashkent: shopping and free time',id:'Tashkent: belanja dan waktu bebas'},
 k_city:{c:'KZ',f:'ALA',s:'ALA',city:1,en:'Almaty city tour: Panfilov Park, Zenkov Cathedral, Central Mosque, Kok-Tobe cable car',id:'Tur kota Almaty: Taman Panfilov, Katedral Zenkov, Masjid Pusat, kereta gantung Kok-Tobe'},
 k_shym:{c:'KZ',f:'ALA',s:'ALA',en:'Medeu and Shymbulak: cable car to the snowy mountains',id:'Medeu dan Shymbulak: kereta gantung ke pegunungan bersalju'},
 k_charyn:{c:'KZ',f:'ALA',s:'SATY',en:'Charyn Canyon (Valley of Castles) → Saty village',id:'Ngarai Charyn (Lembah Kastil) → desa Saty'},
 k_kolsai:{c:'KZ',f:'SATY',s:'ALA',en:'Kolsai and Kaindy lakes · back to Almaty',id:'Danau Kolsai dan Kaindy · kembali ke Almaty'},
-k_bao:{c:'KZ',f:'ALA',s:'ALA',sum:1,en:'Big Almaty Lake, turquoise water at 2,500 m (May–October)',id:'Danau Big Almaty, air toska di ketinggian 2.500 m (Mei–Oktober)'},
+k_bao:{c:'KZ',f:'ALA',s:'ALA',sum:1,en:'Big Almaty Lake, turquoise water at 2,500 m (May–October, passport required)',id:'Danau Big Almaty, air toska di ketinggian 2.500 m (Mei–Oktober, wajib bawa paspor)'},
 k_turgen:{c:'KZ',f:'ALA',s:'ALA',sum:1,en:'Turgen waterfalls and Assy plateau (May–October)',id:'Air terjun Turgen dan dataran tinggi Assy (Mei–Oktober)'},
 k_free:{c:'KZ',f:'ALA',s:'ALA',en:'Almaty: Green Bazaar, shopping and free time',id:'Almaty: Pasar Hijau, belanja dan waktu bebas'},
 g_city:{c:'KG',f:'BSZ',s:'BSZ',city:1,en:'Bishkek city tour: Ala-Too Square, Osh Bazaar, the Grand Mosque',id:'Tur kota Bishkek: Lapangan Ala-Too, Pasar Osh, Masjid Agung'},
@@ -407,6 +409,22 @@ g_chokrk:{c:'KG',f:'CHO',s:'KRK',en:'Skazka Canyon · eagle hunting show → Kar
 g_krk:{c:'KG',f:'KRK',s:'KRK',en:'Karakol: Dungan Mosque · Jeti-Oguz red rocks gorge',id:'Karakol: Masjid Dungan · ngarai batu merah Jeti-Oguz'},
 g_krkcho:{c:'KG',f:'KRK',s:'CHO',en:'Karakol → Skazka Canyon, eagle hunting show → Issyk-Kul resort',id:'Karakol → Ngarai Skazka, pertunjukan elang → resor Issyk-Kul'},
 g_krkbsz:{c:'KG',f:'KRK',s:'BSZ',en:'Karakol → north shore of Issyk-Kul → Bishkek (long drive)',id:'Karakol → pantai utara Issyk-Kul → Bishkek (perjalanan panjang)'},
+u_park:{c:'UZ',f:'TAS',s:'TAS',en:'Tashkent: Tashkent City Park · evening at Magic City',id:'Tashkent: Tashkent City Park · malam di Magic City'},
+u_amir:{c:'UZ',f:'TAS',s:'TAS',en:'Amirsoy mountain resort: cable car (weather permitting) · Chimgan · Charvak lake viewpoint · back to Tashkent',id:'Resor gunung Amirsoy: kereta gantung (tergantung cuaca) · Chimgan · panorama Danau Charvak · kembali ke Tashkent'},
+u_roadsam:{c:'UZ',f:'TAS',s:'SKD',en:'By road to Samarkand (about 4.5 h) · Registan in the evening',id:'Perjalanan darat ke Samarkand (sekitar 4,5 jam) · Registan di sore hari'},
+u_roadtas:{c:'UZ',f:'SKD',s:'TAS',en:'Samarkand: Gur-e-Amir, Shah-i-Zinda, Siyob Bazaar · by road back to Tashkent (about 4.5 h)',id:'Samarkand: Gur-e-Amir, Shah-i-Zinda, Pasar Siyob · perjalanan darat kembali ke Tashkent (sekitar 4,5 jam)'},
+k_charday:{c:'KZ',f:'ALA',s:'ALA',en:'Charyn Canyon day trip: Valley of Castles walk · lunch in Baiseit village · back to Almaty in the evening',id:'Sehari ke Ngarai Charyn: jalan di Lembah Kastil · makan siang di desa Baiseit · kembali ke Almaty sore hari'},
+k_kolchday:{c:'KZ',f:'ALA',s:'ALA',en:'Kolsai Lake and Charyn Canyon in one long day: early start, lunch on the way · back to Almaty late evening',id:'Danau Kolsai dan Ngarai Charyn dalam satu hari panjang: berangkat pagi, makan siang di perjalanan · kembali ke Almaty malam hari'},
+k_almar:{c:'KZ',f:'ALA',s:'ALA',en:'Alma-Arasan gorge and hot springs · First President Park · Kok-Tobe cable car',id:'Ngarai Alma-Arasan dan pemandian air panas · Taman Presiden Pertama · kereta gantung Kok-Tobe'},
+k_shymbaz:{c:'KZ',f:'ALA',s:'ALA',en:'Medeu and Shymbulak cable car · Green Bazaar · evening on Arbat',id:'Medeu dan kereta gantung Shymbulak · Pasar Hijau · malam di Arbat'},
+k_shop:{c:'KZ',f:'ALA',s:'ALA',en:'Almaty shopping: MEGA or Dostyk Plaza, Rakhat chocolate shop, Arbat · Kok-Tobe in the evening',id:'Belanja di Almaty: MEGA atau Dostyk Plaza, toko cokelat Rakhat, Arbat · Kok-Tobe di sore hari'},
+k_oiq:{c:'KZ',f:'ALA',s:'ALA',en:'Oi-Qaragai mountain resort: pine forest, Aktas gondola (weather permitting), snow fun in winter',id:'Resor gunung Oi-Qaragai: hutan pinus, gondola Aktas (tergantung cuaca), bermain salju di musim dingin'},
+k_issturg:{c:'KZ',f:'ALA',s:'ALA',sum:1,en:'Issyk Lake and Turgen gorge, start at 09:00 (May–October)',id:'Danau Issyk dan ngarai Turgen, mulai pukul 09:00 (Mei–Oktober)'},
+k_isshuns:{c:'KZ',f:'ALA',s:'ALA',sum:1,en:'Issyk Lake · Huns ethno-village: yurts, national games, lunch in a yurt (May–October)',id:'Danau Issyk · desa etnik Huns: yurt, permainan tradisional, makan siang di yurt (Mei–Oktober)'},
+k_toast:{c:'KZ',f:'ALA',s:'AST',en:'Flight Almaty → Astana (about 1.5 h) · Astana: Baiterek, Hazret Sultan Mosque, Khan Shatyr',id:'Penerbangan Almaty → Astana (sekitar 1,5 jam) · Astana: Baiterek, Masjid Hazret Sultan, Khan Shatyr'},
+k_ast:{c:'KZ',f:'AST',s:'AST',en:'Astana: Nur Alem sphere (EXPO), National Museum, Atameken park',id:'Astana: bola Nur Alem (EXPO), Museum Nasional, taman Atameken'},
+k_astback:{c:'KZ',f:'AST',s:'ALA',en:'Morning in Astana · flight Astana → Almaty (about 1.5 h)',id:'Pagi di Astana · penerbangan Astana → Almaty (sekitar 1,5 jam)'},
+g_cho:{c:'KG',f:'CHO',s:'CHO',en:'Issyk-Kul north shore: Cholpon-Ata petroglyphs · horse riding · lake walk',id:'Pantai utara Issyk-Kul: petroglif Cholpon-Ata · berkuda · jalan di tepi danau'},
 u_7l:{c:'UZ',f:'SKD',s:'SKD',en:'Day trip to Tajikistan: Seven Lakes in the Fann Mountains · back to Samarkand (Tajik entry rules apply)',id:'Sehari ke Tajikistan: Tujuh Danau di Pegunungan Fann · kembali ke Samarkand (berlaku aturan masuk Tajikistan)'},
 k_kokz:{c:'KZ',f:'ALA',s:'ALA',sum:1,en:'Kok-Zhailau hike: alpine meadows above Almaty, 4–5 h walk (May–October)',id:'Hiking Kok-Zhailau: padang rumput alpine di atas Almaty, jalan 4–5 jam (Mei–Oktober)'},
 k_tamg:{c:'KZ',f:'ALA',s:'ALA',en:'Tamgaly petroglyphs, UNESCO World Heritage site (day trip)',id:'Petroglif Tamgaly, situs Warisan Dunia UNESCO (perjalanan sehari)'},
@@ -428,9 +446,10 @@ KZ_ext:[[],['k_charyn'],['k_city','k_charyn'],['k_city','k_shym','k_charyn'],['k
 KG_ent:[[],['g_krkbsz'],['g_krkcho','g_back'],['g_krk','g_krkcho','g_back'],['g_krk','g_krkcho','g_back','g_city'],['g_krk','g_krkcho','g_back','g_city','g_ala']],
 KG_ext:[[],['g_tokrk'],['g_city','g_tokrk'],['g_city','g_issyk','g_chokrk'],['g_city','g_ala','g_issyk','g_chokrk'],['g_city','g_ala','g_issyk','g_chokrk','g_krk']]};
 const PLAN={UZ:[[],['u_tas'],['u_tas','u_sday'],['u_tas','u_tosam','u_sam'],['u_tas','u_tobuk','u_buksam','u_sam'],['u_tas','u_tobuk','u_bukz','u_buksam','u_sam'],['u_tas','u_tobuk','u_bukz','u_buksam','u_sam','u_free']],
-KZ:[[],['k_city'],['k_city','k_shym'],['k_city','k_charyn','k_kolsai'],['k_city','k_shym','k_charyn','k_kolsai'],['k_city','k_shym','k_charyn','k_kolsai','k_bao'],['k_city','k_shym','k_charyn','k_kolsai','k_bao','k_turgen']],
+KZ:[[],['k_city'],['k_city','k_shym'],['k_city','k_charyn','k_kolsai'],['k_city','k_shym','k_charyn','k_kolsai'],['k_city','k_shym','k_charyn','k_kolsai','k_almar'],['k_city','k_shym','k_charyn','k_kolsai','k_almar','k_issturg']],
 KG:[[],['g_city'],['g_city','g_ala'],['g_city','g_issyk','g_back'],['g_city','g_issyk','g_skazka','g_back'],['g_city','g_ala','g_issyk','g_skazka','g_back'],['g_city','g_ala','g_issyk','g_skazka','g_back','g_free']]};
 const FREE={UZ:'u_free',KZ:'k_free',KG:'g_free'};
+const WALT={k_bao:'k_oiq',k_turgen:'k_almar',k_issturg:'k_almar',k_isshuns:'k_shop',k_kokz:'k_shop',k_altyn:'k_charday',k_aktau:'k_free'};
 const ROAD={'KZ>KG':1,'KG>KZ':1};
 const W={UZ:1.4,KZ:1.2,KG:1};
 const ARRF=[
@@ -583,7 +602,7 @@ function build(){
   S.cnt=c;S.cntKey=key;S.edits={};S.mn=mn;
  }
  const winter=WINTER=[11,12,1,2,3,4].includes(new Date(D0(S.ad)).getUTCMonth()+1);
- P.push({k:'arr',fix:1,c:ac,s:A.c,txt:(h=>h<360?t('a1'):h<720?t('a2'):h<1080?t('a3'):t('a4'))(hm(A.t))(pl(A.c),A.t)});
+ P.push({k:'arr',fix:1,c:ac,s:A.c,txt:(h=>h<360?t('a1'):h<720?t('a2'):h<1080?t('a3'):h<1260?t('a4'):t('a5'))(hm(A.t))(pl(A.c),A.t)});
  route.forEach((c,i)=>{
   let n=S.cnt[i];
   const prev=i>0?route[i-1]:null,m=MODE[i],ent=m==='kegen'?'kegen':'',ext=MODE[i+1]==='kegen'?'kegen':'';
@@ -595,7 +614,7 @@ function build(){
   const tb=ent?PX[c+'_ent']:ext?PX[c+'_ext']:null;
   let base=tb?tb[Math.min(n,5)].slice():PLAN[c][Math.min(n,6)].slice();
   while(base.length<n){if(ext)base.splice(1,0,FREE[c]);else base.push(FREE[c])}
-  base.forEach((id,j)=>{let x=id;if(winter&&B[x].sum)x=FREE[c];
+  const used=new Set(base);base.forEach((id,j)=>{let x=id;if(winter&&B[x].sum){const a=WALT[x];x=(a&&!used.has(a))?a:FREE[c];used.add(x)}
    const ek=c+i+'_'+j;const e=S.edits[ek];
    const d={k:'blk',c,seg:i,ek,id:e&&e.id?e.id:x,off:e&&e.off};
    if(j===0&&prev&&m==='fly'){d.pre=t('fly')(pl(BASE[prev]),pl(BASE[c]));d.pf=BASE[prev]}
@@ -680,6 +699,7 @@ function draw(){
   </div>`}).join('');
  $('days').innerHTML=h;
  const nights={};P.forEach((d,i)=>{if(i===P.length-1)return;const s=sleepOf(d,i);if(s&&s!=='AIR')nights[s]=(nights[s]||0)+1});
+ if(!S.prog&&P.length&&hm(arrInfo().t)<360){const s0=P[0].s;if(s0&&s0!=='AIR')nights[s0]=(nights[s0]||0)+1}
  if(S.prog){const g=PROGS.find(x=>x.k===S.prog);$('stay').innerHTML=`<span style="background:none;padding-left:0;color:var(--mut)">${t('stays')}</span>`+g.st[L].map(x=>`<span>${esc(x[0])} · ${x[1]} ${x[1]>1?t('night'):t('night1')}</span>`).join('')}
  else $('stay').innerHTML=P.length?`<span style="background:none;padding-left:0;color:var(--mut)">${t('stays')}</span>`+Object.keys(nights).map(k=>`<span>${pl(k)} · ${nights[k]} ${nights[k]>1?t('night'):t('night1')}</span>`).join(''):'';
  const pm=Object.keys(errs).length?[]:(P.length?[['okm',t('okAll')]]:[]);
