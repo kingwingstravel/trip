@@ -52,6 +52,11 @@ MOUNT={'medeu':('Medeu',43.157,77.059),'shymbulak':('Shymbulak',43.128,77.081),'
 # связь по местам (Виталий, 11.11.2026) — ключ текста в шаблоне sg_<код>
 SIG={'skazka':'sk','fairy tale':'sk','tash-rabat':'tr','tash rabat':'tr','kel-suu':'ks','kol-suu':'ks','son-kul':'sn','song-kol':'sn','son kul':'sn'}
 HOLY=re.compile(r'mosque|masjid|mausoleum|madrasa|madrassa|khast[- ]imam|hazrat|shrine|imam |shakhi|shah-i|yasawi|yassawi|naqshband|bahauddin|ziarah|ziyarat',re.I)
+BAO_RE=re.compile(r'big almaty lake|almaty lake|большое алматинское|\bбао\b|\bbao\b')
+BAO_PASS={'en':'🛂 PASSPORT REQUIRED: Big Almaty Lake is a border zone — every tourist must carry their own original passport (no copies, no photos). Without a passport you will not be allowed through the checkpoint.',
+ 'id':'🛂 WAJIB MEMBAWA PASPOR: Danau Big Almaty berada di zona perbatasan — setiap wisatawan wajib membawa paspor aslinya sendiri (bukan fotokopi, bukan foto). Tanpa paspor Anda tidak akan diizinkan melewati pos pemeriksaan.',
+ 'ms':'🛂 WAJIB BAWA PASPORT: Tasik Big Almaty terletak di zon sempadan — setiap pelancong mesti membawa pasport asli sendiri (bukan salinan, bukan gambar). Tanpa pasport anda tidak dibenarkan melepasi pusat pemeriksaan.',
+ 'ru':'🛂 ПАСПОРТ ОБЯЗАТЕЛЕН: Большое Алматинское озеро — пограничная зона, у каждого туриста должен быть свой оригинал паспорта (не копия и не фото). Без паспорта через пост не пропустят.'}
 def _en(o): return (o.get('en') if isinstance(o,dict) else o) or ''
 last_city=None
 for i,d in enumerate(G.get('days',[])):
@@ -76,6 +81,13 @@ for i,d in enumerate(G.get('days',[])):
         sg=sorted({v for k,v in SIG.items() if k in text})
         if sg: d['sig']=sg
     if city: last_city=city
+    # 07.12.2026 владелец «очень важно»: БАО — пограничная зона, у каждого туриста свой паспорт. Всегда первой строкой «Важно сегодня».
+    if BAO_RE.search(text):
+        imp=d.get('imp') if isinstance(d.get('imp'),dict) else {'en':d.get('imp') or ''}
+        if 'PASSPORT REQUIRED' not in (imp.get('en') or ''):
+            for lg in set(list(imp.keys())+['en']+[x for x in G.get('langs',[])]):
+                t=BAO_PASS.get(lg,BAO_PASS['en']);imp[lg]=(t+' '+(imp.get(lg) or imp.get('en') or '')).strip()
+            d['imp']=imp
 # --- 📍 места сбора (решение владельца 13.11.2026): days[i].pts=[{t,n:{en,..},lat,lon,ph}] или days[i].back — текст клетки «Сбор обратно»
 # строка: «12:30 Green Bazaar, main entrance 43.2630, 76.9531» (координаты или ссылка Google Maps с @lat,lon / q=lat,lon); каждая строка — отдельная точка
 CO=re.compile(r'(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})')
