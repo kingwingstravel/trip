@@ -413,7 +413,7 @@ def build_group(grp):
             try: pid = 'p%02d' % int(re.sub(r'\D', '', at(r, 0)) or len(people) + 1)
             except ValueError: pid = 'p%02d' % (len(people) + 1)
             p = {'id': pid, 'name': nm}
-            rooms = {str(k): at(r, ci) for ci, k in roomcol.items() if at(r, ci)}
+            rooms = {str(k): noq(at(r, ci)) for ci, k in roomcol.items() if noq(at(r, ci))}   # 07.12: «507 ?» туристам не показываем
             if rooms: p['rooms'] = rooms
             tk = []
             for line in at(r, 8).splitlines():
