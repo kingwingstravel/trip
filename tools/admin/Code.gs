@@ -1212,7 +1212,7 @@ function calcFiles_(gid) {
     var fs = folder.getFiles();
     while (fs.hasNext()) { var f = fs.next(), n = f.getName(), mt = f.getMimeType();
       if (/^~\$/.test(n)) continue;
-      if (/^itinerary en/i.test(n) && mt === MimeType.GOOGLE_DOCS) { r.en = { id: f.getId(), name: n, url: f.getUrl(), upd: f.getLastUpdated().getTime() }; continue; }
+      if (/^itinerary en/i.test(n) && mt === MimeType.GOOGLE_DOCS) { r.en = { id: f.getId(), name: n, url: f.getUrl(), upd: f.getLastUpdated().getTime(), fmt: f.getDescription() === 'kw-html' }; continue; }
       if (where === 'from') { if (/pdf|word|document|text/.test(mt) || mt === MimeType.GOOGLE_DOCS) add(r.itin, f); continue; }
       if (/spreadsheet|excel/.test(mt) && CALC_RX.test(n)) add(r.calc, f);
       else if (/вводн/i.test(n)) add(r.intro, f);
@@ -1317,28 +1317,72 @@ function isEnglish_(t) {
 // перевод итинерари: создаёт/обновляет «Itinerary EN — <группа>» в Personal. Названия мест не переводятся (в «…» и с заглавной — как есть, по возможности).
 function calcTranslate_(gid, force) {
   var r = calcFiles_(gid), src = r.itin[0]; if (!src) return { none: true };
-  if (r.en && !force && r.en.upd >= src.upd) return { en: r.en, same: true };
+  if (r.en && r.en.fmt && !force && r.en.upd >= src.upd) return { en: r.en, same: true };
   var t = docText_(src.id, src.mime);
   if (isEnglish_(t)) return { english: true, src: src, text: t.slice(0, 60000) };
-  var parts = [], buf = '';
-  t.split(/\n/).forEach(function (l) { if ((buf + l).length > 4500) { parts.push(buf); buf = ''; } buf += l + '\n'; }); if (buf) parts.push(buf);
-  var out = parts.map(function (p) { try { return LanguageApp.translate(p, '', 'en'); } catch (e) { Utilities.sleep(800); return LanguageApp.translate(p, '', 'en'); } }).join('\n');
-  var dest = r.personal ? DriveApp.getFolderById(r.personal) : DriveApp.getFolderById(gid), doc;
+  var dest = r.personal || gid;
   var title = 'Itinerary EN — ' + DriveApp.getFolderById(gid).getName() + ' (перевод ' + Utilities.formatDate(new Date(), 'Asia/Almaty', 'dd.MM') + ')';
-  if (r.en) { doc = DocumentApp.openById(r.en.id); doc.setName(title); doc.getBody().clear(); }
-  else { doc = DocumentApp.create(title); DriveApp.getFileById(doc.getId()).moveTo(dest); }
-  var b = doc.getBody();
-  b.appendParagraph('Automatic translation (Google) of: ' + src.name).setItalic(true);
-  b.appendParagraph('Original: ' + src.url).setItalic(true);
-  out.split(/\n/).forEach(function (l) { b.appendParagraph(l).setItalic(false); });
-  doc.saveAndClose();
-  return { en: { id: doc.getId(), name: title, url: doc.getUrl() }, src: src, text: out.slice(0, 60000) };
+  // v36: переводим документ целиком с таблицами и заголовками (HTML), а не строки по одной
+  var html = translateHtml_(docHtml_(src.id, src.mime));
+  var head = '<p><i>Automatic translation (Google) of: ' + src.name.replace(/[<&]/g, '') + '</i></p><p><i>Original: <a href="' + src.url + '">' + src.url + '</a></i></p>';
+  var id = htmlToDoc_('<html><head><meta charset="utf-8"></head><body>' + head + html + '</body></html>', title, dest);
+  if (r.en) try { DriveApp.getFileById(r.en.id).setTrashed(true); } catch (e) {}
+  var doc = DocumentApp.openById(id), out = doc.getBody().getText();
+  return { en: { id: id, name: title, url: doc.getUrl(), fmt: true }, src: src, text: out.slice(0, 60000), html: html.slice(0, 400000) };
+}
+function htmlToDoc_(html, name, parent) {
+  var tk = ScriptApp.getOAuthToken(), bd = 'kw' + Date.now();
+  var meta = JSON.stringify({ name: name, mimeType: 'application/vnd.google-apps.document', parents: [parent], description: 'kw-html' });
+  var body = '--' + bd + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + bd + '\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n' + html + '\r\n--' + bd + '--';
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'post', contentType: 'multipart/related; boundary=' + bd,
+    headers: { Authorization: 'Bearer ' + tk }, payload: Utilities.newBlob(body).getBytes(), muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Не получилось сохранить перевод: ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText()).id;
+}
+// HTML документа → английский кусками (абзацы и таблицы целиком; большие таблицы — по строкам), разметка сохраняется
+function translateHtml_(h) {
+  h = h.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/\s(class|style|id|dir)="[^"]*"/gi, '').replace(/<\/?span>/gi, '').replace(/<p>\s*<\/p>/gi, '');
+  var tk = h.match(/<table[\s\S]*?<\/table>|<(p|h[1-6]|ul|ol|div)\b[\s\S]*?<\/\1>/gi) || [h], LIM = 4000, chunks = [], buf = '';
+  var push = function (x) { if (buf && (buf + x).length > LIM) { chunks.push(buf); buf = ''; } buf += x; };
+  tk.forEach(function (x) {
+    if (x.length <= LIM || !/^<table/i.test(x)) { push(x); return; }
+    if (buf) { chunks.push(buf); buf = ''; }
+    var rows = x.match(/<tr[\s\S]*?<\/tr>/gi) || [], g = '';
+    rows.forEach(function (rw) { if (g && (g + rw).length > LIM) { chunks.push('<table>' + g + '</table>'); g = ''; } g += rw; });
+    if (g) chunks.push('<table>' + g + '</table>');
+  });
+  if (buf) chunks.push(buf);
+  return chunks.map(function (c) {
+    try { return LanguageApp.translate(c, '', 'en', { contentType: 'html' }); }
+    catch (e) { Utilities.sleep(800); return LanguageApp.translate(c, '', 'en', { contentType: 'html' }); }
+  }).join('');
 }
 function api_calcItin(gid, force) {
   var r = calcTranslate_(gid, !!force);
   if (r.none) return { none: true };
   if (r.same) { r.text = DocumentApp.openById(r.en.id).getBody().getText().slice(0, 60000); r.src = calcFiles_(gid).itin[0]; }
   return r;
+}
+// v36 (10.12.2026, владелец: «текст один за другим — бардак»): вводные и итинерари показываем как документ — с таблицами и заголовками
+function docHtml_(fileId, mime) {
+  var tk = ScriptApp.getOAuthToken(), id = fileId, tmp = null;
+  if (mime !== MimeType.GOOGLE_DOCS) {
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + fileId + '/copy?fields=id', { method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + tk }, payload: JSON.stringify({ mimeType: 'application/vnd.google-apps.document', name: 'tmp-view-' + Date.now() }), muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) throw new Error('Не получилось открыть файл: ' + r.getContentText().slice(0, 200));
+    id = tmp = JSON.parse(r.getContentText()).id;
+  }
+  try {
+    var e = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + id + '/export?mimeType=text%2Fhtml', { headers: { Authorization: 'Bearer ' + tk }, muteHttpExceptions: true });
+    if (e.getResponseCode() >= 300) throw new Error('Не получилось показать файл: ' + e.getContentText().slice(0, 200));
+    var h = e.getContentText('UTF-8');
+    h = h.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+="[^"]*"/gi, '');
+    var st = (h.match(/<style[\s\S]*?<\/style>/gi) || []).join(''), b = (h.match(/<body[^>]*>([\s\S]*)<\/body>/i) || [0, h])[1];
+    return (st + b).slice(0, 400000);
+  } finally { if (tmp) try { DriveApp.getFileById(tmp).setTrashed(true); } catch (x) {} }
+}
+function api_calcDocHtml(fileId) {
+  var f = DriveApp.getFileById(fileId); return docHtml_(fileId, f.getMimeType());
 }
 function api_calcIntroText(fileId) {
   var f = DriveApp.getFileById(fileId); return docText_(fileId, f.getMimeType()).slice(0, 60000);
@@ -1350,7 +1394,7 @@ function calcAutoHourly() {
     if (g.upd < lim || n > 15) return;
     try { var r = calcFiles_(g.id);
       if (!r.calc.length) { calcMake_(g.id); n++; }
-      if (r.itin.length && (!r.en || r.en.upd < r.itin[0].upd)) calcTranslate_(g.id, false);
+      if (r.itin.length && (!r.en || !r.en.fmt || r.en.upd < r.itin[0].upd)) { calcTranslate_(g.id, false); n++; }
     } catch (e) { console.error('calc auto ' + g.name + ': ' + e); }
   });
   return n;
