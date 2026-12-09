@@ -157,6 +157,15 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .ri:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(26,31,71,.08)}.ri .rt{display:flex;width:100%;align-items:center;gap:6px}.ri .rt b{flex:1}.ri em{font-style:normal;font-weight:800;color:#8A5B00}.ri.y em{color:var(--ok)}.ri small{color:var(--muted)}
 .rdy+.ops{margin-top:16px}
 .ri.y{background:#F0FAF4;border-color:#A8DCC0}.ri.o{background:#FFF8E6;border-color:#F1D48A}
+.cl{padding:4px 18px}.cl .gr{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid #EEF1F6;cursor:pointer;transition:background .15s}.cl .gr:last-child{border-bottom:0}.cl .gr:hover{background:#F7F9FD}
+.cnt{font-size:14px;font-weight:600;color:var(--muted);background:#EEF1F6;border-radius:99px;padding:2px 9px;vertical-align:middle}.mu{color:var(--muted)}
+.cwrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;margin-top:16px;align-items:start}.cwrap.off{grid-template-columns:1fr}.cwrap.off .cside{display:none}
+.calc{border-top:4px solid #1A1F47}.cfile{display:flex;gap:12px;align-items:center;margin:12px 0 4px;padding:12px 14px;background:#F4F7FC;border-radius:12px}.cfile small{display:block;color:var(--muted)}
+.cprev{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid #E3E8F0;background:#fff;height:640px}.cprev iframe{width:100%;height:100%;border:0}
+.cempty{text-align:center;padding:36px 12px}.cside{position:sticky;top:12px}.side{padding:14px;max-height:calc(100vh - 40px);display:flex;flex-direction:column}
+.sseg{margin:0 0 10px}.sseg button{flex:1}#sdb{overflow:auto;min-height:200px}.sdh{padding:8px 0 10px;border-bottom:1px solid #EEF1F6;margin-bottom:10px}.sdh small{color:var(--muted)}
+.sdt{white-space:pre-wrap;font-size:14px;line-height:1.55}.btn.sm{padding:6px 10px;font-size:13px}.both>div{padding-bottom:12px;margin-bottom:12px;border-bottom:2px dashed #E3E8F0}.both .sdt{max-height:42vh;overflow:auto}
+@media (max-width:1100px){.cwrap{grid-template-columns:1fr}.cside{position:static}.cprev{height:420px}}
 @media (max-width:820px){.ops{grid-template-columns:1fr}.gr{flex-wrap:wrap}.chs{justify-content:flex-start;flex-basis:100%}.arr{display:none}.ops-top .btn{width:100%;justify-content:center}.hdr{flex-wrap:wrap}.hdr>div{flex:1 1 100%!important}}
 </style>
 </head>
@@ -165,6 +174,7 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
   <aside>
     <div class="brand">King Wings<small>Админка сайта</small></div>
     <button class="nav on" data-v="hub"><i>⌂</i><span>Главная</span></button>
+    <button class="nav" data-v="calc"><i>🧮</i><span>Расчёт</span></button>
     <button class="nav" data-v="ops"><i>⚙️</i><span>Операционка</span></button>
     <button class="nav" data-v="meals"><i>🍽</i><span>Рестораны групп</span></button>
     <button class="nav" data-v="ana"><i>📊</i><span>Аналитика</span></button>
@@ -215,6 +225,8 @@ async function render(){
  if(view==='gallery')return vGallery();
  if(view==='more')return vMore();
  if(view==='pins')return vPins();
+ if(view==='calc')return vCalc();
+ if(view.indexOf('cg:')===0)return vCalcG(view.slice(3));
  if(view==='ops')return vOps();
  if(view==='meals')return vMeals();
  if(view.indexOf('og:')===0)return vOpsG(view.slice(3));
@@ -1183,6 +1195,82 @@ function bkBind(o,root){const x=o.bk;
   const g=d[a],T=a==='guide'?'Гид':'Транспорт';
   dlg(`<h2>${a==='guide'?'🧑 Гид':'🚌 Водитель'}</h2><label class="f">${a==='guide'?'Имя гида':'Водитель или компания'}</label><input class="t" id="g1" value="${esc(g.name||'')}">${a==='transport'?`<label class="f">Машина <small>например, автобус 30 мест</small></label><input class="t" id="g3" value="${esc(g.car||'')}">`:''}<label class="f">Телефон</label><input class="t" id="g2" type="tel" value="${esc(g.phone||'')}"><div class="row" style="margin-top:14px"><button class="btn main" id="gs">Сохранить</button><span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button></div>`);
   $('#gs').onclick=()=>{g.name=$('#g1').value.trim();g.phone=$('#g2').value.trim();if(a==='transport')g.car=$('#g3').value.trim();close_();sv(T+': '+(g.name||'снят'))}})}
+/* ---------- 🧮 Расчёт (v31, 10.12.2026, владелец) ---------- */
+let CALC=null,CG=null,cSide=localStorage.getItem('kwSide')||'it',cSideOff=false;
+const CST={draft:['📝 Черновик','#EEF1F6','#4A5568'],quoted:['📤 Отправлен партнёру','#EAF1FD','var(--blue)'],ok:['✅ Confirmed','#E3F5EC','var(--ok)']};
+function cRow(g,warn){return `<button class="gr cg" data-cg="${g.id}"><div class="nm"><b>${esc(g.name)}</b><small>${g.kind==='B2C'?'<span class="tg c" style="margin:0 6px 0 0">B2C</span>':''}${esc(g.who)}${g.month?' · '+esc(g.month):''}${rng(g)?' · '+rng(g):''} · ${ago(g.upd)}</small></div>${warn?'<span class="pill warn">📝 Расчёт не готов</span>':`<span class="pill" style="background:${CST[g.stage][1]};color:${CST[g.stage][2]}">${CST[g.stage][0]}</span>`}<span class="arr">›</span></button>`}
+async function vCalc(fresh){
+ m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>🧮 Расчёт</h1><p>Папки <b>Drafted</b>, <b>Quoted</b> и подтверждённые группы, где расчёта ещё нет — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="crf">↻ Обновить</button><button class="btn main" id="cnew">＋ Новый расчёт</button></div><div id="cb"><div class="skel"></div><div class="skel" style="margin-top:12px"></div></div></div>`;
+ $('#crf').onclick=()=>{CALC=null;vCalc(true)};$('#cnew').onclick=calcNew;
+ try{if(!CALC||fresh)CALC=await call('api_calc',!!fresh)}catch(e){return err(e)}
+ const lim=Date.now()-60*864e5,Q=CALC.quoted.filter(g=>g.upd>=lim),Qold=CALC.quoted.filter(g=>g.upd<lim);
+ let h='';
+ if(CALC.conf.length)h+=`<h2>✅ Подтверждены — расчёт не готов <small class="cnt">${CALC.conf.length}</small></h2><div class="card cl">${CALC.conf.map(g=>cRow(g,1)).join('')}</div>`;
+ h+=`<h2>📝 Черновики · Drafted <small class="cnt">${CALC.draft.length}</small></h2><div class="card cl">${CALC.draft.map(g=>cRow(g)).join('')||'<p class="mu" style="margin:6px 0">Пусто. «＋ Новый расчёт» — и папка появится здесь и на компьютере.</p>'}</div>`;
+ h+=`<h2>📤 Отправлены партнёру · Quoted <small class="cnt">${CALC.quoted.length}</small></h2><div class="card cl">${Q.map(g=>cRow(g)).join('')||'<p class="mu" style="margin:6px 0">За последние 2 месяца нет.</p>'}${Qold.length?`<details><summary class="mu" style="cursor:pointer;padding:10px 0">Старее 2 месяцев · ${Qold.length} ▾</summary>${Qold.map(g=>cRow(g)).join('')}</details>`:''}</div>`;
+ h+=`<p class="mu" style="font-size:14px;margin-top:16px">Папка = статус. Переложили папку на компьютере — здесь поменяется сама (кнопка «↻ Обновить»). Новым группам робот сам кладёт калькулятор-черновик и переводит итинерари на английский — раз в час, без Claude.</p>`;
+ $('#cb').innerHTML=h;
+ m.querySelectorAll('[data-cg]').forEach(b=>b.onclick=()=>{view='cg:'+b.dataset.cg;render();window.scrollTo(0,0)});
+}
+function calcNew(){const ag=[...new Set([...(CALC?[...CALC.draft,...CALC.quoted,...CALC.conf]:[]),...(OPS?[...OPS.work,...OPS.done]:[])].filter(g=>g.kind!=='B2C').map(g=>g.who))].filter(Boolean).sort();
+ dlg(`<h2>＋ Новый расчёт</h2><p class="mu" style="margin:0 0 6px">Папка появится в <b>Drafted</b> на Диске и через минуту на компьютере. Внутри — From партнёра, Personal и калькулятор.</p>
+ <label class="f">Тип</label><div class="seg" style="margin:0"><button class="on" data-k="B2B">🤝 B2B</button><button data-k="B2C">👤 B2C</button></div>
+ <label class="f" id="cwl">Партнёр <small>как папка на компьютере</small></label><input class="t" id="cw" list="cwa" placeholder="Sanjar"><datalist id="cwa">${ag.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
+ <label class="f">Название группы <small>как пишете на компьютере</small></label><input class="t" id="cn" placeholder="10-15 Jan. Almaty 12 Pax">
+ <div class="row" style="margin-top:16px"><button class="btn ghost" onclick="close_()">Отмена</button><span class="sp"></span><button class="btn main" id="cgo">Создать и открыть</button></div>`);
+ let kind='B2B';$('#dlg').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;$('#dlg').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b));$('#cwl').innerHTML=kind==='B2C'?'Страна <small>как папка: INDIA, UAE…</small>':'Партнёр <small>как папка на компьютере</small>'});
+ $('#cgo').onclick=async()=>{$('#cgo').disabled=true;$('#cgo').textContent='Создаю…';try{const r=await call('api_calcNew',{kind,who:$('#cw').value,name:$('#cn').value});close_();toast('✅ Создано: '+r.path);CALC=null;view='cg:'+r.id;render()}catch(e){err(e);$('#cgo').disabled=false;$('#cgo').textContent='Создать и открыть'}}}
+async function vCalcG(id){
+ m.innerHTML=`<div class="view"><button class="btn ghost" id="cgb">← Расчёт</button><div id="cgc" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:420px"></div></div></div>`;
+ $('#cgb').onclick=()=>go('calc');
+ try{CG=await call('api_calcGroup',id)}catch(e){return err(e)}
+ CG.itin=null;CG.introList=CG.intro||[];CG.intro=null;cgDraw();cgLoadSide()}
+function cgDraw(){const x=CG,g=x.g,c=x.calc[0],st=CST[g.stage]||['● Папка','#F1F3F7','var(--muted)'];
+ const btn=g.stage==='draft'?`<button class="btn" data-mv="quoted">📤 Отправил партнёру → Quoted</button><button class="btn main" data-mv="ok">✅ Партнёр подтвердил → Confirmed</button>`:g.stage==='quoted'?`<button class="btn main" data-mv="ok">✅ Партнёр подтвердил → Confirmed</button>`:g.stage==='ok'?`<button class="btn" id="cgops">⚙️ Открыть в Операционке</button>`:'';
+ let h=`<div class="card"><div class="row hdr" style="align-items:flex-start"><div style="flex:1;min-width:0"><h1 style="margin:0">${esc(g.name)}</h1><p style="margin:2px 0 0;color:var(--muted)">${g.kind==='B2C'?'<span class="tg c" style="margin:0 8px 0 0">B2C</span>':''}${esc(g.who||'')}${g.stageName?' · '+esc(g.stageName):''}${g.month?' / '+esc(g.month):''}${rng(g)?' · '+rng(g):''}</p></div>
+  <span class="pill" style="background:${st[1]};color:${st[2]};font-size:15px;padding:8px 14px">${st[0]}</span></div>
+  <div class="btns">${btn}<span class="sp"></span><a class="btn ghost" href="${esc(g.folder)}" target="_blank">📂 Папка группы ↗</a></div></div>
+ <div class="cwrap ${cSideOff?'off':''}"><div class="cmain"><div class="card calc">
+  <div class="row"><h2 style="margin:0">🧮 Калькулятор</h2><span class="sp"></span>${c?`<span class="mu" style="font-size:13px">изменён ${ago(c.upd)}</span>`:''}</div>
+  ${c?`<div class="cfile"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><small>Calculator + Partner Summary — в одном файле, вкладки внизу</small></div></div>
+   <div class="btns"><a class="btn main" href="${esc(c.url)}" target="_blank">✏️ Открыть калькулятор ↗</a><button class="btn" id="crc">🔁 Пересчитать (v${x.calc.length+1})</button><button class="btn ghost" id="cside">${cSideOff?'⇤ Показать итинерари и вводные':'⇥ Скрыть панель'}</button><button class="btn ghost" id="cpop">📌 Открыть рядом</button></div>
+   <div class="cprev"><iframe src="https://drive.google.com/file/d/${esc(c.id)}/preview" loading="lazy" title="Калькулятор"></iframe></div>
+   <p class="mu" style="font-size:13px;margin:8px 0 0">Здесь калькулятор только для просмотра — считаете в Excel на компьютере или кнопкой «Открыть калькулятор». После сохранения обновится сам.</p>
+   ${x.calc.length>1?`<details style="margin-top:10px"><summary class="mu" style="cursor:pointer">Прошлые версии · ${x.calc.length-1} ▾</summary>${x.calc.slice(1).map(f=>`<div class="kv"><div style="flex:1;min-width:0">${esc(f.name)}<br><small class="mu">${ago(f.upd)}</small></div><a class="btn ghost" href="${esc(f.url)}" target="_blank">Открыть ↗</a></div>`).join('')}</details>`:''}`
+  :`<div class="cempty"><b>Калькулятора в папке ещё нет.</b><p class="mu" style="margin:4px 0 12px">Нажмите — в Personal группы ляжет чистая копия вашего калькулятора.</p><button class="btn main" id="cmk">🧮 Посчитать</button></div>`}
+ </div></div>
+ <div class="cside"><div class="card side"><div class="seg sseg"><button data-sd="it" class="${cSide==='it'?'on':''}">Итинерари</button><button data-sd="in" class="${cSide==='in'?'on':''}">Вводные</button><button data-sd="both" class="${cSide==='both'?'on':''}">Оба</button></div><div id="sdb"></div></div></div></div>`;
+ $('#cgc').innerHTML=h;sideDraw();
+ m.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{cSide=b.dataset.sd;try{localStorage.setItem('kwSide',cSide)}catch(e){}m.querySelectorAll('[data-sd]').forEach(z=>z.classList.toggle('on',z===b));sideDraw()});
+ m.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>cgMove(b.dataset.mv));
+ const o=$('#cgops');if(o)o.onclick=()=>{view='og:'+g.id;render()};
+ const mk=$('#cmk');if(mk)mk.onclick=async()=>{mk.disabled=true;mk.textContent='Кладу копию…';try{const f=await call('api_calcMake',g.id);toast('🧮 Калькулятор в папке: '+f.name);CALC=null;const it=CG.itin,inn=CG.intro,il=CG.introList;CG=await call('api_calcGroup',g.id);CG.itin=it;CG.intro=inn;CG.introList=il;cgDraw()}catch(e){err(e);mk.disabled=false}};
+ const rc=$('#crc');if(rc)rc.onclick=async()=>{if(!confirm('Сделать новую версию калькулятора (копия текущего)? Старый файл останется как есть.'))return;rc.disabled=true;try{const f=await call('api_calcRecount',g.id,c.id);toast('🔁 Новая версия: '+f.name);const it=CG.itin,inn=CG.intro,il=CG.introList;CG=await call('api_calcGroup',g.id);CG.itin=it;CG.intro=inn;CG.introList=il;cgDraw()}catch(e){err(e);rc.disabled=false}};
+ const sd=$('#cside');if(sd)sd.onclick=()=>{cSideOff=!cSideOff;cgDraw()};
+ const pp=$('#cpop');if(pp)pp.onclick=sidePop;
+}
+function sideHtml(k){const x=CG;
+ if(k==='it'){const t=x.itin;if(!t)return '<div class="skel" style="height:200px"></div><p class="mu" style="font-size:13px">Читаю итинерари партнёра… если он не на английском — перевожу (до минуты).</p>';
+  if(t.none)return `<p class="mu">В папке «From …» нет итинерари партнёра (PDF или Word).</p>`;
+  if(t.err)return `<p style="color:var(--bad)">${esc(t.err)}</p>`;
+  return `<div class="sdh"><small>${t.english?'Итинерари на английском':'🌐 Перевод на английский (Google)'} · ${esc(t.src&&t.src.name||'')}</small><div class="btns" style="margin-top:6px">${t.src?`<a class="btn ghost sm" href="${esc(t.src.url)}" target="_blank">Оригинал ↗</a>`:''}${t.en?`<a class="btn ghost sm" href="${esc(t.en.url)}" target="_blank">Перевод ↗</a><button class="btn ghost sm" id="retr">↻ Перевести заново</button>`:''}</div></div><div class="sdt">${esc(t.text||'')}</div>`}
+ const L=x.intro;if(!x.introList||!x.introList.length)return `<p class="mu">«Вводных данных» в папке группы пока нет.</p>`;
+ if(L==null)return '<div class="skel" style="height:200px"></div>';
+ return `<div class="sdh"><small>📝 ${esc(x.introList[0].name)}</small><div class="btns" style="margin-top:6px"><a class="btn ghost sm" href="${esc(x.introList[0].url)}" target="_blank">Открыть файл ↗</a></div></div><div class="sdt">${esc(L)}</div>`}
+function sideDraw(){const b=$('#sdb');if(!b)return;b.innerHTML=cSide==='both'?`<div class="both"><div>${sideHtml('it')}</div><div>${sideHtml('in')}</div></div>`:sideHtml(cSide);
+ const r=$('#retr');if(r)r.onclick=async()=>{r.disabled=true;r.textContent='Перевожу…';try{CG.itin=await call('api_calcItin',CG.g.id,true);sideDraw()}catch(e){err(e)}};if(SPW&&!SPW.closed)sidePopFill()}
+async function cgLoadSide(){const x=CG;
+ if(x.introList&&x.introList.length)call('api_calcIntroText',x.introList[0].id).then(t=>{if(CG===x){x.intro=t;sideDraw()}}).catch(e=>{if(CG===x){x.intro='Не удалось прочитать: '+(e.message||e);sideDraw()}});
+ call('api_calcItin',x.g.id,false).then(t=>{if(CG===x){x.itin=t;sideDraw()}}).catch(e=>{if(CG===x){x.itin={err:'Не удалось прочитать итинерари: '+(e.message||e)};sideDraw()}})}
+let SPW=null;
+function sidePop(){SPW=window.open('','kwside','width=520,height=900');if(!SPW)return toast('Браузер не дал открыть окно — разрешите всплывающие окна',1);sidePopFill()}
+function sidePopFill(){try{const d=SPW.document,x=CG;d.open();d.write(`<!doctype html><meta charset="utf-8"><title>${esc(x.g.name)} — итинерари и вводные</title><style>body{font:15px/1.5 Inter,system-ui,sans-serif;margin:0;background:#F4F7FC;color:#1A1F47}header{position:sticky;top:0;background:#1A1F47;color:#fff;padding:12px 16px}header b{display:block}nav{display:flex;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid #E3E8F0;position:sticky;top:48px}nav button{flex:1;border:0;border-radius:10px;padding:8px;background:#EEF1F6;font:inherit;font-weight:600;cursor:pointer}nav button.on{background:#E9B13F}section{padding:14px 16px;white-space:pre-wrap}small{color:#6B7280}</style><header><b>${esc(x.g.name)}</b><small style="color:#C9D2E3">Итинерари и вводные — держите рядом с Excel</small></header><nav><button id="a" class="on">📩 Итинерари</button><button id="b">📝 Вводные</button></nav><section id="s"></section>`);d.close();
+ const tx={a:x.itin?(x.itin.text||(x.itin.none?'Итинерари партнёра нет.':'')):'Загружается… закройте и откройте окно ещё раз через минуту.',b:x.intro||(x.introList&&x.introList.length?'Загружается…':'«Вводных данных» пока нет.')};
+ const s=d.getElementById('s');s.textContent=tx.a;['a','b'].forEach(k=>d.getElementById(k).onclick=()=>{s.textContent=tx[k];d.querySelectorAll('nav button').forEach(z=>z.classList.toggle('on',z.id===k))})}catch(e){}}
+async function cgMove(to,m0){const g=CG.g;
+ if(to==='ok'&&m0==null&&!g.start&&!g.month){const now=new Date();dlg(`<h2>✅ В Confirmed</h2><p class="mu">В названии группы нет даты. Выберите месяц начала тура — папка встанет в Confirmed / месяц.</p><select class="t" id="cmo">${MONTHS_EN.map((z,i)=>`<option value="${i}" ${i===now.getMonth()?'selected':''}>${z}</option>`).join('')}</select>${BTNS('cmg','Перенести')}`);$('#cmg').onclick=()=>{const v=+$('#cmo').value;close_();cgMove(to,v)};return}
+ if(!confirm(to==='ok'?'Перенести «'+g.name+'» в Confirmed? Группа появится в Операционке.':'Перенести «'+g.name+'» в Quoted (отправлено партнёру)?'))return;
+ try{const r=await call('api_calcMove',g.id,to,m0==null?'':m0);toast('✓ Перенесено: '+r.to);CALC=null;OPS=null;if(to==='ok'){view='og:'+g.id;render()}else vCalcG(g.id)}catch(e){if(String(e&&e.message||e).indexOf('NEED_MONTH')>=0){g.start=0;g.month='';return cgMove(to)}err(e)}}
 </script>
 </body>
 </html>

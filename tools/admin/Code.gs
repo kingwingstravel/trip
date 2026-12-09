@@ -1151,3 +1151,207 @@ function api_mealsTableUrl() {
   if (!url || !k) throw new Error('Бот ещё не передал адрес или ключ (лист «Настройки бота»).');
   return url + '?a=mxg&k=' + encodeURIComponent(k);
 }
+
+/* ================= 🧮 РАСЧЁТ (v31, 10.12.2026, владелец) =================
+ * Drafted / Quoted / Confirmed без расчёта — как папки на компьютере. Папка = статус.
+ * Калькулятор = копия шаблона «PS_B2B_Package_Budget_luggage (шаблон — не трогать)» в Personal группы.
+ * Робот (раз в час, без Claude): свежим группам без калькулятора кладёт черновик; итинерари партнёра не на английском —
+ * переводит (встроенный переводчик Google) в Google Doc «Itinerary EN» в Personal. Оригинал не трогается.
+ */
+var CALC_TPL = '14BawsPpRM5GuHbhphg6pHU43rOJuDxHS';
+var CALC_RX = /budget|бюджет|калькул/i;
+function calcStage_(n) { n = String(n).toLowerCase(); return /complet/.test(n) ? 'done' : /confirm/.test(n) ? 'ok' : /quot(ed|ation)?\s*$|just quoted/.test(n) && !/^quotation$/.test(n.trim()) ? 'quoted' : /draft/.test(n) ? 'draft' : ''; }
+function scanCalc_(fresh) {
+  var c = CacheService.getScriptCache();
+  if (!fresh) { var h = c.get('calc1'); if (h) return JSON.parse(h); }
+  var out = [], cy = new Date().getFullYear();
+  OPS_ROOTS.forEach(function (R) {
+    var root = opsRoot_(R.name); if (!root) return;
+    (function walk(f, path, depth) {
+      if (depth > 5) return;
+      var it = f.getFolders();
+      while (it.hasNext()) {
+        var sf = it.next(), nm = sf.getName().trim(), st = calcStage_(nm);
+        if (depth === 0 && /email|website|whatsapp|figma|оплата|архив|archive/i.test(nm)) continue;
+        var year = 0; path.forEach(function (x) { if (/^20\d\d$/.test(x.name)) year = +x.name; });
+        if (st === 'done') continue;
+        if (st) { if (year && year < cy) continue; calcStageGroups_(sf, st, R, path, year, out); continue; }
+        if (/^20\d\d$/.test(nm) && +nm < cy) continue;                 // прошлые годы не смотрим
+        walk(sf, path.concat([{ name: nm, id: sf.getId() }]), depth + 1);
+      }
+    })(root, [], 0);
+  });
+  out.sort(function (a, b) { return b.upd - a.upd; });
+  try { c.put('calc1', JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
+function calcStageGroups_(stF, st, R, path, year, out) {
+  var who = R.kind === 'B2B' ? (path[0] || {}).name : (path.filter(function (x) { return !/^20\d\d$/.test(x.name) && !opsIsMonth_(x.name); })[0] || {}).name;
+  var push = function (g, month, monthId) {
+    var nm = g.getName().trim(); if (SKIP.test(nm) || /^budget groups$/i.test(nm)) return;
+    var m0 = month ? mon_(month) : -1, dd = datesFromName_(nm, year || new Date().getFullYear(), m0 >= 0 ? m0 : undefined);
+    out.push({ id: g.getId(), name: nm, kind: R.kind, who: who || '', year: year, month: month || '', stage: st, stageName: stF.getName(), stageId: stF.getId(),
+      start: dd ? dd.start.getTime() : 0, end: dd ? dd.end.getTime() : 0, folder: g.getUrl(), upd: g.getLastUpdated().getTime() });
+  };
+  var it = stF.getFolders();
+  while (it.hasNext()) {
+    var f = it.next(), n = f.getName().trim();
+    if (opsIsMonth_(n)) { var it2 = f.getFolders(); while (it2.hasNext()) push(it2.next(), n, f.getId()); }
+    else push(f, '', '');
+  }
+}
+// файлы группы: калькуляторы, вводные данные, итинерари партнёра, перевод
+function calcFiles_(gid) {
+  var g = DriveApp.getFolderById(gid), r = { calc: [], intro: [], itin: [], en: null, personal: '', from: '' };
+  var add = function (arr, f) { arr.push({ id: f.getId(), name: f.getName(), url: f.getUrl(), mime: f.getMimeType(), upd: f.getLastUpdated().getTime() }); };
+  var scan = function (folder, where) {
+    var fs = folder.getFiles();
+    while (fs.hasNext()) { var f = fs.next(), n = f.getName(), mt = f.getMimeType();
+      if (/^~\$/.test(n)) continue;
+      if (/^itinerary en/i.test(n) && mt === MimeType.GOOGLE_DOCS) { r.en = { id: f.getId(), name: n, url: f.getUrl(), upd: f.getLastUpdated().getTime() }; continue; }
+      if (where === 'from') { if (/pdf|word|document|text/.test(mt) || mt === MimeType.GOOGLE_DOCS) add(r.itin, f); continue; }
+      if (/spreadsheet|excel/.test(mt) && CALC_RX.test(n)) add(r.calc, f);
+      else if (/вводн/i.test(n)) add(r.intro, f);
+    }
+  };
+  scan(g, 'root');
+  var it = g.getFolders();
+  while (it.hasNext()) { var sf = it.next(), sn = sf.getName().trim();
+    if (/^personal$/i.test(sn)) { r.personal = sf.getId(); scan(sf, 'personal'); }
+    else if (/^from /i.test(sn)) { r.from = sf.getId(); scan(sf, 'from'); }
+  }
+  ['calc', 'intro', 'itin'].forEach(function (k) { r[k].sort(function (a, b) { return b.upd - a.upd; }); });
+  return r;
+}
+function api_calc(fresh) {
+  try { calcEnsureTrigger_(); } catch (e) {}
+  var all = scanCalc_(fresh), ok = all.filter(function (g) { return g.stage === 'ok'; });
+  // Confirmed: показываем только те, где расчёта ещё нет (проверка по файлам — с кэшем на 6 ч)
+  var P = PropertiesService.getScriptProperties(), keep = [];
+  ok.forEach(function (g) {
+    if (g.end && g.end < Date.now() - 864e5) return;
+    var k = 'calcf_' + g.id, v = P.getProperty(k), has = null;
+    if (v) { var j = JSON.parse(v); if (Date.now() - j.t < 6 * 3600e3) has = j.h; }
+    if (has === null) { try { has = calcFiles_(g.id).calc.length > 0; } catch (e) { has = true; } P.setProperty(k, JSON.stringify({ t: Date.now(), h: has })); }
+    if (!has) keep.push(g);
+  });
+  return { at: Date.now(), draft: all.filter(function (g) { return g.stage === 'draft'; }), quoted: all.filter(function (g) { return g.stage === 'quoted'; }), conf: keep };
+}
+function api_calcGroup(gid) {
+  var g = scanCalc_(false).filter(function (x) { return x.id === gid; })[0];
+  if (!g) { var f = DriveApp.getFolderById(gid); g = { id: gid, name: f.getName(), folder: f.getUrl(), stage: '', who: '', kind: '' }; }
+  var r = calcFiles_(gid); r.g = g; r.tpl = CALC_TPL; return r;
+}
+// копия калькулятора в Personal группы (или в саму папку, если Personal нет). n — номер версии для «Пересчитать».
+function calcMake_(gid, fromId, ver) {
+  var g = DriveApp.getFolderById(gid), r = calcFiles_(gid), dest = r.personal ? DriveApp.getFolderById(r.personal) : g;
+  var name = 'Черновик бюджет — ' + g.getName() + (ver ? ' v' + ver : '') + '.xlsx';
+  var f = DriveApp.getFileById(fromId || CALC_TPL).makeCopy(name, dest);
+  PropertiesService.getScriptProperties().deleteProperty('calcf_' + gid);
+  return { id: f.getId(), name: f.getName(), url: f.getUrl() };
+}
+function api_calcMake(gid) { var r = calcFiles_(gid); if (r.calc.length) return r.calc[0]; return calcMake_(gid); }
+function api_calcRecount(gid, fileId) {
+  var r = calcFiles_(gid), n = 2;
+  r.calc.forEach(function (c) { var m = c.name.match(/\bv(\d+)\b/i); if (m && +m[1] >= n) n = +m[1] + 1; });
+  return calcMake_(gid, fileId || (r.calc[0] || {}).id, n);
+}
+// папка: Drafted → Quoted (месяц из названия) → Confirmed / месяц
+function api_calcMove(gid, to, m0) {
+  var g = scanCalc_(true).filter(function (x) { return x.id === gid; })[0]; if (!g) throw new Error('Группа не найдена — нажмите «↻ Обновить»');
+  var stF = DriveApp.getFolderById(g.stageId), base = stF.getParents().next(), target = null, nums = [];
+  var it = base.getFolders();
+  while (it.hasNext()) { var f = it.next(), n = f.getName(); var mm = n.match(/^\s*(\d+)\./); if (mm) nums.push(+mm[1]); if (calcStage_(n) === to) target = f; }
+  if (!target) target = base.createFolder((nums.length ? Math.max.apply(null, nums) + 1 : 1) + '. ' + (to === 'ok' ? 'Confirmed' : 'Quoted'));
+  var mi = m0 != null && m0 !== '' ? +m0 : (g.start ? new Date(g.start).getMonth() : mon_(g.month));
+  var dest = target;
+  if (mi >= 0) { var mn = OPS_MONTHS[mi], mIt = target.getFolders(); dest = null;
+    while (mIt.hasNext()) { var x = mIt.next(); if (mon_(x.getName()) === mi && opsIsMonth_(x.getName())) { dest = x; break; } }
+    if (!dest) dest = target.createFolder(mn); }
+  else if (to === 'ok') throw new Error('NEED_MONTH');
+  DriveApp.getFolderById(gid).moveTo(dest);
+  var c = CacheService.getScriptCache(); c.remove('calc1'); c.remove('ops1');
+  return { to: target.getName() + (dest !== target ? ' / ' + dest.getName() : '') };
+}
+// «＋ Новый расчёт»: папка в Drafted + From <партнёр> + Personal + калькулятор
+function api_calcNew(o) {
+  o = o || {}; var name = String(o.name || '').trim(), who = String(o.who || '').trim();
+  if (!name) throw new Error('Нет названия группы'); if (!who) throw new Error('Не выбран партнёр');
+  var root = opsRoot_(o.kind === 'B2C' ? '2. b2c' : '1.b2b'); if (!root) throw new Error('Нет папки 1.b2b');
+  var one = function (p, nm, rx) { var it = p.getFolders(); while (it.hasNext()) { var f = it.next(); if (rx.test(f.getName().trim())) return f; } return p.createFolder(nm); };
+  var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+  var yr = String(o.year || new Date().getFullYear());
+  var base = o.kind === 'B2C' ? one(one(root, yr, new RegExp('^' + yr + '$')), who, new RegExp('^' + esc(who) + '$', 'i')) : one(one(root, who, new RegExp('^' + esc(who) + '$', 'i')), yr, new RegExp('^' + yr + '$'));
+  var dr = one(base, '4. Drafted', /draft/i);
+  if (dr.getFoldersByName(name).hasNext()) throw new Error('Такая группа уже есть в Drafted');
+  var g = dr.createFolder(name);
+  g.createFolder(o.kind === 'B2C' ? 'From Client' : 'From ' + who.replace(/\s+bb$/i, '')); g.createFolder('Personal');
+  CacheService.getScriptCache().remove('calc1');
+  var c = calcMake_(g.getId());
+  return { id: g.getId(), path: base.getName() + ' / ' + dr.getName() + ' / ' + name, calc: c };
+}
+// текст документа (PDF/DOCX → временный Google Doc через Drive API, без расширенных сервисов)
+function docText_(fileId, mime) {
+  if (mime === MimeType.GOOGLE_DOCS) return DocumentApp.openById(fileId).getBody().getText();
+  var tk = ScriptApp.getOAuthToken();
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + fileId + '/copy?fields=id', { method: 'post', contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + tk }, payload: JSON.stringify({ mimeType: 'application/vnd.google-apps.document', name: 'tmp-itin-' + Date.now() }), muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Не получилось прочитать файл: ' + r.getContentText().slice(0, 200));
+  var id = JSON.parse(r.getContentText()).id, t = '';
+  try { t = DocumentApp.openById(id).getBody().getText(); } finally { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} }
+  return t;
+}
+function isEnglish_(t) {
+  var w = String(t).toLowerCase().match(/[a-z]+/g) || []; if (w.length < 20) return true;
+  var en = { the: 1, and: 1, to: 1, of: 1, in: 1, at: 1, hotel: 0, day: 1, with: 1, breakfast: 1, lunch: 1, dinner: 1, visit: 1, transfer: 1, arrival: 1, departure: 1 },
+      id = { dan: 1, ke: 1, di: 1, hari: 1, makan: 1, siang: 1, malam: 1, menuju: 1, kunjungi: 1, yang: 1, untuk: 1, dengan: 1, pagi: 1, sarapan: 1, tiba: 1, bandara: 1, ziarah: 1, masjid: 1 };
+  var a = 0, b = 0; w.forEach(function (x) { if (en[x]) a++; if (id[x]) b++; });
+  return a >= b;
+}
+// перевод итинерари: создаёт/обновляет «Itinerary EN — <группа>» в Personal. Названия мест не переводятся (в «…» и с заглавной — как есть, по возможности).
+function calcTranslate_(gid, force) {
+  var r = calcFiles_(gid), src = r.itin[0]; if (!src) return { none: true };
+  if (r.en && !force && r.en.upd >= src.upd) return { en: r.en, same: true };
+  var t = docText_(src.id, src.mime);
+  if (isEnglish_(t)) return { english: true, src: src, text: t.slice(0, 60000) };
+  var parts = [], buf = '';
+  t.split(/\n/).forEach(function (l) { if ((buf + l).length > 4500) { parts.push(buf); buf = ''; } buf += l + '\n'; }); if (buf) parts.push(buf);
+  var out = parts.map(function (p) { try { return LanguageApp.translate(p, '', 'en'); } catch (e) { Utilities.sleep(800); return LanguageApp.translate(p, '', 'en'); } }).join('\n');
+  var dest = r.personal ? DriveApp.getFolderById(r.personal) : DriveApp.getFolderById(gid), doc;
+  var title = 'Itinerary EN — ' + DriveApp.getFolderById(gid).getName() + ' (перевод ' + Utilities.formatDate(new Date(), 'Asia/Almaty', 'dd.MM') + ')';
+  if (r.en) { doc = DocumentApp.openById(r.en.id); doc.setName(title); doc.getBody().clear(); }
+  else { doc = DocumentApp.create(title); DriveApp.getFileById(doc.getId()).moveTo(dest); }
+  var b = doc.getBody();
+  b.appendParagraph('Automatic translation (Google) of: ' + src.name).setItalic(true);
+  b.appendParagraph('Original: ' + src.url).setItalic(true);
+  out.split(/\n/).forEach(function (l) { b.appendParagraph(l).setItalic(false); });
+  doc.saveAndClose();
+  return { en: { id: doc.getId(), name: title, url: doc.getUrl() }, src: src, text: out.slice(0, 60000) };
+}
+function api_calcItin(gid, force) {
+  var r = calcTranslate_(gid, !!force);
+  if (r.none) return { none: true };
+  if (r.same) { r.text = DocumentApp.openById(r.en.id).getBody().getText().slice(0, 60000); r.src = calcFiles_(gid).itin[0]; }
+  return r;
+}
+function api_calcIntroText(fileId) {
+  var f = DriveApp.getFileById(fileId); return docText_(fileId, f.getMimeType()).slice(0, 60000);
+}
+// Робот раз в час: свежие группы (папка менялась за 30 дней) без калькулятора — кладёт черновик; итинерари — переводит
+function calcAutoHourly() {
+  var all = scanCalc_(true), lim = Date.now() - 30 * 864e5, n = 0;
+  all.forEach(function (g) {
+    if (g.upd < lim || n > 15) return;
+    try { var r = calcFiles_(g.id);
+      if (!r.calc.length && (r.itin.length || g.stage !== 'quoted')) { calcMake_(g.id); n++; }
+      if (r.itin.length && (!r.en || r.en.upd < r.itin[0].upd)) calcTranslate_(g.id, false);
+    } catch (e) { console.error('calc auto ' + g.name + ': ' + e); }
+  });
+  return n;
+}
+function calcEnsureTrigger_() {
+  var P = PropertiesService.getScriptProperties(); if (P.getProperty('calcAutoTrig')) return;
+  var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'calcAutoHourly'; });
+  if (!has) ScriptApp.newTrigger('calcAutoHourly').timeBased().everyHours(1).create();
+  P.setProperty('calcAutoTrig', '1');
+}
