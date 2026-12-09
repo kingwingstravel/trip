@@ -185,7 +185,7 @@ function b2cRun_(ss, log) {
   (d.sellers || []).forEach(function (x) {
     var n = idx[String(x.name || '').toLowerCase().trim()]; if (n == null) return;
     var row = n + 2;
-    if (x.reviews) sh.getRange(row, 10).setValue(x.reviews);
+    if (x.reviews && /\d+\s*(отзыв|review)/i.test(x.reviews)) sh.getRange(row, 10).setValue(x.reviews);   // только с числом отзывов — не затирать точное значение общим «4.9»
     if (num_(x.instagram_followers)) sh.getRange(row, 7).setValue(num_(x.instagram_followers));
     if (x.prices && !v[n][10]) sh.getRange(row, 11).setValue(x.prices);
     sh.getRange(row, 16).setValue(tz);
