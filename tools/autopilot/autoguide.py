@@ -269,6 +269,23 @@ def L(en, ln, lang):
     if lang != 'en': o[lang] = ln or None
     return o
 
+NOTE_ROLE = {'гид': 'guide', 'guide': 'guide', 'king wings': 'kw', 'владелец': 'kw', 'офис': 'kw', 'агент': 'agent', 'agent': 'agent', 'партнёр': 'agent'}
+def note_of(g, lang):
+    """сообщение дня: только на свою дату; без EN — берётся как написано"""
+    orig, en, ln, dt, by, at_ = (C(g, a) for a in ('D23', 'E23', 'F23', 'G23', 'H23', 'I23'))
+    m = re.search(r'(\d{1,2})\.(\d{1,2})\.(\d{4})', dt)
+    if not (orig or en) or not m: return None
+    t = {'en': en or orig}
+    if lang != 'en': t[lang] = ln or (orig if not en else en)
+    who, role = by, ''
+    mm = re.match(r'(.*?)\s*[·|—-]\s*(гид|guide|king wings|владелец|офис|агент|agent|партнёр)\s*$', by, re.I)
+    if mm: who, role = mm.group(1).strip(), NOTE_ROLE[mm.group(2).lower()]
+    o = {'d': f'{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}', 't': t}
+    if who: o['by'] = who
+    if role: o['role'] = role
+    if re.fullmatch(r'\d{1,2}:\d\d', at_): o['at'] = at_
+    return o
+
 def fill_missing(G, lang):
     """перевести то, что не заполнено на языке группы"""
     if lang == 'en': return
@@ -394,6 +411,9 @@ def build_group(grp):
         mname = (MON_L.get(lg) or MON_L['en'])[mo - 1]
         G['ui'][lg] = {'timeV': txt(tz, lg), 'weatherV': wx if lg == 'en' else tr(wx, lg), 'weather': txt('weather', lg, m=mname if lg in MON_L else tr(MON_L['en'][mo - 1], lg)),
                        'noHotel': txt('noHotel', lg), 'thanksSub': txt('thanks', lg, d=len(days), c=len(countries))}
+    # 09.12.2026: сообщение группе на сегодня (админка пишет D23 как написал, E23 EN, F23 на языке группы, G23 дата, H23 от кого, I23 время)
+    nt = note_of(g, lang)
+    if nt: G['note'] = nt
     # личная часть
     people = []
     if len(t) > 4:

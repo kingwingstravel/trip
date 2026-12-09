@@ -29,6 +29,16 @@ main{padding:1.1rem .9rem;display:flex;flex-direction:column;gap:1rem}
 .phth img{width:100%;height:100%;object-fit:cover;display:block}
 .phstar{position:absolute;top:.2rem;right:.35rem;color:#E9B13F;font-size:1.3rem;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:1rem;padding:1rem}
+.note{position:relative;overflow:hidden;background:#1C2642;color:#fff;border-radius:1.2rem;padding:1.1rem 1.1rem 1rem;box-shadow:0 8px 24px rgba(28,38,66,.18)}
+.note:before{content:"";position:absolute;right:-2.2rem;top:-2.2rem;width:7rem;height:7rem;border-radius:50%;background:#253256}
+.note>*{position:relative}.note .nk{font-size:.8rem;letter-spacing:.08em;color:#7FD3DF;font-weight:700;text-transform:uppercase}
+.note .nh{font-size:1.35rem;font-weight:700;line-height:1.25;margin:.45rem 0 .35rem}.note .nt{font-size:1.1rem;line-height:1.5;color:#E6EEF9;white-space:pre-line}
+.note .nf{display:flex;align-items:center;gap:.7rem;margin-top:.9rem}.note .na{width:2.6rem;height:2.6rem;border-radius:50%;background:var(--teal);color:#1C2642;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.note .nb{font:inherit;font-weight:700;font-size:1.05rem;width:100%;min-height:3rem;margin-top:.9rem;border:0;border-radius:.8rem;background:var(--teal);color:#1C2642;cursor:pointer}
+.note .nr{margin-top:.8rem;background:#253256;border-radius:.7rem;padding:.55rem .75rem;font-size:.95rem;color:#E6EEF9}
+.notemini{font:inherit;display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:#fff;border:2px solid var(--teal);border-radius:1rem;padding:.75rem .9rem;color:var(--ink);font-weight:700;cursor:pointer;min-height:3.2rem}
+.notein{animation:noteIn .55s ease-out}@keyframes noteIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.notein{animation:none}}
 h1{margin:0;font-size:1.45rem;line-height:1.2}
 h2{margin:0 0 .6rem;font-size:1.2rem}
 .small{font-size:.9rem;color:var(--muted)}
@@ -1226,6 +1236,36 @@ function vFlights(d,l){
 }
 function vCal(d,l){const dp=depOf(d);if(!dp)return "";if(utcAt(S.day,dp.go,d.c)<new Date())return "";
  return `<button class="btn ghost" id="addCal" style="flex-direction:column;gap:0;min-height:4rem">${esc(l.calBtn)}<small style="font-size:.8rem;font-weight:500">${esc(l.calSub)}</small></button>`}
+/* 09.12.2026 (владелец): сообщение дня — вверху «Сегодня», по имени туриста, подпись гида/владельца/агента, «Понятно» сворачивает, назавтра исчезает само */
+const NTX={en:{k:"Message of the day",m:"Good morning",a:"Good afternoon",e:"Good evening",ok:"Got it ✓",mini:"Message of the day — tap to read",g:"Your guide",tm:"Your travel team",rd:"Read: {n} of {m}",rdNo:"Nobody has read it yet"},
+id:{k:"Pesan hari ini",m:"Selamat pagi",a:"Selamat siang",e:"Selamat malam",ok:"Mengerti ✓",mini:"Pesan hari ini — ketuk untuk membaca",g:"Pemandu Anda",tm:"Tim perjalanan Anda",rd:"Sudah dibaca: {n} dari {m}",rdNo:"Belum ada yang membaca"},
+ms:{k:"Mesej hari ini",m:"Selamat pagi",a:"Selamat tengah hari",e:"Selamat malam",ok:"Faham ✓",mini:"Mesej hari ini — tekan untuk baca",g:"Pemandu anda",tm:"Pasukan pelancongan anda",rd:"Sudah dibaca: {n} daripada {m}",rdNo:"Belum ada yang membaca"},
+ru:{k:"Сообщение дня",m:"Доброе утро",a:"Добрый день",e:"Добрый вечер",ok:"Понятно ✓",mini:"Сообщение дня — нажмите, чтобы прочитать",g:"Ваш гид",tm:"Ваша команда поездки",rd:"Прочитали: {n} из {m}",rdNo:"Пока никто не прочитал"}};
+function nl(){return Object.assign({},NTX.en,NTX[S.lang]||{},(G.ui&&G.ui[S.lang]&&G.ui[S.lang].note)||{})}
+function noteNow(){const n=G.note;if(!n||!n.d||!n.t||diff>0||S.day!==-diff)return null;const t=nowAlmaty(),ds=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");return n.d===ds&&tx(n.t)?n:null}
+function noteKey(n){let x=0;const s=n.d+"|"+JSON.stringify(n.t);for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return n.d+":"+(x>>>0).toString(36)}
+function vNote(d,top){/* top — открытое сообщение над картинкой дня (первое, что видно); после «Понятно» — строка в «Сегодня» */
+ const n=noteNow();if(!n)return "";const l=nl(),k=noteKey(n),st=seeAll(),mini=!st&&!S.noteOpen&&store.get(P+"nack","")===k;
+ if(mini)return top?"":`<button class="notemini" data-note="open"><span aria-hidden="true">💬</span><span>${esc(l.mini)}</span></button>`;
+ if(!top)return "";
+ const h=new Date(Date.now()+(new Date().getTimezoneOffset()+60*(TZ[d.c]||5))*60000).getHours();
+ const me=st?null:mine()[0],fn=me?String(me.name).trim().split(/\s+/)[0]:"";
+ const g=(G.guides||{})[d.g||d.c];
+ let by=n.by||"",role=n.role||"";if(!by&&g&&g.name){by=g.name;role="guide"}
+ const sub=role==="guide"?l.g:(WL||role==="agent")?l.tm:"King Wings Travel";if(!by)by=WL?l.tm:"King Wings Travel";if(WL&&/king\s*wings/i.test(by))by=l.tm;
+ const ini=by.replace(/^(mr|mrs|ms|bapak|ibu|pak|bu)\.?\s+/i,"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase();
+ const anim=S.noteSeen===k?"":" notein";S.noteSeen=k;
+ return `<section class="note${anim}" aria-label="${esc(l.k)}"><div class="nk">${esc(l.k)}${n.at?" · "+esc(n.at):""}</div>
+ <div class="nh">${esc(h<12?l.m:h<17?l.a:l.e)}${fn?", "+esc(fn):""}!</div><div class="nt">${esc(tx(n.t))}</div>
+ <div class="nf"><div class="na" aria-hidden="true">${esc(ini)}</div><div><div style="font-weight:700">${esc(by)}</div><div style="font-size:.85rem;color:#9FB2D3">${esc(sub===by?"":sub)}</div></div></div>
+ ${st?`<div class="nr" id="noteRd">${PEOPLE.length&&CLAIM?"…":""}</div>`:`<button class="nb" data-note="ok">${esc(l.ok)}</button>`}</section>`}
+function noteClick(b){const n=noteNow();if(!n)return;if(b.dataset.note==="open"){S.noteOpen=true;render();return}
+ store.set(P+"nack",noteKey(n));S.noteOpen=false;noteRead(n);render()}
+function noteRead(n){/* сигнал «прочитано» — один раз на телефон и сообщение; без связи — молча */
+ if(!CLAIM)return;const k=noteKey(n);if(store.get(P+"nrd","")===k)return;
+ try{fetch(CLAIM+"?a=ph&x=nr&g="+encodeURIComponent(G.code)+"&k="+encodeURIComponent(k)+"&d="+devId()+"&p="+encodeURIComponent((meIds()||[]).join(","))).then(r=>r.json()).then(j=>{if(j&&j.ok)store.set(P+"nrd",k)}).catch(()=>{})}catch(e){}}
+function noteCount(){const el=document.getElementById("noteRd"),n=noteNow();if(!el||!n||!CLAIM||!PEOPLE.length)return;
+ fetch(CLAIM+"?a=ph&x=nc&g="+encodeURIComponent(G.code)+"&k="+encodeURIComponent(noteKey(n))).then(r=>r.json()).then(j=>{if(!j||!j.ok){el.remove();return}const l=nl(),c=Math.min(j.n||0,PEOPLE.length);el.textContent=c?l.rd.replace("{n}",c).replace("{m}",PEOPLE.length):l.rdNo}).catch(()=>{el.remove()})}
 function vToday(){
  const d=DAYS[S.day],l=L();
  const nowH=new Date(Date.now()+(new Date().getTimezoneOffset()+60*(TZ[d.c]||5))*60000).getHours();
@@ -1243,6 +1283,7 @@ function vToday(){
  <div class="daynav"><button class="arrow" id="prev" aria-label="‹" ${S.day===0?"disabled":""}>‹</button>
  <div class="t"><div class="small">${l.day} ${S.day+1} ${l.of} ${DAYS.length} · ${fullDate(S.day)}</div><h1>${esc(tx(d.title))}</h1></div>
  <button class="arrow" id="next" aria-label="›" ${S.day===DAYS.length-1?"disabled":""}>›</button></div>
+ ${vNote(d,false)}
  ${isStaff()?staffToday(d,l):""}
  ${welcome}
  ${newG?vPeople(d,l):""}
@@ -1382,7 +1423,7 @@ function renderHero(){
  const hb=document.getElementById("heroBox"),l=L();
  if(S.after){hb.innerHTML=`<div class="strip" aria-hidden="true">${stripIdx().map(i=>`<img src="${img(i)}" alt="">`).join("")}</div><div class="thanks"><h1 style="font-size:1.7rem">${l.thanks}</h1><div style="color:var(--light);margin-top:.3rem">${l.thanksSub}</div></div>`;document.getElementById("band").style.display="none";return}
  document.getElementById("band").style.display="";
- hb.innerHTML=S.tab==="today"?`<img class="hero" src="${img(S.day)}" alt="">`:"";
+ hb.innerHTML=S.tab==="today"?`${(()=>{const v=vNote(DAYS[S.day],true);return v?`<div style="padding:1rem 1rem 0;max-width:40rem;margin:0 auto">${v}</div>`:""})()}<img class="hero" src="${img(S.day)}" alt="">`:"";
 }
 function render(){/* 03.12: значок роли + адрес ?p=PIN(&s=код) — iPhone «На экран Домой» берёт этот адрес */if(window.kwRoleIcon)kwRoleIcon(1);
  const l=L();
@@ -1410,7 +1451,7 @@ function render(){/* 03.12: значок роли + адрес ?p=PIN(&s=код)
  document.getElementById("langTitle").textContent=l.lang;
  document.getElementById("sizes").innerHTML=[[18,l.normal,"100%",22],[22,l.large,"125%",28],[27,l.xl,"150%",34]].map(s=>`<button class="opt" role="radio" aria-checked="${S.size===s[0]}" data-size="${s[0]}"><span class="aa" style="font-size:${s[3]}px">Aa</span><span><b>${s[1]}</b><br><span class="small">${s[2]}</span></span></button>`).join("");
  document.getElementById("langs").innerHTML=LANGS.map(x=>`<button class="opt" role="radio" aria-checked="${S.lang===x}" data-lang="${x}"><b>${LANGNAME[x]||x}</b></button>`).join("");
- syncUrl();phFill();
+ syncUrl();phFill();noteCount();
 }
 /* ---- share picture: drawn on the phone, nothing loaded in advance ---- */
 let shareBlob=null,shareText="";
@@ -1468,6 +1509,7 @@ document.addEventListener("click",e=>{
  const im=e.target.closest("[data-imo]");if(im){const v=im.dataset.imo;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(L().imoCopied),()=>toast(v));return}
  const me=e.target.closest("[data-me]");if(me){pickMe(me.dataset.me);return}
  if(e.target.closest("[data-code]")){openCode();return}if(e.target.closest("[data-exitmode]")){exitMode();return}{const sb=e.target.closest("[data-st],[data-by]");if(sb){stClick(sb);return}}{const tb=e.target.closest("[data-tk]");if(tb){tkClick(tb);return}}{const hb=e.target.closest("[data-hfadd]");if(hb){hfAdd(hb.dataset.hfadd);return}}
+ {const nb=e.target.closest("[data-note]");if(nb){noteClick(nb);return}}
  const wb=e.target.closest("[data-who],#openWho,#whoSkip");if(wb){if(wb.id==="whoSkip")skipWho();else openWho(wb.dataset.who==="add");return}
  {const vb=e.target.closest("[data-vid]");if(vb){document.getElementById("share").classList.remove("open");makeVideo(vb.dataset.vid);return}
   if(e.target.closest("#vidShare")){vidShare(false);return}

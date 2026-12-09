@@ -49,3 +49,8 @@ No prices, net rates, margins or partner names in GROUP.json. `build_guide.py` s
 `publish.py` also writes `g/CODE/og.jpg` (1200×630, ~30–45 KB) and og:* tags in the page head (outside the encryption) via `tools/ogcard.py`.
 Only public info: tour name, dates, countries, logo — no names, rooms, phones or codes. Agent-only logo → no King Wings in the picture or text.
 WhatsApp downloads the picture, not the tourist — the guide does not get heavier. Already published group without rebuilding: `python3 tools/ogcard.py g/CODE`.
+
+## Message of the day — 09.12.2026
+`note` in GROUP.json: `{d:"YYYY-MM-DD", t:{en, <lang>}, by:"Doni", role:"guide"|"kw"|"agent", at:"07:10"}`. Shown only on its date, at the top of Today above the day picture: greeting by the tourist's own name, signed by the guide / King Wings / travel team (agent-only groups never show King Wings). «Got it» folds it to one line; next day it is gone.
+Source: admin → group card → «💬 Сообщение группе» (translates with Google, writes sheet «Путеводитель» D23 text, E23 EN, F23 group language, G23 date, H23 «Name · гид», I23 time) and starts the one-group build. Works without Claude.
+Team view shows «Read: N of M» once the bot answers `?a=ph&x=nr` / `x=nc` (until then the line is hidden).

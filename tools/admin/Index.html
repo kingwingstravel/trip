@@ -380,7 +380,39 @@ async function guideCard(x,wait){const box=$('#gcard');if(!box)return;let g;try{
   const tick=async()=>{if(!$('#gcard'))return;let n;try{n=await call('api_guide',x.id)}catch(e){n=null}
    if(n&&(n.last+'|'+n.link)!==was){toast(g.link?'Путеводитель обновлён ✓':'Путеводитель опубликован ✓');return guideCard(x)}
    if(Date.now()-t0>7*60e3){toast('Сборка дольше обычного — загляните через пару минут',1);return guideCard(x)}
-   setTimeout(tick,20000)};setTimeout(tick,30000)}}
+   setTimeout(tick,20000)};setTimeout(tick,30000)}
+ if(g.link&&!wait){box.insertAdjacentHTML('beforeend',noteHtml(g));noteWire(x,g)}}
+
+/* ---------- 💬 Сообщение группе на день (09.12.2026) — строки собраны конкатенацией (ловушка HtmlService) ---------- */
+function noteDay(off){const d=new Date(Date.now()+off*864e5);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)}
+function noteHtml(g){
+ const n=g.note||{},has=!!(n.text&&n.date),tm=noteDay(1),td=noteDay(0),late=new Date().getHours()>=18;
+ const live=has&&(n.date.slice(0,5)===td||n.date.slice(0,5)===tm);
+ const chip=(k,t,on)=>'<button type="button" class="btn'+(on?' dark':'')+'" data-nw="'+k+'" aria-pressed="'+(on?'true':'false')+'" style="min-height:40px;padding:8px 14px">'+esc(t)+'</button>';
+ const who=(k,t,on)=>'<button type="button" class="btn'+(on?' dark':'')+'" data-nb="'+k+'" aria-pressed="'+(on?'true':'false')+'" style="min-height:40px;padding:8px 14px">'+esc(t)+'</button>';
+ let s='<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px" id="nbox">';
+ s+='<h3 style="margin:0 0 4px;font-size:18px">💬 Сообщение группе</h3>';
+ s+='<div style="color:var(--muted);font-size:14px;margin-bottom:10px">Появится вверху путеводителя у всех туристов, с их именем. Пишите по-русски — переведётся само. Назавтра исчезнет.</div>';
+ if(live)s+='<div style="background:#E9F6F8;border-radius:12px;padding:10px 12px;margin-bottom:10px"><b>Сейчас в путеводителе · '+esc(n.date.slice(0,5))+(n.by?' · '+esc(n.by.split(' · ')[0]):'')+'</b><div style="white-space:pre-line;margin-top:4px">'+esc(n.text)+'</div><button type="button" class="btn ghost" id="nclr" style="margin-top:8px;min-height:38px;padding:6px 12px">Убрать сообщение</button></div>';
+ s+='<textarea class="t" id="ntx" maxlength="700" placeholder="Например: Сегодня выезд в 07:00. Возьмите паспорт и тёплую куртку — наверху +5°." style="min-height:96px;font-size:17px"></textarea>';
+ s+='<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span style="color:var(--muted);font-size:14px;min-width:70px">Когда</span>'+chip('today','Сегодня, '+td,!late)+chip('tomorrow','Завтра, '+tm,late)+'</div>';
+ s+='<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span style="color:var(--muted);font-size:14px;min-width:70px">Подпись</span>'+(g.guide?who('guide','Гид: '+g.guide,true):'')+(g.agentOnly?'':who('kw','King Wings',!g.guide))+(g.agentOnly?who('none','Команда поездки',!g.guide):g.guide?'':who('none','Гид дня',false))+'</div>';
+ s+='<div class="row" style="margin-top:12px"><button type="button" class="btn main" id="nsend">💬 Отправить в путеводитель</button></div></div>';
+ return s}
+function noteWire(x,g){
+ const box=$('#nbox');if(!box)return;
+ box.querySelectorAll('[data-nw]').forEach(b=>b.onclick=()=>{box.querySelectorAll('[data-nw]').forEach(o=>{const on=o===b;o.classList.toggle('dark',on);o.setAttribute('aria-pressed',on?'true':'false')})});
+ box.querySelectorAll('[data-nb]').forEach(b=>b.onclick=()=>{box.querySelectorAll('[data-nb]').forEach(o=>{const on=o===b;o.classList.toggle('dark',on);o.setAttribute('aria-pressed',on?'true':'false')})});
+ const pick=k=>{const b=box.querySelector('['+k+'][aria-pressed="true"]');return b?b.getAttribute(k):''};
+ const send=async(text)=>{const b=$('#nsend');b.disabled=true;b.textContent='…';let r;
+  try{r=await call('api_guideNote',x.id,text,pick('data-nw')||'today',pick('data-nb')||'none')}catch(e){b.disabled=false;b.textContent='💬 Отправить в путеводитель';return err(e)}
+  toast(r.cleared?(r.started?'Сообщение убирается ✓ 2–4 минуты':'Убрано ✓ Обновится утром'):(r.started?'Отправлено ✓ Туристы увидят через 2–4 минуты':'Сохранено ✓ Выйдет утром'));
+  guideCard(x,!!r.started);if(r.started){const t0=Date.now(),was=g.last;const tick=async()=>{if(!$('#gcard'))return;let n;try{n=await call('api_guide',x.id)}catch(e){n=null}
+   if(n&&n.last!==was)return guideCard(x);if(Date.now()-t0>7*60e3)return guideCard(x);setTimeout(tick,20000)};setTimeout(tick,30000)}};
+ $('#nsend').onclick=()=>{const t=$('#ntx').value.trim();if(!t){toast('Напишите сообщение',1);$('#ntx').focus();return}
+  const day=pick('data-nw')==='tomorrow'?'завтра':'сегодня';if(!confirm('Отправить группе на '+day+'?\n\n'+t))return;send(t)};
+ if($('#nclr'))$('#nclr').onclick=()=>{if(!confirm('Убрать сообщение из путеводителя?'))return;send('')};
+}
 
 /* ---------- Ключ ---------- */
 function vKey(){m.innerHTML=`<div class="view"><h1>Ключ GitHub${qb('key')}</h1><p class="lead">Нужен один раз: через него админка сохраняет изменения на сайт.</p>
