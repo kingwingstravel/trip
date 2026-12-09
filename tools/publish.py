@@ -41,6 +41,9 @@ ROLE_JS=('<script>(function(){var c="'+code+'",N='+json.dumps(RN,ensure_ascii=Fa
  'function L(r,h){var e=document.querySelector(\'link[rel="\'+r+\'"]\');if(!e){e=document.createElement("link");e.rel=r;document.head.appendChild(e)}if(e.getAttribute("href")!==h)e.href=h}'
  'window.kwRoleIcon=function(u){var r=k();if(u)try{var pn=localStorage.getItem("kw_pin_"+c),sc=JSON.parse(localStorage.getItem("kw_"+c+"_sc")||\'""\');var lg=JSON.parse(localStorage.getItem("kw_"+c+"_lang")||\'""\');if(pn)history.replaceState(null,"",location.pathname+"?p="+encodeURIComponent(pn)+(r!=="t"&&sc?"&s="+encodeURIComponent(sc):"")+(lg?"&l="+encodeURIComponent(lg):""))}catch(e){}L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
 inj=inj+ROLE_JS
+# 09.12.2026: превью ссылки в WhatsApp/Telegram — og.jpg + теги (только открытое: тур, даты, страны, логотип)
+import ogcard
+OG=ogcard.make(h,d,code,title,lang,WL)
 h=h.replace('</head>',inj+'</head>',1)
 h=h.replace('</body>',ban+'</body>',1)
 IT=250000
@@ -49,7 +52,7 @@ key=PBKDF2HMAC(hashes.SHA256(),32,salt,IT).derive(pin.encode())
 ct=AESGCM(key).encrypt(iv,h.encode('utf8'),None)
 b=lambda x:base64.b64encode(x).decode()
 wrap=f'''<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>{title}</title>
+<meta name="robots" content="noindex,nofollow"><title>{title}</title>{OG}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;700&display=swap"><script>/* 15.11: iPhone — без manifest, иначе значок «Домой» открывает адрес без PIN */if(!(/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1))){{const l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l)}}</script><meta name="theme-color" content="#2D3B62">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="{APPT}"><link rel="apple-touch-icon" href="{ICON}">{ROLE_JS}
 <style>body{{margin:0;font:16px/1.4 "IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;background:#F0F6FF;color:#252E56;display:flex;min-height:100vh;align-items:center;justify-content:center}}

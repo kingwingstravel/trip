@@ -44,3 +44,8 @@ Full sample (fictional contacts): `tools/example_group.json`.
 Change check: `python3 tools/srchash.py SHEET_VALUES.json "<logo link>"` → compare with `g/CODE/src.sha`; write the new value there after publishing.
 
 No prices, net rates, margins or partner names in GROUP.json. `build_guide.py` stops on sheet errors (#ERROR…) and warns about anything that looks like a price.
+
+## Link preview (WhatsApp / Telegram) — 09.12.2026
+`publish.py` also writes `g/CODE/og.jpg` (1200×630, ~30–45 KB) and og:* tags in the page head (outside the encryption) via `tools/ogcard.py`.
+Only public info: tour name, dates, countries, logo — no names, rooms, phones or codes. Agent-only logo → no King Wings in the picture or text.
+WhatsApp downloads the picture, not the tourist — the guide does not get heavier. Already published group without rebuilding: `python3 tools/ogcard.py g/CODE`.
