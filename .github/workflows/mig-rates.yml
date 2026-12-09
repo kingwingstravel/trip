@@ -2,7 +2,7 @@ name: MIG rates (menu)
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7 2,5,8,11,14 * * *'   # 7:07–19:07 по Алматы, каждые 3 часа
+    - cron: '7 * * * *'   # каждый час, круглосуточно
 concurrency: { group: mig-rates, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
