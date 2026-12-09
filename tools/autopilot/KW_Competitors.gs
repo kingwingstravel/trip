@@ -7,6 +7,7 @@
  *  - Если Claude обновлял её меньше 8 дней назад — ничего не делает (основную работу делает Claude по четвергам).
  *  - Если дольше — сам ищет через Gemini с поиском Google: туры ID/MY/SG в Центральную Азию, новости рынка, DMC-конкурентов;
  *    дописывает новые строки (без дублей) с пометкой «робот (Gemini)» и шлёт владельцу короткое письмо.
+ *  - 10.12.2026: каждую неделю (даже если Claude работает) обновляет лист «B2C местные» — отзывы, подписчики, новые продавцы, сигналы.
  *  - Любая ошибка (нет денег на Gemini, сбой) — письмо владельцу, в листе «Журнал» строка.
  * Установка (один раз): добавить этот файл в проект «KW автопилот путеводителей», выполнить installCompetitorsTrigger.
  * Проверка без ожидания недели: competitorsRun(true).
@@ -29,6 +30,7 @@ function competitorsRun(force) {
   try {
     var last = lastUpdate_(ss);
     var days = last ? (Date.now() - last.getTime()) / 864e5 : 999;
+    try { b2cRun_(ss, log); } catch (bx) { log.appendRow([new Date(), 'робот', 'B2C ОШИБКА: ' + bx]); }   // 10.12.2026: B2C — каждую пятницу; после расчёта «last», чтобы строки B2C в «Рынке» не глушили основной робот, даже если Claude работает
     if (!force && days < 8) { log.appendRow([new Date(), 'робот', 'Claude обновлял ' + Math.floor(days) + ' дн. назад — робот не нужен']); return; }
     var tours = ss.getSheetByName('Туры'), mk = ss.getSheetByName('Рынок'), dmc = ss.getSheetByName('DMC');
     var seen = {};
@@ -75,7 +77,8 @@ function lastUpdate_(ss) {
   var mx = null;
   ['Туры', 'Рынок'].forEach(function (n) {
     var sh = ss.getSheetByName(n); if (!sh || sh.getLastRow() < 2) return;
-    sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(function (r) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues().forEach(function (r) {
+      if (n === 'Рынок' && String(r[1]) === 'B2C') return;   // 10.12.2026: строки B2C пишет робот — это не работа Claude
       var d = r[0];
       if (!(d instanceof Date)) { var m = String(d).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); d = m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
       if (d && (!mx || d > mx)) mx = d;
@@ -149,3 +152,52 @@ function excludedRow_(sh) {
   for (var i = 0; i < v.length; i++) if (/^Исключены/i.test(v[i][0])) return i + 1;
   return 0;
 }
+
+// ===== 10.12.2026: МЕСТНЫЕ B2C-ПРОДАВЦЫ (Instagram/TikTok/YouTube) — проверка каждую неделю, без Claude =====
+// Лист «B2C местные»: A Название, B Тип, C Туристы из, D Языки, E Сайт, F Instagram, G Подписчики IG, H TikTok, I YouTube,
+// J Отзывы, K Цены, L Сильные, M Слабые, N Как обыграть, O Угроза, P Проверено, Q Источник. Заполненное руками робот не стирает.
+function b2cRun_(ss, log) {
+  var sh = ss.getSheetByName('B2C местные'); if (!sh || sh.getLastRow() < 2) return;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, 17).getDisplayValues();
+  var today = almatyDay_(), tz = Utilities.formatDate(today, 'Asia/Almaty', 'dd.MM.yyyy');
+  var names = v.filter(function (r) { return r[0] && r[1] !== 'Блогер'; }).map(function (r) { return r[0] + (r[4] ? ' (' + r[4] + ')' : '') + (r[5] ? ' ' + r[5] : ''); });
+  var key = PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'); if (!key) throw new Error('нет GEMINI_KEY');
+  var prompt = 'You are a senior travel-market analyst for King Wings Travel, a B2B DMC in Almaty serving Indonesian, Malaysian and Singapore travel agencies. Use Google Search.' +
+    '\nTask 1: for each local Kazakhstan B2C tour seller below, find CURRENT public facts: TripAdvisor (or Google) rating and number of reviews, Instagram followers, any published prices, new source markets. Sellers: ' + names.join('; ') +
+    '\nTask 2: find up to 5 OTHER Almaty/Kazakhstan local guides or small tour companies who sell directly to tourists via Instagram, TikTok or YouTube and attract travellers from Indonesia, Malaysia, Singapore or Arab countries (search in English, Bahasa Indonesia "tour guide Almaty", Malay "pemandu Kazakhstan", Arabic "مرشد ألماتي").' +
+    '\nTask 3: up to 3 signals from the last 30 days: viral Indonesian/Malaysian/Arab videos or posts about Kazakhstan that name a local guide or seller.' +
+    '\nNever invent; unknown = "". Return ONLY JSON: {"sellers":[{"name":"exact name from list","reviews":"e.g. TripAdvisor 4.9 · 115 отзывов","instagram_followers":"number","prices":"short, Russian","note":"what changed, Russian, short"}],' +
+    '"new":[{"name":"","from":"countries of tourists, Russian","lang":"","site":"","instagram":"@","instagram_followers":"","tiktok":"@","youtube":"url","reviews":"","prices":"","plus":"Russian, short","minus":"Russian, short","beat":"how King Wings (B2B, groups, halal, Bahasa guides) should beat or use them, Russian, 1 sentence","danger":"высокая|средняя|низкая"}],' +
+    '"events":[{"fact":"Russian, 1 sentence","meaning":"what it means for King Wings, Russian","source":"domain"}]}';
+  var body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.2, maxOutputTokens: 32768 } };
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + COMP_MODEL + ':generateContent?key=' + encodeURIComponent(key), d = null;
+  for (var a = 0; a < 3 && !d; a++) {
+    var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
+    if (r.getResponseCode() === 200) {
+      var j = JSON.parse(r.getContentText()), t = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function (p) { return p.text || ''; }).join('');
+      var i = t.indexOf('{'), k = t.lastIndexOf('}'); if (i >= 0 && k > i) { try { d = JSON.parse(t.slice(i, k + 1)); } catch (x) {} }
+    } else if (r.getResponseCode() !== 429 && r.getResponseCode() < 500) throw new Error('Gemini ' + r.getResponseCode());
+    if (!d) Utilities.sleep(8000 * (a + 1));
+  }
+  if (!d) throw new Error('Gemini не ответил (B2C)');
+  var upd = 0, add = 0, ev = 0, idx = {};
+  v.forEach(function (r, n) { idx[String(r[0]).toLowerCase().trim()] = n; });
+  (d.sellers || []).forEach(function (x) {
+    var n = idx[String(x.name || '').toLowerCase().trim()]; if (n == null) return;
+    var row = n + 2;
+    if (x.reviews) sh.getRange(row, 10).setValue(x.reviews);
+    if (num_(x.instagram_followers)) sh.getRange(row, 7).setValue(num_(x.instagram_followers));
+    if (x.prices && !v[n][10]) sh.getRange(row, 11).setValue(x.prices);
+    sh.getRange(row, 16).setValue(tz);
+    if (x.note) sh.getRange(row, 17).setValue((v[n][16] ? v[n][16] + '; ' : '') + tz + ' робот: ' + x.note);
+    upd++;
+  });
+  (d.new || []).forEach(function (x) {
+    var nm = String(x.name || '').trim(); if (!nm || idx[nm.toLowerCase()] != null || COMP_EXCLUDE.test(nm)) return; idx[nm.toLowerCase()] = -1;
+    sh.appendRow([nm, 'Продавец', x.from || '', x.lang || '', x.site || '', x.instagram || '', num_(x.instagram_followers), x.tiktok || '', x.youtube || '', x.reviews || '', x.prices || '', x.plus || '', x.minus || '', x.beat || '', x.danger || 'средняя', tz, 'робот (Gemini) — проверьте']); add++;
+  });
+  var mk = ss.getSheetByName('Рынок');
+  (d.events || []).forEach(function (e) { if (e.fact && mk) { mk.appendRow([today, 'B2C', e.fact, e.meaning || '', (e.source || '') + ' · робот (Gemini)']); ev++; } });
+  log.appendRow([new Date(), 'робот', 'B2C: обновлено ' + upd + ', новых продавцов ' + add + ', сигналов ' + ev]);
+}
+function b2cTest() { var ss = SpreadsheetApp.openById(COMP_SHEET_ID); b2cRun_(ss, ss.getSheetByName('Журнал')); }

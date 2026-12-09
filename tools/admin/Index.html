@@ -106,7 +106,7 @@ table.pt th{text-align:left;font-size:13px;font-weight:600;color:var(--muted);pa
 table.pt td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}table.pt tr:last-child td{border-bottom:0}
 table.pt td.g{min-width:190px}table.pt td.g b{display:block}table.pt td small{display:block;color:var(--muted);font-size:12px;margin-top:4px;max-width:180px}
 table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor:pointer;font:inherit}.pc:hover .pill{filter:brightness(.95);outline:2px solid var(--line)}
-.grid.mks{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.card.mk{text-align:left;cursor:pointer;border:2px solid transparent;font:inherit;color:inherit}
+.grid.mks{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.card.mk{text-align:left;cursor:pointer;border:2px solid transparent;font:inherit;color:inherit}
 .card.mk b{display:block;font-size:22px;margin:4px 0}.card.mk small{color:var(--muted)}.card.mk.on{border-color:var(--teal);background:#F3FAFB}
 .list .item.ag>div:last-child{flex:0 0 auto}
 .chs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ch{font-size:12px;font-weight:600;padding:3px 9px;border-radius:8px;background:#EEF0F5;color:var(--deep);text-decoration:none;white-space:nowrap}
@@ -425,7 +425,7 @@ function vKey(){m.innerHTML=`<div class="view"><h1>Ключ GitHub${qb('key')}</
 const MORE=[['bookings','📋','Брони (старый список)'],['prep','✅','Готовность (старая)'],['prices','$','Цены программ'],['progs','▤','Программы'],['groups','✈','Группы (путеводители)'],['gallery','📸','Галерея'],['home','◎','Обзор сайта программ'],['pins','🔑','PIN агентов'],['sales','✓','Продажи'],['google','G','Google'],['sites','◫','Все сайты'],['key','⚙︎','Ключ GitHub']];
 const HELP={
  prep:['Готовность групп','Все предстоящие группы и 6 пунктов: гостиница, рестораны, гид, водитель с машиной, вода, особые места. Админка сама ставит «Готово», если в карточке брони всё подтверждено (отели ✓, рестораны забронированы, гид и транспорт назначены). Нажмите на любой пункт, чтобы поставить вручную: Готово, В работе, Нет, Делает партнёр или Не нужно. «Делает партнёр» и «Не нужно» — серые и не считаются в «не готово». «Авто» — вернуть как считает админка.'],
- ana:['Аналитика','Конкуренты и цены. Нажмите на рынок (Индонезия, Малайзия, Сингапур, DMC) — внизу список турфирм: сколько туров, какие страны, цена, где рекламируют (сайт, Instagram, TikTok, Facebook, YouTube). Данные из таблицы «Конкуренты»: Claude обновляет по четвергам, если Claude молчит — робот Gemini по пятницам. Строки «робот (Gemini)» — проверяйте. Ниже — цены отелей: наша цена против самой дешёвой на сайтах (Booking, Agoda, Trip.com…). Плюс — мы дешевле.'],
+ ana:['Аналитика','Конкуренты и цены. Нажмите на рынок (Индонезия, Малайзия, Сингапур, DMC) — внизу список турфирм: сколько туров, какие страны, цена, где рекламируют (сайт, Instagram, TikTok, Facebook, YouTube). Данные из таблицы «Конкуренты»: Claude обновляет по четвергам, если Claude молчит — робот Gemini по пятницам. Строки «робот (Gemini)» — проверяйте. Ниже — цены отелей: наша цена против самой дешёвой на сайтах (Booking, Agoda, Trip.com…). Плюс — мы дешевле. Карточка «Местные B2C» — гиды и турфирмы из Instagram, TikTok, YouTube, которые продают туристам напрямую: кто опасен, как их обыграть, тактика и план на 90 дней. Робот проверяет их по пятницам.'],
  hub:['Главная','Здесь все сайты King Wings на одном экране. Зелёная метка — сайт работает и обновлён. Жёлтая — обновляется прямо сейчас. Красная — что-то сломалось: нажмите «Подробнее».<br><br>Новый сайт появится здесь сам, когда у него будет «паспорт» (файл kw-site.json). Делать ничего не надо.'],
  home:['Сайт программ','Короткий обзор: сколько программ показано, есть ли цены, включена ли бронь и виден ли сайт в Google. Внизу — что сделать дальше.'],
  prices:['Цены','Цена за одного человека в долларах. Выберите программу, впишите цены для разного размера группы и нажмите «Сохранить». Если ячейка подсветилась жёлтым — цена для большой группы выше, чем для маленькой: проверьте.'],
@@ -607,7 +607,41 @@ function prepEdit(x,k){const d=bkD(x),cur=(d.prep||{})[k]||{},a=prepAuto(x)[k],n
 
 /* ===== Аналитика (01.12.2026) ===== */
 let anaM='ID';
-const MK_NAME={ID:'Индонезия',MY:'Малайзия',SG:'Сингапур',DMC:'DMC (наземка)'};
+const MK_NAME={ID:'Индонезия',MY:'Малайзия',SG:'Сингапур',DMC:'DMC (наземка)',B2C:'Местные B2C'};
+const DZ_ORD={'высокая':0,'средняя':1,'низкая':2};
+function nl(t){return esc(t||'').replace(/\n/g,'<br>')}
+function dzPill(d){const c=d==='высокая'?'bad':d==='средняя'?'warn':'off';return '<span class="pill '+c+'">'+esc(d||'?')+'</span>'}
+function b2cHtml(A,chips){const B=A.b2c||[],P=A.plan||[],S=B.filter(x=>x.type!=='Блогер').sort((a,b)=>(DZ_ORD[a.danger]??3)-(DZ_ORD[b.danger]??3)),BL=B.filter(x=>x.type==='Блогер');
+ const pb=k=>P.filter(x=>x.blk===k),one=k=>pb(k)[0]||{};
+ const cnt=d=>S.filter(x=>x.danger===d).length;
+ const sel=S.map((x,i)=>'<div class="item b2c" data-i="'+B.indexOf(x)+'" style="cursor:pointer"><div style="flex:1;min-width:0"><div class="tt">'+esc(x.name)+' '+dzPill(x.danger)+'</div><small>'+esc(x.from||'?')+(x.lang?' · '+esc(x.lang):'')+(x.rev?' · ⭐ '+esc(x.rev):'')+'</small><div class="chs">'+chips(x)+'</div></div></div>').join('');
+ const blg=BL.map(x=>'<div class="item b2c" data-i="'+B.indexOf(x)+'" style="cursor:pointer"><div style="flex:1;min-width:0"><div class="tt">'+esc(x.name)+' <span class="pill off">'+esc(x.danger||'')+'</span></div><small>'+esc(x.plus||'')+'</small></div></div>').join('');
+ const box=(t,body,st)=>'<div class="card" style="margin-top:14px;'+(st||'')+'"><h2>'+esc(t)+'</h2>'+body+'</div>';
+ const txt=o=>'<div style="font-size:15px;line-height:1.55">'+nl(o.text)+'</div>';
+ const tac=pb('тактика').map(o=>'<div class="card" style="margin:0"><b>'+esc(o.title)+'</b><div style="font-size:14px;line-height:1.5;margin-top:6px">'+nl(o.text)+'</div></div>').join('');
+ const plan=pb('план').map(o=>'<div class="item"><div style="width:150px;flex:none"><b>'+esc(o.title)+'</b></div><div style="flex:1;min-width:0;font-size:14px">'+nl(o.text)+'</div></div>').join('');
+ const m=one('главное');
+ return '<div class="card" style="margin-top:14px;border-left:5px solid var(--bad,#d33)"><h2>🎯 '+esc(m.title||'Главное')+'</h2>'+txt(m)+'</div>'
+ +'<div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">'
+ +'<div class="card" style="margin:0"><small style="color:var(--muted)">Высокая угроза</small><div style="font-size:28px;font-weight:700;color:var(--bad)">'+cnt('высокая')+'</div></div>'
+ +'<div class="card" style="margin:0"><small style="color:var(--muted)">Средняя</small><div style="font-size:28px;font-weight:700;color:#c98a00">'+cnt('средняя')+'</div></div>'
+ +'<div class="card" style="margin:0"><small style="color:var(--muted)">Низкая</small><div style="font-size:28px;font-weight:700">'+cnt('низкая')+'</div></div>'
+ +'<div class="card" style="margin:0"><small style="color:var(--muted)">Блогеры-усилители</small><div style="font-size:28px;font-weight:700;color:var(--ok)">'+BL.length+'</div></div></div>'
+ +box('Кто продаёт туристам напрямую','<p class="hint" style="margin-top:0">Сверху — самые опасные. Нажмите — увидите цены, сильные и слабые стороны и как их обыграть.</p><div class="list">'+(sel||'<p>Пока пусто.</p>')+'</div>')
+ +'<div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">'
+ +'<div class="card" style="margin:0"><h2>💪 '+esc(one('почему').title||'Почему они берут туристов')+'</h2>'+txt(one('почему'))+'</div>'
+ +'<div class="card" style="margin:0"><h2>🩹 '+esc(one('слабые').title||'Где они слабые')+'</h2>'+txt(one('слабые'))+'</div></div>'
+ +'<div class="card" style="margin-top:14px;border-left:5px solid var(--ok,#2a9d5c)"><h2>🛡 '+esc(one('позиция').title||'Наша позиция')+'</h2>'+txt(one('позиция'))+'</div>'
+ +box('♟ Тактика — что делать','<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">'+tac+'</div>')
+ +box('🗓 План на 90 дней','<div class="list">'+plan+'</div>')
+ +'<div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">'
+ +'<div class="card" style="margin:0"><h2>📏 '+esc(one('цифры').title||'Как измеряем')+'</h2>'+txt(one('цифры'))+'</div>'
+ +'<div class="card" style="margin:0"><h2>🙋 '+esc(one('нужно').title||'Что нужно от вас')+'</h2>'+txt(one('нужно'))+'</div></div>'
+ +(blg?box('📣 Блогеры — не враги, а усилители','<div class="list">'+blg+'</div>'):'')}
+function b2cDlg(x,chips){const row=(t,v)=>v?'<div style="margin-top:10px"><small style="color:var(--muted)">'+t+'</small><div style="font-size:15px;line-height:1.5">'+nl(v)+'</div></div>':'';
+ dlg('<h2>'+esc(x.name)+' '+dzPill(x.danger)+'</h2><div class="chs" style="margin-bottom:6px">'+chips(x)+'</div><small>'+esc(x.from||'')+(x.lang?' · '+esc(x.lang):'')+(x.rev?' · '+esc(x.rev):'')+'</small>'
+ +row('💰 Цены',x.price)+row('💪 Сильные стороны',x.plus)+row('🩹 Слабые стороны',x.minus)+'<div style="margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(42,157,92,.1)"><small style="color:var(--muted)">♟ Как обыграть</small><div style="font-size:15px;line-height:1.5;font-weight:600">'+nl(x.beat||'—')+'</div></div>'
+ +'<p class="hint" style="margin-top:10px">Проверено: '+esc(x.checked||'?')+(x.src?' · '+esc(x.src):'')+'</p><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn ghost" onclick="close_()">Закрыть</button></div>');$('#dlg').style.maxWidth='640px'}
 function chLink(v,kind){if(!v)return'';const t=String(v).trim();let u=t;
  if(/^@/.test(t))u=kind==='ig'?'https:\/\/instagram.com/'+t.slice(1):kind==='tt'?'https:\/\/www.tiktok.com/'+t:t;
  else if(!/^https?:/.test(t))u=/\./.test(t)&&!/\s/.test(t)?'https:\/\/'+t:'';
@@ -615,7 +649,7 @@ function chLink(v,kind){if(!v)return'';const t=String(v).trim();let u=t;
 async function vAna(fresh){m.innerHTML=`<div class="view"><div class="row"><h1>📊 Аналитика ${qb('ana')}</h1><span class="sp"></span><button class="btn ghost" id="arf">⟳ Обновить</button></div><div id="aa"><div class="skel"></div></div></div>`;
  $('#arf').onclick=()=>vAna(true);
  let A;try{A=await call('api_analytics',!!fresh)}catch(e){return err(e)}
- const mk=anaM,isD=mk==='DMC',T=A.tours.filter(x=>!isD&&(x.mk===mk||String(x.mk).split('/').includes(mk)));
+ const mk=anaM,isD=mk==='DMC',isB=mk==='B2C',T=A.tours.filter(x=>!isD&&!isB&&(x.mk===mk||String(x.mk).split('/').includes(mk)));
  const AG={};T.forEach(x=>{const g=AG[x.ag]=AG[x.ag]||{n:0,cc:new Set(),usd:[],ex:[]};g.n++;String(x.cc).split(/[+,\s]+/).filter(Boolean).forEach(c=>g.cc.add(c.replace(/[()]/g,'')));if(+x.usd)g.usd.push(+x.usd);g.ex.push(x)});
  const chOf=n=>A.agencies.find(a=>a.ag.toLowerCase()===n.toLowerCase())||A.agencies.find(a=>a.ag.toLowerCase().indexOf(n.toLowerCase().split(' ')[0])===0)||{};
  const chips=c=>{const o=[];const add=(v,k,lab)=>{const u=chLink(v,k);if(v)o.push(u?`<a class="ch ${k}" href="${esc(u)}" target="_blank">${lab}</a>`:`<span class="ch ${k}">${lab}</span>`)};
@@ -623,19 +657,21 @@ async function vAna(fresh){m.innerHTML=`<div class="view"><div class="row"><h1>�
  const rows=Object.keys(AG).sort((a,b)=>AG[b].n-AG[a].n).map(n=>{const g=AG[n],c=chOf(n),mn=g.usd.length?Math.min(...g.usd):0,mx=g.usd.length?Math.max(...g.usd):0,rb=g.ex.some(x=>/робот/.test(x.note||''));
   return `<div class="item ag" data-ag="${esc(n)}" style="cursor:pointer"><div style="flex:1;min-width:0"><div class="tt">${esc(n)}${rb?' <small class="pill off" title="найдено роботом Gemini — проверьте">робот</small>':''}</div><small>${g.n} ${g.n===1?'тур':g.n<5?'тура':'туров'} · ${[...g.cc].join('+')}</small><div class="chs">${chips(c)}</div></div><div style="text-align:right;white-space:nowrap"><b>${mn?'$'+mn.toLocaleString('ru')+(mx>mn?'–'+mx.toLocaleString('ru'):''):'—'}</b><br><small>all-in с перелётом</small></div></div>`}).join('');
  const dm=A.dmc.map(x=>`<div class="item"><div style="flex:1;min-width:0"><div class="tt">${esc(x.name)} <span class="pill ${x.danger==='высокая'?'bad':x.danger==='средняя'?'warn':'off'}">${esc(x.danger||'?')}</span></div><small>${esc(x.cc)} · бахаса: ${esc(x.bahasa||'?')} · рынки: ${esc(x.markets||'?')}</small><div style="font-size:14px;margin-top:4px">${esc(x.offer||'')}</div></div>${x.url?`<a class="btn ghost" href="${esc(x.url)}" target="_blank">Сайт ↗</a>`:''}</div>`).join('');
- const ev=A.events.filter(e=>isD?/^DMC/.test(e.mk):e.mk===mk).slice(0,6).map(e=>`<div class="item"><div style="flex:1;min-width:0"><small>${esc(e.date)}</small><div>${esc(e.fact)}</div>${e.mean?`<small style="color:var(--tealdk,#2B8796)">→ ${esc(e.mean)}</small>`:''}</div></div>`).join('');
- const mc=k=>{const s=A.markets[k]||{},on=mk===k,n=k==='DMC'?A.dmc.length:new Set(A.tours.filter(x=>x.mk===k||String(x.mk).split('/').includes(k)).map(x=>x.ag)).size;
+ const ev=A.events.filter(e=>isD?/^DMC/.test(e.mk):isB?/^B2C/.test(e.mk):e.mk===mk).slice(0,6).map(e=>`<div class="item"><div style="flex:1;min-width:0"><small>${esc(e.date)}</small><div>${esc(e.fact)}</div>${e.mean?`<small style="color:var(--tealdk,#2B8796)">→ ${esc(e.mean)}</small>`:''}</div></div>`).join('');
+ const mc=k=>{if(k==='B2C'){const S=(A.b2c||[]).filter(x=>x.type!=='Блогер');return `<button class="card mk ${mk==='B2C'?'on':''}" data-mk="B2C"><small>${MK_NAME.B2C}</small><b>${S.length} продавцов</b><small>${S.filter(x=>x.danger==='высокая').length} опасных · Instagram, TikTok, YouTube</small></button>`}
+  const s=A.markets[k]||{},on=mk===k,n=k==='DMC'?A.dmc.length:new Set(A.tours.filter(x=>x.mk===k||String(x.mk).split('/').includes(k)).map(x=>x.ag)).size;
   return `<button class="card mk ${on?'on':''}" data-mk="${k}"><small>${MK_NAME[k]}</small><b>${n} ${k==='DMC'?'':'турфирм'}</b><small>${k==='DMC'?A.dmc.filter(x=>x.danger==='высокая').length+' опасных':(s.tours||0)+' туров · '+(s.kz||0)+' с Казахстаном'+(s.perDay?' · ~$'+s.perDay+'/день':'')}</small></button>`};
  const P=A.prices||[],pr=P.slice(-12).reverse().map(p=>{const v=+p.pct,hasV=p.pct!==''&&!isNaN(v);return `<div class="item"><div style="flex:1;min-width:0"><div class="tt">${esc(p.hotel)} · ${esc(p.room)}${+p.qty>1?' ×'+p.qty:''}</div><small>${esc(p.grp)}${p.from?' · '+esc(p.from)+'–'+esc(p.to):''} · проверено ${esc(p.checked)}</small></div><div style="text-align:right;white-space:nowrap">${(+p.our||0).toLocaleString('ru')} ₸<br><small>${p.min?'сайты от '+(+p.min).toLocaleString('ru')+' ₸ · '+esc(p.where):'на сайтах нет цены'}</small></div><b style="width:56px;text-align:right;color:${!hasV?'var(--muted)':v>=0?'var(--ok)':'var(--bad)'}">${hasV?(v>0?'+':'')+v+'%':'—'}</b></div>`}).join('');
  $('#aa').innerHTML=`<p class="lead" style="margin-top:-4px">${esc(A.updated)} · <a href="${esc(A.compUrl)}" target="_blank">таблица конкурентов ↗</a></p>
- <div class="grid mks">${['ID','MY','SG','DMC'].map(mc).join('')}</div>
- <div class="card" style="margin-top:14px"><h2>${isD?'DMC в Центральной Азии':'Кто продаёт Центральную Азию — '+MK_NAME[mk]}</h2><p class="hint" style="margin-top:0">${isD?'Наземные компании в Узбекистане, Казахстане, Кыргызстане. Красный — опасный конкурент.':'Нажмите на турфирму — увидите все её туры. Цена — за человека, вместе с перелётом.'}</p><div class="list">${isD?dm:rows||'<p>Пока пусто.</p>'}</div></div>
+ <div class="grid mks">${['ID','MY','SG','DMC','B2C'].map(mc).join('')}</div>
+ ${isB?b2cHtml(A,chips):`<div class="card" style="margin-top:14px"><h2>${isD?'DMC в Центральной Азии':'Кто продаёт Центральную Азию — '+MK_NAME[mk]}</h2><p class="hint" style="margin-top:0">${isD?'Наземные компании в Узбекистане, Казахстане, Кыргызстане. Красный — опасный конкурент.':'Нажмите на турфирму — увидите все её туры. Цена — за человека, вместе с перелётом.'}</p><div class="list">${isD?dm:rows||'<p>Пока пусто.</p>'}</div></div>`}
  ${ev?`<div class="card" style="margin-top:14px"><h2>Что происходит на рынке</h2><div class="list">${ev}</div></div>`:''}
- <div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+ ${isB?'':`<div class="grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
   <div class="card"><small style="color:var(--muted)">Земля в Казахстане за ночь</small><div style="font-size:26px;font-weight:700;margin-top:4px">$${esc(A.landMarket||'?')} <small style="font-size:14px;color:var(--muted)">рынок</small> · $${esc(A.landKW||'?')} <small style="font-size:14px;color:var(--muted)">мы</small></div><small style="color:var(--muted)">${esc(A.landMarketNote)} · ${esc(A.landKWNote)}</small></div>
  </div>
- <div class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">🏨 Цены отелей: мы и сайты</h2><span class="sp"></span>${A.priceUrl?`<a href="${esc(A.priceUrl)}" target="_blank">вся база ↗</a>`:''}</div><p class="hint" style="margin-top:6px">За 1 номер за ночь. Плюс — мы дешевле самого дешёвого сайта, минус — сайт дешевле нас.</p><div class="list">${pr||'<p>Цен пока нет.</p>'}</div></div>`;
+ <div class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">🏨 Цены отелей: мы и сайты</h2><span class="sp"></span>${A.priceUrl?`<a href="${esc(A.priceUrl)}" target="_blank">вся база ↗</a>`:''}</div><p class="hint" style="margin-top:6px">За 1 номер за ночь. Плюс — мы дешевле самого дешёвого сайта, минус — сайт дешевле нас.</p><div class="list">${pr||'<p>Цен пока нет.</p>'}</div></div>`}`;
  m.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{anaM=b.dataset.mk;vAna()});
+ m.querySelectorAll('.b2c').forEach(b=>b.onclick=e=>{if(e.target.closest('a'))return;b2cDlg(A.b2c[+b.dataset.i],chips)});
  m.querySelectorAll('.ag').forEach(b=>b.onclick=e=>{if(e.target.closest('a'))return;const g=AG[b.dataset.ag];
   dlg(`<h2>${esc(b.dataset.ag)}</h2><div class="chs" style="margin-bottom:10px">${chips(chOf(b.dataset.ag))}</div><div class="list">${g.ex.map(x=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(x.tour)}</b><br><small>${esc(x.cc)}${x.days?' · '+esc(x.days)+' дн.':''}${x.air?' · '+esc(x.air):''}${x.dates?' · '+esc(x.dates):''}</small>${x.note?`<br><small style="color:var(--muted)">${esc(x.note)}</small>`:''}</div><div style="text-align:right;white-space:nowrap">${x.usd?'<b>$'+(+x.usd).toLocaleString('ru')+'</b>':'—'}<br>${x.url?`<a href="${esc(x.url)}" target="_blank">открыть ↗</a>`:''}</div></div>`).join('')}</div><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn ghost" onclick="close_()">Закрыть</button></div>`);$('#dlg').style.maxWidth='720px'})}
 

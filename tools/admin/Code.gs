@@ -900,7 +900,7 @@ function api_saveIntro(id, name, blocks) {
 var COMP_SS_ = '10TOiFdFwo5Rs2Oq4-l_a7ynsWNGOOO_mN943ODaroSE', PRICE_SS_ = '1CrnsyWPX6mAQB4Yvpy_lGfACzlWlrTKKBnjV9-fjPNg';
 function api_analytics(fresh) {
   var c = CacheService.getScriptCache();
-  if (!fresh) { var h = c.get('ana2'); if (h) return JSON.parse(h); }
+  if (!fresh) { var h = c.get('ana3'); if (h) return JSON.parse(h); }
   var ss = SpreadsheetApp.openById(COMP_SS_), out = { at: new Date().toISOString(), compUrl: ss.getUrl(), priceUrl: '' };
   var dv = function (n, r) { var sh = ss.getSheetByName(n); return sh ? sh.getRange(r).getDisplayValues() : []; };
   var main = dv('Главное', 'A1:E12');
@@ -912,13 +912,16 @@ function api_analytics(fresh) {
   out.agencies = dv('Агентства', 'A2:I300').filter(function (r) { return r[0]; }).map(function (r) { return { ag: r[0], mk: r[1], site: r[2], ig: r[3], igF: r[4], tt: r[5], fb: r[6], yt: r[7] }; });
   var dm = dv('DMC', 'A2:J300'), stop = false;
   out.dmc = []; dm.forEach(function (r) { if (/^Исключены/i.test(r[0])) stop = true; if (!stop && r[0]) out.dmc.push({ name: r[0], cc: r[1], bahasa: r[2], markets: r[3], offer: r[5], url: r[6], danger: r[7] }); });
+  // 10.12.2026: местные B2C-продавцы (Instagram/TikTok/YouTube) + разбор и тактика
+  out.b2c = dv('B2C местные', 'A2:Q200').filter(function (r) { return r[0]; }).map(function (r) { return { name: r[0], type: r[1], from: r[2], lang: r[3], site: r[4], ig: r[5], igF: r[6], tt: r[7], yt: r[8], rev: r[9], price: r[10], plus: r[11], minus: r[12], beat: r[13], danger: r[14], checked: r[15], src: r[16] }; });
+  out.plan = dv('Разбор B2C', 'A2:C100').filter(function (r) { return r[1] || r[2]; }).map(function (r) { return { blk: r[0], title: r[1], text: r[2] }; });
   out.events = dv('Рынок', 'A2:E500').filter(function (r) { return r[2]; }).map(function (r) { return { date: r[0], mk: r[1], fact: r[2], mean: r[3], src: r[4] }; }).reverse().slice(0, 40);
   try {
     var ps = SpreadsheetApp.openById(PRICE_SS_), pv = ps.getSheetByName('Цены').getRange('A2:T300').getDisplayValues();
     out.priceUrl = ps.getUrl();
     out.prices = pv.filter(function (r) { return r[2] && r[8]; }).map(function (r) { return { checked: r[0], grp: r[1], hotel: r[2], city: r[3], from: r[4], to: r[5], room: r[6], qty: r[7], our: r[8], min: r[16], where: r[17], pct: r[18] }; });
   } catch (e) { out.prices = []; out.priceErr = String(e); }
-  try { c.put('ana2', JSON.stringify(out), 600); } catch (e) {}
+  try { c.put('ana3', JSON.stringify(out), 600); } catch (e) {}
   return out;
 }
 
