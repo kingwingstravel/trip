@@ -1197,36 +1197,36 @@ function bkBind(o,root){const x=o.bk;
   $('#gs').onclick=()=>{g.name=$('#g1').value.trim();g.phone=$('#g2').value.trim();if(a==='transport')g.car=$('#g3').value.trim();close_();sv(T+': '+(g.name||'снят'))}})}
 /* ---------- 🧮 Расчёт (v31, 10.12.2026, владелец) ---------- */
 let CALC=null,CG=null,cSide=localStorage.getItem('kwSide')||'it',cSideOff=false;
-const CST={draft:['📝 Черновик','#EEF1F6','#4A5568'],quoted:['📤 Отправлен партнёру','#EAF1FD','var(--blue)'],ok:['✅ Confirmed','#E3F5EC','var(--ok)']};
+const CST={draft:['🗑 Отказ','#EEF1F6','#4A5568'],quoted:['📤 Quoted','#EAF1FD','var(--blue)'],ok:['✅ Confirmed','#E3F5EC','var(--ok)']};
 function cRow(g,warn){return `<button class="gr cg" data-cg="${g.id}"><div class="nm"><b>${esc(g.name)}</b><small>${g.kind==='B2C'?'<span class="tg c" style="margin:0 6px 0 0">B2C</span>':''}${esc(g.who)}${g.month?' · '+esc(g.month):''}${rng(g)?' · '+rng(g):''} · ${ago(g.upd)}</small></div>${warn?'<span class="pill warn">📝 Расчёт не готов</span>':`<span class="pill" style="background:${CST[g.stage][1]};color:${CST[g.stage][2]}">${CST[g.stage][0]}</span>`}<span class="arr">›</span></button>`}
 async function vCalc(fresh){
- m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>🧮 Расчёт</h1><p>Папки <b>Drafted</b>, <b>Quoted</b> и подтверждённые группы, где расчёта ещё нет — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="crf">↻ Обновить</button><button class="btn main" id="cnew">＋ Новый расчёт</button></div><div id="cb"><div class="skel"></div><div class="skel" style="margin-top:12px"></div></div></div>`;
+ m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>🧮 Расчёт</h1><p>Папки <b>Quoted</b> и подтверждённые группы, где расчёта ещё нет — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="crf">↻ Обновить</button><button class="btn main" id="cnew">＋ Новый расчёт</button></div><div id="cb"><div class="skel"></div><div class="skel" style="margin-top:12px"></div></div></div>`;
  $('#crf').onclick=()=>{CALC=null;vCalc(true)};$('#cnew').onclick=calcNew;
  try{if(!CALC||fresh)CALC=await call('api_calc',!!fresh)}catch(e){return err(e)}
  const lim=Date.now()-60*864e5,Q=CALC.quoted.filter(g=>g.upd>=lim),Qold=CALC.quoted.filter(g=>g.upd<lim);
  let h='';
  if(CALC.conf.length)h+=`<h2>✅ Подтверждены — расчёт не готов <small class="cnt">${CALC.conf.length}</small></h2><div class="card cl">${CALC.conf.map(g=>cRow(g,1)).join('')}</div>`;
- h+=`<h2>📝 Черновики · Drafted <small class="cnt">${CALC.draft.length}</small></h2><div class="card cl">${CALC.draft.map(g=>cRow(g)).join('')||'<p class="mu" style="margin:6px 0">Пусто. «＋ Новый расчёт» — и папка появится здесь и на компьютере.</p>'}</div>`;
- h+=`<h2>📤 Отправлены партнёру · Quoted <small class="cnt">${CALC.quoted.length}</small></h2><div class="card cl">${Q.map(g=>cRow(g)).join('')||'<p class="mu" style="margin:6px 0">За последние 2 месяца нет.</p>'}${Qold.length?`<details><summary class="mu" style="cursor:pointer;padding:10px 0">Старее 2 месяцев · ${Qold.length} ▾</summary>${Qold.map(g=>cRow(g)).join('')}</details>`:''}</div>`;
- h+=`<p class="mu" style="font-size:14px;margin-top:16px">Папка = статус. Переложили папку на компьютере — здесь поменяется сама (кнопка «↻ Обновить»). Новым группам робот сам кладёт калькулятор-черновик и переводит итинерари на английский — раз в час, без Claude.</p>`;
+ h+=`<h2>📤 Отправлены партнёру · Quoted <small class="cnt">${CALC.quoted.length}</small></h2><div class="card cl">${Q.map(g=>cRow(g)).join('')||'<p class="mu" style="margin:6px 0">За последние 2 месяца нет. «＋ Новый расчёт» — и папка появится здесь и на компьютере.</p>'}${Qold.length?`<details><summary class="mu" style="cursor:pointer;padding:10px 0">Старее 2 месяцев · ${Qold.length} ▾</summary>${Qold.map(g=>cRow(g)).join('')}</details>`:''}</div>`;
+ h+=`<p class="mu" style="font-size:14px;margin-top:16px">Папка = статус. Переложили папку на компьютере — здесь поменяется сама (кнопка «↻ Обновить»). Отказались — кнопка «🗑 Отказ → Drafted» в группе. Новым группам робот сам кладёт калькулятор-черновик и переводит итинерари на английский — раз в час, без Claude.</p>`;
  $('#cb').innerHTML=h;
  m.querySelectorAll('[data-cg]').forEach(b=>b.onclick=()=>{view='cg:'+b.dataset.cg;render();window.scrollTo(0,0)});
 }
-function calcNew(){const ag=[...new Set([...(CALC?[...CALC.draft,...CALC.quoted,...CALC.conf]:[]),...(OPS?[...OPS.work,...OPS.done]:[])].filter(g=>g.kind!=='B2C').map(g=>g.who))].filter(Boolean).sort();
- dlg(`<h2>＋ Новый расчёт</h2><p class="mu" style="margin:0 0 6px">Папка появится в <b>Drafted</b> на Диске и через минуту на компьютере. Внутри — From партнёра, Personal и калькулятор.</p>
+function calcNew(){const ag=[...new Set([...(CALC?[...CALC.quoted,...CALC.conf]:[]),...(OPS?[...OPS.work,...OPS.done]:[])].filter(g=>g.kind!=='B2C').map(g=>g.who))].filter(Boolean).sort();
+ dlg(`<h2>＋ Новый расчёт</h2><p class="mu" style="margin:0 0 6px">Папка появится в <b>Quoted / месяц</b> на Диске и через минуту на компьютере. Внутри — From партнёра, Personal и калькулятор.</p>
  <label class="f">Тип</label><div class="seg" style="margin:0"><button class="on" data-k="B2B">🤝 B2B</button><button data-k="B2C">👤 B2C</button></div>
  <label class="f" id="cwl">Партнёр <small>как папка на компьютере</small></label><input class="t" id="cw" list="cwa" placeholder="Sanjar"><datalist id="cwa">${ag.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
+ <label class="f">Месяц начала тура</label><select class="t" id="cm">${MONTHS_EN.map((z,i)=>`<option value="${i}" ${i===new Date().getMonth()?'selected':''}>${z}</option>`).join('')}</select>
  <label class="f">Название группы <small>как пишете на компьютере</small></label><input class="t" id="cn" placeholder="10-15 Jan. Almaty 12 Pax">
  <div class="row" style="margin-top:16px"><button class="btn ghost" onclick="close_()">Отмена</button><span class="sp"></span><button class="btn main" id="cgo">Создать и открыть</button></div>`);
  let kind='B2B';$('#dlg').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;$('#dlg').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b));$('#cwl').innerHTML=kind==='B2C'?'Страна <small>как папка: INDIA, UAE…</small>':'Партнёр <small>как папка на компьютере</small>'});
- $('#cgo').onclick=async()=>{$('#cgo').disabled=true;$('#cgo').textContent='Создаю…';try{const r=await call('api_calcNew',{kind,who:$('#cw').value,name:$('#cn').value});close_();toast('✅ Создано: '+r.path);CALC=null;view='cg:'+r.id;render()}catch(e){err(e);$('#cgo').disabled=false;$('#cgo').textContent='Создать и открыть'}}}
+ $('#cgo').onclick=async()=>{$('#cgo').disabled=true;$('#cgo').textContent='Создаю…';try{const r=await call('api_calcNew',{kind,who:$('#cw').value,name:$('#cn').value,m0:+$('#cm').value,year:(+$('#cm').value<new Date().getMonth()-1?new Date().getFullYear()+1:new Date().getFullYear())});close_();toast('✅ Создано: '+r.path);CALC=null;view='cg:'+r.id;render()}catch(e){err(e);$('#cgo').disabled=false;$('#cgo').textContent='Создать и открыть'}}}
 async function vCalcG(id){
  m.innerHTML=`<div class="view"><button class="btn ghost" id="cgb">← Расчёт</button><div id="cgc" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:420px"></div></div></div>`;
  $('#cgb').onclick=()=>go('calc');
  try{CG=await call('api_calcGroup',id)}catch(e){return err(e)}
  CG.itin=null;CG.introList=CG.intro||[];CG.intro=null;cgDraw();cgLoadSide()}
 function cgDraw(){const x=CG,g=x.g,c=x.calc[0],st=CST[g.stage]||['● Папка','#F1F3F7','var(--muted)'];
- const btn=g.stage==='draft'?`<button class="btn" data-mv="quoted">📤 Отправил партнёру → Quoted</button><button class="btn main" data-mv="ok">✅ Партнёр подтвердил → Confirmed</button>`:g.stage==='quoted'?`<button class="btn main" data-mv="ok">✅ Партнёр подтвердил → Confirmed</button>`:g.stage==='ok'?`<button class="btn" id="cgops">⚙️ Открыть в Операционке</button>`:'';
+ const btn=g.stage==='quoted'?`<button class="btn main" data-mv="ok">✅ Партнёр подтвердил → Confirmed</button><button class="btn ghost" data-mv="draft">🗑 Отказ → Drafted</button>`:g.stage==='ok'?`<button class="btn" id="cgops">⚙️ Открыть в Операционке</button>`:'';
  let h=`<div class="card"><div class="row hdr" style="align-items:flex-start"><div style="flex:1;min-width:0"><h1 style="margin:0">${esc(g.name)}</h1><p style="margin:2px 0 0;color:var(--muted)">${g.kind==='B2C'?'<span class="tg c" style="margin:0 8px 0 0">B2C</span>':''}${esc(g.who||'')}${g.stageName?' · '+esc(g.stageName):''}${g.month?' / '+esc(g.month):''}${rng(g)?' · '+rng(g):''}</p></div>
   <span class="pill" style="background:${st[1]};color:${st[2]};font-size:15px;padding:8px 14px">${st[0]}</span></div>
   <div class="btns">${btn}<span class="sp"></span><a class="btn ghost" href="${esc(g.folder)}" target="_blank">📂 Папка группы ↗</a></div></div>
@@ -1269,8 +1269,8 @@ function sidePopFill(){try{const d=SPW.document,x=CG;d.open();d.write(`<!doctype
  const s=d.getElementById('s');s.textContent=tx.a;['a','b'].forEach(k=>d.getElementById(k).onclick=()=>{s.textContent=tx[k];d.querySelectorAll('nav button').forEach(z=>z.classList.toggle('on',z.id===k))})}catch(e){}}
 async function cgMove(to,m0){const g=CG.g;
  if(to==='ok'&&m0==null&&!g.start&&!g.month){const now=new Date();dlg(`<h2>✅ В Confirmed</h2><p class="mu">В названии группы нет даты. Выберите месяц начала тура — папка встанет в Confirmed / месяц.</p><select class="t" id="cmo">${MONTHS_EN.map((z,i)=>`<option value="${i}" ${i===now.getMonth()?'selected':''}>${z}</option>`).join('')}</select>${BTNS('cmg','Перенести')}`);$('#cmg').onclick=()=>{const v=+$('#cmo').value;close_();cgMove(to,v)};return}
- if(!confirm(to==='ok'?'Перенести «'+g.name+'» в Confirmed? Группа появится в Операционке.':'Перенести «'+g.name+'» в Quoted (отправлено партнёру)?'))return;
- try{const r=await call('api_calcMove',g.id,to,m0==null?'':m0);toast('✓ Перенесено: '+r.to);CALC=null;OPS=null;if(to==='ok'){view='og:'+g.id;render()}else vCalcG(g.id)}catch(e){if(String(e&&e.message||e).indexOf('NEED_MONTH')>=0){g.start=0;g.month='';return cgMove(to)}err(e)}}
+ if(!confirm(to==='ok'?'Перенести «'+g.name+'» в Confirmed? Группа появится в Операционке.':to==='draft'?'Партнёр отказался? «'+g.name+'» уйдёт в Drafted и пропадёт из «Расчёта». Ничего не удаляется.':'Перенести «'+g.name+'» в Quoted?'))return;
+ try{const r=await call('api_calcMove',g.id,to,m0==null?'':m0);toast('✓ Перенесено: '+r.to);CALC=null;OPS=null;if(to==='ok'){view='og:'+g.id;render()}else if(to==='draft')go('calc');else vCalcG(g.id)}catch(e){if(String(e&&e.message||e).indexOf('NEED_MONTH')>=0){g.start=0;g.month='';return cgMove(to)}err(e)}}
 </script>
 </body>
 </html>

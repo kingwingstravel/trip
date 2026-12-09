@@ -1154,7 +1154,7 @@ function api_mealsTableUrl() {
 }
 
 /* ================= 🧮 РАСЧЁТ (v31, 10.12.2026, владелец) =================
- * Drafted / Quoted / Confirmed без расчёта — как папки на компьютере. Папка = статус.
+ * Quoted / Confirmed без расчёта (Drafted = отказ — не показываем, владелец 10.12 01:54) — как папки на компьютере. Папка = статус.
  * Калькулятор = копия шаблона «PS_B2B_Package_Budget_luggage (шаблон — не трогать)» в Personal группы.
  * Робот (раз в час, без Claude): свежим группам без калькулятора кладёт черновик; итинерари партнёра не на английском —
  * переводит (встроенный переводчик Google) в Google Doc «Itinerary EN» в Personal. Оригинал не трогается.
@@ -1176,6 +1176,7 @@ function scanCalc_(fresh) {
         if (depth === 0 && /email|website|whatsapp|figma|оплата|архив|archive/i.test(nm)) continue;
         var year = 0; path.forEach(function (x) { if (/^20\d\d$/.test(x.name)) year = +x.name; });
         if (st === 'done') continue;
+        if (st === 'draft') continue;                                   // Drafted = отказ (владелец 10.12) — не смотрим
         if (st) { if (year && year < cy) continue; calcStageGroups_(sf, st, R, path, year, out); continue; }
         if (/^20\d\d$/.test(nm) && +nm < cy) continue;                 // прошлые годы не смотрим
         walk(sf, path.concat([{ name: nm, id: sf.getId() }]), depth + 1);
@@ -1263,7 +1264,8 @@ function api_calcMove(gid, to, m0) {
   var stF = DriveApp.getFolderById(g.stageId), base = stF.getParents().next(), target = null, nums = [];
   var it = base.getFolders();
   while (it.hasNext()) { var f = it.next(), n = f.getName(); var mm = n.match(/^\s*(\d+)\./); if (mm) nums.push(+mm[1]); if (calcStage_(n) === to) target = f; }
-  if (!target) target = base.createFolder((nums.length ? Math.max.apply(null, nums) + 1 : 1) + '. ' + (to === 'ok' ? 'Confirmed' : 'Quoted'));
+  if (!target) target = base.createFolder((nums.length ? Math.max.apply(null, nums) + 1 : 1) + '. ' + (to === 'ok' ? 'Confirmed' : to === 'draft' ? 'Drafted' : 'Quoted'));
+  if (to === 'draft') { DriveApp.getFolderById(gid).moveTo(target); var c0 = CacheService.getScriptCache(); c0.remove('calc1'); c0.remove('ops1'); return { to: target.getName() }; }
   var mi = m0 != null && m0 !== '' ? +m0 : (g.start ? new Date(g.start).getMonth() : mon_(g.month));
   var dest = target;
   if (mi >= 0) { var mn = OPS_MONTHS[mi], mIt = target.getFolders(); dest = null;
@@ -1283,13 +1285,14 @@ function api_calcNew(o) {
   var esc = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
   var yr = String(o.year || new Date().getFullYear());
   var base = o.kind === 'B2C' ? one(one(root, yr, new RegExp('^' + yr + '$')), who, new RegExp('^' + esc(who) + '$', 'i')) : one(one(root, who, new RegExp('^' + esc(who) + '$', 'i')), yr, new RegExp('^' + yr + '$'));
-  var dr = one(base, '4. Drafted', /draft/i);
-  if (dr.getFoldersByName(name).hasNext()) throw new Error('Такая группа уже есть в Drafted');
+  var qt = one(base, '3. Quoted', /^\s*\d*\.?\s*(just\s+)?quoted\s*$/i), mn = OPS_MONTHS[o.m0 != null && o.m0 !== '' ? +o.m0 : new Date().getMonth()];
+  var dr = one(qt, mn, new RegExp('^' + mn.slice(0, 3), 'i'));
+  if (dr.getFoldersByName(name).hasNext()) throw new Error('Такая группа уже есть в Quoted / ' + mn);
   var g = dr.createFolder(name);
   g.createFolder(o.kind === 'B2C' ? 'From Client' : 'From ' + who.replace(/\s+bb$/i, '')); g.createFolder('Personal');
   CacheService.getScriptCache().remove('calc1');
   var c = calcMake_(g.getId());
-  return { id: g.getId(), path: base.getName() + ' / ' + dr.getName() + ' / ' + name, calc: c };
+  return { id: g.getId(), path: base.getName() + ' / ' + qt.getName() + ' / ' + mn + ' / ' + name, calc: c };
 }
 // текст документа (PDF/DOCX → временный Google Doc через Drive API, без расширенных сервисов)
 function docText_(fileId, mime) {
@@ -1344,7 +1347,7 @@ function calcAutoHourly() {
   all.forEach(function (g) {
     if (g.upd < lim || n > 15) return;
     try { var r = calcFiles_(g.id);
-      if (!r.calc.length && (r.itin.length || g.stage !== 'quoted')) { calcMake_(g.id); n++; }
+      if (!r.calc.length) { calcMake_(g.id); n++; }
       if (r.itin.length && (!r.en || r.en.upd < r.itin[0].upd)) calcTranslate_(g.id, false);
     } catch (e) { console.error('calc auto ' + g.name + ': ' + e); }
   });
