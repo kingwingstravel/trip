@@ -479,7 +479,7 @@ function plural(n,f){const a=n%10,b=n%100;return f[(a===1&&b!==11)?0:(a>=2&&a<=4
 function manage(x){return x.kind==='programs'?'home':x.kind==='gallery'?'gallery':x.kind==='guides'?'groups':'site:'+x.id}
 async function loadHub(fresh){if(H&&!fresh)return H;try{if(!await call('api_hasToken')){go('key');return null}H=await call('api_sites',!!fresh);return H}catch(e){err(e);return null}}
 async function vHub(fresh){m.innerHTML='<div class="hello"><h1>Загружаю…</h1><p>Собираю данные со всех сайтов</p></div><div class="sites"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
- if(!await loadHub(fresh))return;const L=H.live||{},hr=new Date().getHours(),hi=hr<5?'Доброй ночи':hr<12?'Доброе утро':hr<18?'Добрый день':'Добрый вечер';
+ if(!await loadHub(fresh)||view!=='hub')return;const L=H.live||{},hr=new Date().getHours(),hi=hr<5?'Доброй ночи':hr<12?'Доброе утро':hr<18?'Добрый день':'Добрый вечер';
  const now=(L.now||[]),nowT=now.map(x=>(CN[x.c]||x.c)+(x.city?' · '+x.city:'')).join(', ');
  m.innerHTML=`<div class="view"><div class="hello"><h1>${hi}, Атабек! ${qb('hub')}</h1><p>${new Date().toLocaleDateString('ru',{weekday:'long',day:'numeric',month:'long'})} · сайтов: ${H.sites.length} · проверено ${ago(H.at)} · <a href="#" id="rf" style="color:#E9B13F">обновить</a></p>
   <div class="kpis"><div class="kpi"><small>Сейчас в пути</small><b>${now.length} ${plural(now.length,['группа','группы','групп'])}</b><small>${esc(nowT)||'—'}</small></div>
