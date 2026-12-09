@@ -615,16 +615,17 @@ function guideInfo_(folderUrl) {
   if (dn) warn.push('Дней без ночлега (колонка H): ' + dn);
   var b25 = String(v[24][1] || ''), link = (b25.match(/https:\/\/\S+\/g\/[a-z0-9]{8}\//) || [''])[0], pin = (b25.match(/PIN\s*(\d{6})/) || ['', ''])[1];
   var staff = String(v[25][1] || '').replace(/\D/g, ''), staffLink = (String(v[25][2] || '').match(/https:\/\/\S+/) || [''])[0];
-  if (!staffLink && link && pin && staff) staffLink = link + '?p=' + pin + '&s=' + staff;
+  // 10.12.2026 владелец: PIN и коды НИКОГДА не в ссылке — ссылка одна для всех, PIN/код отдельно
+  staffLink = link;
   // 03.12.2026: код партнёра (B22) — только смотреть: отчёт гида, фото, отель; ссылка для партнёра открывает сразу его режим
-  var partner = String(v[21][1] || '').replace(/\D/g, ''), partnerLink = link && pin && partner ? link + '?p=' + pin + '&s=' + partner : '';
-  var gtext = (b25.split('Текст для группы:')[1] || '').trim();
-  if (!gtext && link && pin) gtext = 'Your travel guide: ' + link + '?p=' + pin + '  PIN: ' + pin;
+  var partner = String(v[21][1] || '').replace(/\D/g, ''), partnerLink = link && partner ? link : '';
+  var gtext = (b25.split('Текст для группы:')[1] || '').split('PIN отдельным сообщением:')[0].replace(/\?p=\d+(&s=\d+)?/g, '').replace(/\s*PIN:\s*\d{6}/g, '').trim();
+  if (!gtext && link) gtext = 'Your travel guide: ' + link;
   var log = String(v[23][1] || ''), pubs = log.match(/Опубликовано[^·\n]*/g) || [];
   return { id: f.getId(), sheet: f.getUrl(), folder: folderUrl, publish: String(v[22][1]).toUpperCase() === 'TRUE',
     title: String(v[0][0] || '').replace(/^Путеводитель\s*[—-]\s*/, ''), dates: B[7] || '', lang: B[8] || '',
     must: must, warn: warn, ready: !must.length, days: days.length,
-    link: link, pin: pin, tlink: link && pin ? link + '?p=' + pin : '', staff: staff, slink: staffLink, partner: partner, plink: partnerLink, gtext: gtext,
+    link: link, pin: pin, tlink: link, staff: staff, slink: staffLink, partner: partner, plink: partnerLink, gtext: gtext,
     last: pubs.length ? pubs[pubs.length - 1].trim() : '', run: PropertiesService.getScriptProperties().getProperty('grun_' + f.getId()) || '',
     guide: String(B[16] || '').split(/\s+[—–]\s+|\s*\(|\?/)[0].trim(), agentOnly: /^\s*логотип агентства\s*$/i.test(B[9] || ''),
     note: { text: String(v[22][11] || '').trim(), date: String(v[22][14] || '').trim(), by: String(v[22][15] || '').trim() } };

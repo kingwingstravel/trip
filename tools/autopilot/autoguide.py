@@ -597,9 +597,10 @@ def main():
                  'f': hashlib.sha256(f"{code}:{G['partnerCode']}".encode()).hexdigest() if G.get('partnerCode') else ''}
         if new:
             link = f'{SITE}/g/{code}/'
-            gl = f'{txt("grp1", lang)} / Your travel guide: {link}?p={pin}  PIN: {pin}' if lang != 'en' else f'Your travel guide: {link}?p={pin}  PIN: {pin}'
+            # 10.12.2026 владелец: PIN не в ссылке — ссылка и PIN двумя отдельными сообщениями
+            gl = f'{txt("grp1", lang)} / Your travel guide: {link}' if lang != 'en' else f'Your travel guide: {link}'
             g2 = f'{txt("grp2", lang)} / {TXT["grp2"]["en"]}' if lang != 'en' else TXT['grp2']['en']
-            writes.append((grp['id'], {'B25': f'{link} · PIN {pin}\n\nТекст для группы:\n{gl}\n{g2}'}, stamp, photo))
+            writes.append((grp['id'], {'B25': f'{link} · PIN {pin}\n\nТекст для группы:\n{gl}\n{g2}\n\nPIN отдельным сообщением:\nPIN: {pin}'}, stamp, photo))
         else: writes.append((grp['id'], {}, stamp, photo))
         log('-', name, ': опубликовано', f'{SITE}/g/{code}/', '(новая группа)' if new else '')
         done.append(code)

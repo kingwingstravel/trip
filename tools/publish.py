@@ -39,7 +39,7 @@ roleicons.make(os.path.join(d,'icon-512.png') if WL else os.path.join(out,'icon-
 RN={'t':APPT,'g':'Guide','p':'Partner'}
 ROLE_JS=('<script>(function(){var c="'+code+'",N='+json.dumps(RN,ensure_ascii=False)+';function k(){var s=!1,p=!1;try{s=JSON.parse(localStorage.getItem("kw_"+c+"_staff")||"false");p=JSON.parse(localStorage.getItem("kw_"+c+"_partner")||"false")}catch(e){}return s?"g":p?"p":"t"}'
  'function L(r,h){var e=document.querySelector(\'link[rel="\'+r+\'"]\');if(!e){e=document.createElement("link");e.rel=r;document.head.appendChild(e)}if(e.getAttribute("href")!==h)e.href=h}'
- 'window.kwRoleIcon=function(u){var r=k();if(u)try{var pn=localStorage.getItem("kw_pin_"+c),sc=JSON.parse(localStorage.getItem("kw_"+c+"_sc")||\'""\');var lg=JSON.parse(localStorage.getItem("kw_"+c+"_lang")||\'""\');if(pn)history.replaceState(null,"",location.pathname+"?p="+encodeURIComponent(pn)+(r!=="t"&&sc?"&s="+encodeURIComponent(sc):"")+(lg?"&l="+encodeURIComponent(lg):""))}catch(e){}L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
+ 'window.kwRoleIcon=function(u){var r=k();if(u)try{var pn=localStorage.getItem("kw_pin_"+c),sc=JSON.parse(localStorage.getItem("kw_"+c+"_sc")||\'""\');var lg=JSON.parse(localStorage.getItem("kw_"+c+"_lang")||\'""\');/* 10.12.2026 владелец: PIN и коды НИКОГДА не в адресе */history.replaceState(null,"",location.pathname+(lg?"?l="+encodeURIComponent(lg):""))}catch(e){}L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
 inj=inj+ROLE_JS
 # 09.12.2026: превью ссылки в WhatsApp/Telegram — og.jpg + теги (только открытое: тур, даты, страны, логотип)
 import ogcard
@@ -73,7 +73,7 @@ async function open_(pin,quiet){{try{{
  const key=await crypto.subtle.deriveKey({{name:"PBKDF2",salt:u(D.s),iterations:D.n,hash:"SHA-256"}},km,{{name:"AES-GCM",length:256}},false,["decrypt"]);
  const pt=await crypto.subtle.decrypt({{name:"AES-GCM",iv:u(D.i)}},key,u(D.c));
  try{{localStorage.setItem(K,pin)}}catch(e){{}}
- try{{history.replaceState(null,"",location.pathname+"?p="+encodeURIComponent(pin))}}catch(e){{}}
+ try{{history.replaceState(null,"",location.pathname)}}catch(e){{}}
  const html=new TextDecoder().decode(pt);document.open();document.write(html);document.close();return true;
 }}catch(e){{if(!quiet)document.getElementById("e").textContent="{wrongL}";return false}}}}
 document.getElementById("f").onsubmit=e=>{{e.preventDefault();document.getElementById("e").textContent="…";open_(document.getElementById("p").value.trim())}};

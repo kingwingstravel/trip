@@ -376,21 +376,21 @@ async function guideCard(x,wait){const box=$('#gcard');if(!box)return;let g;try{
   ${g.warn.length?`<details style="background:#FFF4DA;border-radius:12px;padding:10px 12px;margin:8px 0"><summary style="cursor:pointer;color:#8A5B00"><b>Пробелы: ${g.warn.length}</b> — путеводитель выйдет, но покажет «уточняется»</summary><ul style="margin:6px 0 0;padding-left:20px">${g.warn.map(t=>'<li>'+esc(t)+'</li>').join('')}</ul></details>`:''}
   ${wait?'<div style="color:var(--muted);margin:6px 0">Идёт сборка, обычно 2–4 минуты. Ссылка и PIN появятся здесь сами.</div>':''}
   ${g.link?`<div style="margin-top:6px">
-   ${row('Ссылка для туристов',g.tlink,'',1)}
+   ${row('Ссылка — одна для всех',g.tlink,'',1)}
+   <small style="display:block;color:var(--muted);margin:2px 0 8px">PIN и коды в ссылку не входят. Отправляйте их отдельным сообщением.</small>
    ${row('PIN для туристов',g.pin)}
    ${row('Код команды — вы, Санжар, гид',g.staff,'туристам не давать')}
-   ${row('Ссылка для гида',g.slink,'туристам не давать',1)}
    ${row('Код партнёра — только смотреть',g.partner,'туристам не давать')}
-   ${row('Ссылка для партнёра',g.plink,'отправьте агенту, туристам не давать',1)}
-   ${g.gtext?`<label class="f">Текст для группы <small>готов для WhatsApp</small></label><textarea class="t" id="gtx" readonly style="min-height:110px">${esc(g.gtext)}</textarea>`:''}</div>`:''}
+   ${g.gtext?`<label class="f">Текст для группы <small>сообщение 1: ссылка</small></label><textarea class="t" id="gtx" readonly style="min-height:90px">${esc(g.gtext)}</textarea>`:''}</div>`:''}
   <div class="row" style="margin-top:12px;gap:8px">
    <button class="btn main" id="gpub" ${!g.ready||wait?'disabled style="opacity:.5"':''}>${g.link?'⟳ Обновить путеводитель':'📲 Опубликовать путеводитель'}</button>
    ${g.gtext?'<button class="btn" id="gtc">📋 Текст для группы</button>':''}
+   ${g.pin?'<button class="btn" id="gpc">📋 PIN — сообщение 2</button>':''}
    ${g.tlink?`<a class="btn ghost" href="${esc(g.tlink)}" target="_blank">Открыть ↗</a>`:''}
    <a class="btn ghost" href="${esc(g.sheet)}" target="_blank">Таблица ↗</a></div>`;
  const cpy=async v=>{try{await navigator.clipboard.writeText(v)}catch(e){const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove()}toast('Скопировано ✓')};
  box.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>cpy(b.dataset.cp));
- if($('#gtc'))$('#gtc').onclick=()=>cpy(g.gtext);
+ if($('#gtc'))$('#gtc').onclick=()=>cpy(g.gtext);if($('#gpc'))$('#gpc').onclick=()=>cpy('PIN: '+g.pin);
  $('#gpub').onclick=async()=>{const q=g.link?'Обновить путеводитель по данным таблицы? Ссылка и PIN останутся те же.':'Опубликовать путеводитель группы? Появятся ссылка, PIN и код гида.';if(!confirm(q))return;
   const b=$('#gpub');b.disabled=true;b.textContent='…';let r;try{r=await call('api_guidePublish',x.id)}catch(e){b.disabled=false;b.textContent='📲 Опубликовать путеводитель';return err(e)}
   if(!r.started){toast('Галочка поставлена ✓ Путеводитель выйдет утром');guideCard(x);return}
