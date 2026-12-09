@@ -52,5 +52,5 @@ WhatsApp downloads the picture, not the tourist — the guide does not get heavi
 
 ## Message of the day — 09.12.2026
 `note` in GROUP.json: `{d:"YYYY-MM-DD", t:{en, <lang>}, by:"Doni", role:"guide"|"kw"|"agent", at:"07:10"}`. Shown only on its date, at the top of Today above the day picture: greeting by the tourist's own name, signed by the guide / King Wings / travel team (agent-only groups never show King Wings). «Got it» folds it to one line; next day it is gone.
-Source: admin → group card → «💬 Сообщение группе» (translates with Google, writes sheet «Путеводитель» D23 text, E23 EN, F23 group language, G23 date, H23 «Name · гид», I23 time) and starts the one-group build. Works without Claude.
+Source: admin → group card → «💬 Сообщение группе» (translates with Google, writes sheet «Путеводитель» D23 text, E23 EN, F23 group language, G23 «date time», H23 «Name · гид»; I22/I23/J23 belong to meals — never touch) and starts the one-group build. Works without Claude.
 Team view shows «Read: N of M» once the bot answers `?a=ph&x=nr` / `x=nc` (until then the line is hidden).

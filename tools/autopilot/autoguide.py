@@ -272,7 +272,8 @@ def L(en, ln, lang):
 NOTE_ROLE = {'гид': 'guide', 'guide': 'guide', 'king wings': 'kw', 'владелец': 'kw', 'офис': 'kw', 'агент': 'agent', 'agent': 'agent', 'партнёр': 'agent'}
 def note_of(g, lang):
     """сообщение дня: только на свою дату; без EN — берётся как написано"""
-    orig, en, ln, dt, by, at_ = (C(g, a) for a in ('D23', 'E23', 'F23', 'G23', 'H23', 'I23'))
+    orig, en, ln, dt, by = (C(g, a) for a in ('D23', 'E23', 'F23', 'G23', 'H23'))
+    at_ = (re.search(r'\b(\d{1,2}:\d\d)\b', dt) or [None, ''])[1]
     m = re.search(r'(\d{1,2})\.(\d{1,2})\.(\d{4})', dt)
     if not (orig or en) or not m: return None
     t = {'en': en or orig}
@@ -411,7 +412,7 @@ def build_group(grp):
         mname = (MON_L.get(lg) or MON_L['en'])[mo - 1]
         G['ui'][lg] = {'timeV': txt(tz, lg), 'weatherV': wx if lg == 'en' else tr(wx, lg), 'weather': txt('weather', lg, m=mname if lg in MON_L else tr(MON_L['en'][mo - 1], lg)),
                        'noHotel': txt('noHotel', lg), 'thanksSub': txt('thanks', lg, d=len(days), c=len(countries))}
-    # 09.12.2026: сообщение группе на сегодня (админка пишет D23 как написал, E23 EN, F23 на языке группы, G23 дата, H23 от кого, I23 время)
+    # 09.12.2026: сообщение группе (админка пишет D23 как написал, E23 EN, F23 на языке группы, G23 «дд.мм.гггг ЧЧ:ММ», H23 от кого; I22/I23/J23 — питание, не трогать)
     nt = note_of(g, lang)
     if nt: G['note'] = nt
     # личная часть

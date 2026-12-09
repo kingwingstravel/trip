@@ -627,7 +627,7 @@ function guideInfo_(folderUrl) {
     link: link, pin: pin, tlink: link && pin ? link + '?p=' + pin : '', staff: staff, slink: staffLink, partner: partner, plink: partnerLink, gtext: gtext,
     last: pubs.length ? pubs[pubs.length - 1].trim() : '', run: PropertiesService.getScriptProperties().getProperty('grun_' + f.getId()) || '',
     guide: String(B[16] || '').split(/\s+[—–]\s+|\s*\(|\?/)[0].trim(), agentOnly: /^\s*логотип агентства\s*$/i.test(B[9] || ''),
-    note: { text: String(v[22][3] || '').trim(), date: String(v[22][6] || '').trim(), by: String(v[22][7] || '').trim(), at: String(v[22][8] || '').trim() } };
+    note: { text: String(v[22][3] || '').trim(), date: String(v[22][6] || '').trim(), by: String(v[22][7] || '').trim() } };
 }
 function api_guide(id) {
   var x = api_booking(id), d = x.d || {}, g = guideInfo_(d.src);
@@ -671,7 +671,7 @@ function guideRun_(g) {   // сборка ТОЛЬКО этой группы в 
 
 /* ================= 💬 СООБЩЕНИЕ ГРУППЕ НА ДЕНЬ (09.12.2026, владелец) =================
    Владелец пишет по-русски → перевод на английский и язык группы (Google Переводчик) → лист «Путеводитель»
-   D23 как написал, E23 EN, F23 язык группы, G23 дата показа, H23 от кого («Имя · гид» / «King Wings Travel · King Wings»), I23 время.
+   D23 как написал, E23 EN, F23 язык группы, G23 «дата показа время», H23 от кого («Имя · гид» / «King Wings Travel · King Wings»). I22, I23, J23 — питание, НЕ трогать.
    Затем сборка только этой группы (как кнопка «Обновить»). В путеводителе — вверху «Сегодня», назавтра исчезает само.
    Работает без Claude: админка + автопилот GitHub. Пустой текст = убрать сообщение. */
 var NOTE_LANG = { 'bahasa indonesia': 'id', 'indonesia': 'id', 'english': 'en', 'английский': 'en', 'русский': 'ru', 'russian': 'ru', 'bahasa melayu': 'ms', 'malay': 'ms',
@@ -686,15 +686,15 @@ function api_guideNote(id, text, when, who) {
     text = String(text || '').replace(/\r/g, '').trim().slice(0, 700);
     var sh = SpreadsheetApp.openById(g.id).getSheetByName('Путеводитель'), now = new Date();
     var day = new Date(now.getTime() + (when === 'tomorrow' ? 86400000 : 0));
-    sh.getRange('D22:I22').setValues([['💬 Сообщение группе (как написали)', 'EN', 'На языке группы', 'Дата показа', 'От кого', 'Время']]).setFontWeight('bold');
-    var r = sh.getRange('D23:I23'); r.setNumberFormat('@');
+    sh.getRange('D22:H22').setValues([['💬 Сообщение группе (как написали)', 'EN', 'На языке группы', 'Дата показа и время', 'От кого']]).setFontWeight('bold');
+    var r = sh.getRange('D23:H23'); r.setNumberFormat('@');
     if (!text) { r.clearContent(); }
     else {
       var lc = NOTE_LANG[String(g.lang || '').trim().toLowerCase()] || 'en', en = text, ln = '';
       try { en = LanguageApp.translate(text, '', 'en') || text; } catch (e) {}
       if (lc !== 'en') { try { ln = LanguageApp.translate(text, '', lc) || ''; } catch (e) { ln = ''; } }
       var by = who === 'guide' && g.guide ? g.guide + ' · гид' : who === 'kw' && !g.agentOnly ? 'King Wings Travel · King Wings' : '';
-      r.setValues([[text, en, ln, Utilities.formatDate(day, 'Asia/Almaty', 'dd.MM.yyyy'), by, Utilities.formatDate(now, 'Asia/Almaty', 'HH:mm')]]);
+      r.setValues([[text, en, ln, Utilities.formatDate(day, 'Asia/Almaty', 'dd.MM.yyyy') + ' ' + Utilities.formatDate(now, 'Asia/Almaty', 'HH:mm'), by]]);
     }
     SpreadsheetApp.flush();
     var r0 = guideRun_(g), s = bkSheets_();
