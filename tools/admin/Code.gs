@@ -790,6 +790,24 @@ function api_booking(id) {
   for (var k = hv.length - 1; k > 0; k--) if (String(hv[k][1]) === id) hist.push({ at: hv[k][0] instanceof Date ? hv[k][0].toISOString() : '', who: String(hv[k][2]), what: String(hv[k][3]) });
   x.hist = hist; try { hotelConfirm_(x.d); } catch (e) {} return x;
 }
+// v29 (10.12.2026, владелец): одна карточка группы в Операционке — карточку брони ищем по id папки группы.
+function api_bookingByFolder(fid) {
+  fid = String(fid || ''); if (!fid) return null;
+  var find = function () { var s = bkSheets_(), v = s.b.getDataRange().getValues();
+    for (var i = 1; i < v.length; i++) if (v[i][0] && String(v[i][15] || '').indexOf(fid) >= 0) return String(v[i][0]); return ''; };
+  var id = find();
+  if (!id) { try { bkFromDrive_(bkSheets_(), false); } catch (e) {} id = find(); }
+  return id ? api_booking(id) : null;
+}
+// v29: гид и водитель из админки пишутся в таблицу «Путеводитель» группы (B16 гид, B17 телефон, B19 водитель) — оттуда их берёт Ops-бот.
+function bkTeamToGuide_(d) {
+  var id = (String(d && d.sheet || '').match(/\/d\/([\w-]+)/) || [])[1]; if (!id) return '';
+  var sh = SpreadsheetApp.openById(id).getSheetByName('Путеводитель'); if (!sh) return '';
+  var g = d.guide || {}, t = d.transport || {};
+  sh.getRange('B16').setValue(g.name || ''); sh.getRange('B17').setValue(g.phone || '');
+  sh.getRange('B19').setValue((t.name || '') + (t.car ? ' (' + t.car + ')' : '') + (t.phone ? ' — ' + t.phone : ''));
+  return 'ok';
+}
 // o: {id?, st, agent, pin, slug, title, n, start, end, total, dep, depPaid, balPaid, owner, d}; what — текст для истории
 function api_bookingSave(o, what) {
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
@@ -808,6 +826,7 @@ function api_bookingSave(o, what) {
     if (!old) bkLog_(s.h, id, 'Создана вручную');
     else if (old.st !== st) bkLog_(s.h, id, BK_ST[old.st] + ' → ' + BK_ST[st]);
     if (what) bkLog_(s.h, id, what);
+    if (/^(Гид|Транспорт):/.test(String(what || ''))) try { if (bkTeamToGuide_(o.d)) bkLog_(s.h, id, 'Гид и водитель записаны в путеводитель (бот видит)'); } catch (e) {}
     return id;
   } finally { lock.releaseLock(); }
 }
