@@ -157,6 +157,9 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .ri:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(26,31,71,.08)}.ri .rt{display:flex;width:100%;align-items:center;gap:6px}.ri .rt b{flex:1}.ri em{font-style:normal;font-weight:800;color:#8A5B00}.ri.y em{color:var(--ok)}.ri small{color:var(--muted)}
 .rdy+.ops{margin-top:16px}
 .ri.y{background:#F0FAF4;border-color:#A8DCC0}.ri.o{background:#FFF8E6;border-color:#F1D48A}
+.ri.nx{background:#FFF8E6;border:2.5px solid var(--gold);box-shadow:0 6px 18px rgba(233,177,63,.30)}.ri.nx em{color:var(--navy)}.ri.w{background:#F6F8FB;border-color:#E3E8F0}.ri.w b,.ri.w em{color:#7A839C}
+.ri .rn{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;background:#E7EEF9;color:var(--navy);font-weight:800;font-size:12px;display:inline-flex;align-items:center;justify-content:center}.ri.y .rn{background:#CFEBDB;color:var(--ok)}.ri.nx .rn{background:var(--gold)}
+.rnow{font-size:12px;font-weight:800;color:var(--navy);background:var(--gold);border-radius:6px;padding:1px 8px;margin:2px 0}.ri .rwt{font-size:12px;color:#8A93AA}
 .cl{padding:4px 18px}.cl .gr{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid #EEF1F6;cursor:pointer;transition:background .15s}.cl .gr:last-child{border-bottom:0}.cl .gr:hover{background:#F7F9FD}
 .cnt{font-size:14px;font-weight:600;color:var(--muted);background:#EEF1F6;border-radius:99px;padding:2px 9px;vertical-align:middle}.mu{color:var(--muted)}
 .cwrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;margin-top:16px;align-items:start}.cwrap.off{grid-template-columns:1fr}.cwrap.off .cside{display:none}
@@ -1110,7 +1113,7 @@ function ogDraw(x){
   <div class="kv"><div>Ждут подтверждения</div><div>${mo&&mo.wait?`<span class="pill warn">${mo.wait}</span>`:'<span class="pill off">нет</span>'}</div></div>
   ${(x.quotes||[]).length?`<p style="margin:10px 0 0;font-size:14px">${x.quotes.map(q=>`<a href="${esc(q.url)}" target="_blank">${esc(q.name)}</a>`).join('<br>')}</p>`:''}
   <p style="margin:10px 0 0;color:var(--muted);font-size:14px">Записи вносятся только в боте — там их подтверждает партнёр.</p></div>`;
- const K=bkParts(x.bk,b,g);
+ b.itf=x.itf;const K=bkParts(x.bk,b,g);
  h+=K.ready+`<div class="ops">`+R+K.trip+K.prog+K.hotels+P+K.team+V+K.docs+K.guide+K.grp+Mo+`</div>`;
  $('#ogc').innerHTML=h;
  document.querySelectorAll('[data-sv]').forEach(bt=>bt.onclick=()=>svSet(x,bt));
@@ -1123,14 +1126,20 @@ function ogDraw(x){
 
 // v29 (10.12.2026, владелец): одна карточка группы. Блоки из старой «Брони» (команда, тур, программа, отели, документы, путеводитель, группа)
 // встроены в Операционку; оплата и рестораны брони убраны (рестораны — из бота, деньги — «Взаиморасчёты»). Данные те же — ничего не потеряно.
-const RDY=[['hotel','🏨 Отели'],['meals','🍽 Рестораны'],['rooming','🛏 Руминг'],['guide','🧑 Гид'],['driver','🚌 Водитель'],['water','💧 Вода'],['docs','📄 Документы']];
-function rdyItems(x,bot){const d=bkD(x),na=d.na||{},rm=(bot&&bot.rm)||{},ml=(bot&&bot.meals)||[],H=d.hotels,hk=H.filter(h=>h.ok).length,dk=['rooming','voucher','invoice'].filter(k=>d.docs[k]).length;
- const it={hotel:[H.length>0&&hk===H.length,H.length?hk+' из '+H.length+' подтверждено':'не внесены'],
+// v32 (10.12.2026, владелец): порядок работы — итинерари → руминг → отель → водитель → рестораны → гид → вода → документы.
+// Rooming EN — часть шага «Руминг» (его шлют отелю); в «Документах» — ваучер и инвойс. Первый незакрытый шаг — «Сейчас», остальные ждут.
+const RDY=[['itin','📋 Итинерари'],['rooming','🛏 Руминг'],['hotel','🏨 Отели'],['driver','🚌 Водитель'],['meals','🍽 Рестораны'],['guide','🧑 Гид'],['water','💧 Вода'],['docs','📄 Документы']];
+function rdyItems(x,bot){const d=bkD(x),na=d.na||{},rm=(bot&&bot.rm)||{},ml=(bot&&bot.meals)||[],itf=bot&&bot.itf,H=d.hotels,hk=H.filter(h=>h.ok).length,dk=['voucher','invoice'].filter(k=>d.docs[k]).length;
+ const it={itin:[!!(itf&&!itf.none),itf?(itf.none?'нет файла от партнёра':'получен'):'не проверено'],
+  rooming:[!!(rm.steps&&rm.done===rm.steps.length),(rm.steps?rm.done+' из '+rm.steps.length+' шагов':'нет в боте')+' · EN '+(d.docs.rooming?'✓':'нет')],
+  hotel:[H.length>0&&hk===H.length,H.length?hk+' из '+H.length+' подтверждено':'не внесены'],
+  driver:[!!d.transport.name,d.transport.name||'не назначен'],
   meals:[ml.length>0,ml.length?ml.length+' '+(ml.length===1?'заказ':ml.length<5?'заказа':'заказов'):'заказов нет'],
-  rooming:[!!(rm.steps&&rm.done===rm.steps.length),rm.steps?rm.done+' из '+rm.steps.length+' шагов':'нет в боте'],
-  guide:[!!d.guide.name,d.guide.name||'не назначен'],driver:[!!d.transport.name,d.transport.name||'не назначен'],
-  water:[!!d.water,d.water?'куплена':'не куплена'],docs:[dk===3,dk+' из 3']};
- return RDY.map(([k,t])=>{const v=it[k];return{k,t,ok:na[k]?true:v[0],txt:na[k]?'не нужно':v[1],na:!!na[k]}})}
+  guide:[!!d.guide.name,d.guide.name||'не назначен'],
+  water:[!!d.water,d.water?'куплена':'не куплена'],docs:[dk===2,'ваучер '+(d.docs.voucher?'✓':'нет')+' · инвойс '+(d.docs.invoice?'✓':'нет')]};
+ const R=RDY.map(([k,t],i)=>{const v=it[k];return{k,t,no:i+1,ok:na[k]?true:v[0],txt:na[k]?'не нужно':v[1],na:!!na[k]}});
+ const nx=R.find(i=>!i.ok);R.forEach(i=>{i.nx=i===nx;i.wt=!i.ok&&nx&&i!==nx?nx.t.replace(/^\S+\s/,''):''});
+ return R}
 function bkParts(x,bot,g){
  if(!x){const e=`<div class="card" style="margin-top:14px;background:#FFF4DA"><b>Карточки этой группы ещё нет.</b><p style="margin:4px 0 10px">Гид, водитель, отели и документы появятся, когда админка прочитает папку группы.</p><button class="btn main" id="bkpull">↻ Подтянуть из Диска</button></div>`;return{ready:e,team:'',trip:'',prog:'',hotels:'',docs:'',guide:'',grp:''}}
  const d=bkD(x),R=rdyItems(x,bot),n=R.filter(i=>i.ok).length,all=n===R.length;
@@ -1139,8 +1148,8 @@ function bkParts(x,bot,g){
  const P={};
  P.ready=`<div class="card rdy" style="margin-top:14px"><div class="row"><h2 style="margin:0">${all?'✅ Группа готова':'Готовность'}</h2><span class="sp"></span><b style="color:${all?'var(--ok)':'#8A5B00'};font-size:18px">${n} из ${R.length}</b></div>
   <div class="rbar"><i style="width:${n/R.length*100}%;background:${all?'var(--ok)':'var(--gold)'}"></i></div>
-  <div class="rgrid">${R.map(i=>`<button class="ri ${i.ok?'y':'o'}" data-rdy="${i.k}"><span class="rt"><b>${i.t}</b><em>${i.ok?'✓':'⏳'}</em></span><small>${esc(i.txt)}</small></button>`).join('')}</div>
-  <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Галочки ставятся сами по данным ниже. Нажмите на пункт, если его делает партнёр или он не нужен.</p></div>`;
+  <div class="rgrid">${R.map(i=>`<button class="ri ${i.ok?'y':i.nx?'nx':'w'}" data-rdy="${i.k}"><span class="rt"><i class="rn">${i.no}</i><b>${i.t}</b><em>${i.ok?'✓':i.nx?'▶':'⏳'}</em></span>${i.nx?'<span class="rnow">Сейчас</span>':''}<small>${esc(i.txt)}</small>${i.wt?`<small class="rwt">после: ${esc(i.wt)}</small>`:''}</button>`).join('')}</div>
+  <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Идите по номерам: ▶ «Сейчас» — что делать дальше. Галочки ставятся сами. Нажмите на пункт, если его делает партнёр или он не нужен.</p></div>`;
  P.team=`<div class="card bk"><h2>👥 Гид и водитель</h2>
   ${ln('🧑 Гид'+(d.guide.name?' · <b>'+esc(d.guide.name)+'</b><br><small>'+esc(d.guide.phone||'')+'</small>':''),d.guide.name?ok(1)+' <button class="btn ghost" data-a="guide">Изменить</button>':'<button class="btn main" data-a="guide">Назначить</button>')}
   ${ln('🚌 Водитель'+(d.transport.name?' · <b>'+esc(d.transport.name)+'</b><br><small>'+esc([d.transport.car,d.transport.phone].filter(Boolean).join(' · '))+'</small>':''),d.transport.name?ok(1)+' <button class="btn ghost" data-a="transport">Изменить</button>':'<button class="btn main" data-a="transport">Назначить</button>')}

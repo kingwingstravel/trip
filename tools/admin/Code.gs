@@ -1112,6 +1112,8 @@ function api_opsGroup(id) {
   g = opsDates_(g);
   var res = { g: g, sid: opsGuideId_(id), quotes: [], bot: null };
   try { res.quotes = opsQuotes_(id); } catch (e) {}
+  // v32 (10.12.2026): итинерари — первый шаг «Готовности» (файл в «From <партнёр>» или «Itinerary EN»)
+  try { var cf = calcFiles_(id), it0 = cf.itin[0] || cf.en; res.itf = it0 ? { name: it0.name, url: it0.url, n: cf.itin.length + (cf.en ? 1 : 0) } : { none: true }; } catch (e) { res.itf = null; }
   if (res.sid) {
     try {
       var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
