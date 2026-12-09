@@ -593,7 +593,7 @@ function guideInfo_(folderUrl) {
   var fid = folderIdFromUrl_(folderUrl); if (!fid) return { none: true, why: 'У группы нет папки на Диске' };
   var f = guideSheetIn_(fid); if (!f) return { none: true, folder: folderUrl };
   var sh = SpreadsheetApp.openById(f.getId()).getSheetByName('Путеводитель'); if (!sh) return { none: true, folder: folderUrl, sheet: f.getUrl(), why: 'В таблице нет листа «Путеводитель»' };
-  var v = sh.getRange('A1:L70').getDisplayValues(), B = {}, hdr = -1;
+  var v = sh.getRange('A1:P70').getDisplayValues(), B = {}, hdr = -1;
   for (var i = 0; i < 27; i++) if (v[i][0]) B[i + 1] = String(v[i][1] || '').trim();
   for (var j = 0; j < v.length; j++) if (v[j][0] === 'День' && v[j][1] === 'Дата') { hdr = j; break; }
   var days = []; if (hdr >= 0) for (var k = hdr + 1; k < v.length; k++) { if (!/^\d+$/.test(String(v[k][0]).trim())) break; days.push(v[k]); }
@@ -627,7 +627,7 @@ function guideInfo_(folderUrl) {
     link: link, pin: pin, tlink: link && pin ? link + '?p=' + pin : '', staff: staff, slink: staffLink, partner: partner, plink: partnerLink, gtext: gtext,
     last: pubs.length ? pubs[pubs.length - 1].trim() : '', run: PropertiesService.getScriptProperties().getProperty('grun_' + f.getId()) || '',
     guide: String(B[16] || '').split(/\s+[—–]\s+|\s*\(|\?/)[0].trim(), agentOnly: /^\s*логотип агентства\s*$/i.test(B[9] || ''),
-    note: { text: String(v[22][3] || '').trim(), date: String(v[22][6] || '').trim(), by: String(v[22][7] || '').trim() } };
+    note: { text: String(v[22][11] || '').trim(), date: String(v[22][14] || '').trim(), by: String(v[22][15] || '').trim() } };
 }
 function api_guide(id) {
   var x = api_booking(id), d = x.d || {}, g = guideInfo_(d.src);
@@ -671,7 +671,7 @@ function guideRun_(g) {   // сборка ТОЛЬКО этой группы в 
 
 /* ================= 💬 СООБЩЕНИЕ ГРУППЕ НА ДЕНЬ (09.12.2026, владелец) =================
    Владелец пишет по-русски → перевод на английский и язык группы (Google Переводчик) → лист «Путеводитель»
-   D23 как написал, E23 EN, F23 язык группы, G23 «дата показа время», H23 от кого («Имя · гид» / «King Wings Travel · King Wings»). I22, I23, J23 — питание, НЕ трогать.
+   L23 как написал, M23 EN, N23 язык группы, O23 «дата показа время», P23 от кого («Имя · гид» / «King Wings Travel · King Wings»). B:H строк 22–23 объединены, I22/I23/J23 — питание: НЕ трогать.
    Затем сборка только этой группы (как кнопка «Обновить»). В путеводителе — вверху «Сегодня», назавтра исчезает само.
    Работает без Claude: админка + автопилот GitHub. Пустой текст = убрать сообщение. */
 var NOTE_LANG = { 'bahasa indonesia': 'id', 'indonesia': 'id', 'english': 'en', 'английский': 'en', 'русский': 'ru', 'russian': 'ru', 'bahasa melayu': 'ms', 'malay': 'ms',
@@ -686,8 +686,8 @@ function api_guideNote(id, text, when, who) {
     text = String(text || '').replace(/\r/g, '').trim().slice(0, 700);
     var sh = SpreadsheetApp.openById(g.id).getSheetByName('Путеводитель'), now = new Date();
     var day = new Date(now.getTime() + (when === 'tomorrow' ? 86400000 : 0));
-    sh.getRange('D22:H22').setValues([['💬 Сообщение группе (как написали)', 'EN', 'На языке группы', 'Дата показа и время', 'От кого']]).setFontWeight('bold');
-    var r = sh.getRange('D23:H23'); r.setNumberFormat('@');
+    sh.getRange('L22:P22').setValues([['💬 Сообщение группе (как написали)', 'EN', 'На языке группы', 'Дата показа и время', 'От кого']]).setFontWeight('bold');
+    var r = sh.getRange('L23:P23'); r.setNumberFormat('@');
     if (!text) { r.clearContent(); }
     else {
       var lc = NOTE_LANG[String(g.lang || '').trim().toLowerCase()] || 'en', en = text, ln = '';
