@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612090954">
+<meta name="kwver" content="202612100003">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -736,7 +736,10 @@ function sendWa(s){ if(!s){ toast('Сначала добавьте блюда');
 async function sendWaPic(){ if(!calc().lines.length){ toast('Сначала добавьте блюда'); return; } const e=curEntry(true), s=waOrder(e,true);
   try{ const f=await makeBanner(e); await navigator.share({files:[f],text:s}); }
   catch(err){ if(err&&err.name==='AbortError') return; toast('⚠ Не получилось с картинкой — отправляю текстом'); setTimeout(()=>sendWa(waOrder(curEntry(true))),900); } }
-$('bWa').onclick=()=>{ if(waLogoFile) return sendWaPic(); sendWa(textRest()); };
+// 10.12.2026 (владелец 09.12): нажали «Отправить ресторану» — ячейка в таблице «Рестораны групп» становится 🔵 «ждём ответ» (бот 4.111).
+function markSent(){ try{ const g=mpG(), e=curEntry(true); if(!MP.key||!g||!e.date||!e.meal) return;
+  fetch(MPU+'?a=star',{method:'POST',body:JSON.stringify({x:'mxg',k:MP.key,op:'sent',g:g.g,d:e.date,m:e.meal})}).catch(()=>{}); }catch(_){} }
+$('bWa').onclick=()=>{ markSent(); if(waLogoFile) return sendWaPic(); sendWa(textRest()); };
 // 05.12.2026 (владелец, проба): логотип фото + заказ подписью — через «Поделиться» телефона (выбрать WhatsApp).
 // Если телефон/браузер так не умеет — кнопки не видно, остаётся обычная зелёная (только текст).
 let waLogoFile=null;
@@ -765,7 +768,7 @@ async function makeBanner(e){
   y+=78; fit(sub,Wt,58,30,'800'); x.fillStyle='#b23a2e'; x.fillText(sub,X,y,Wt);
   return await new Promise(ok=>c.toBlob(b=>ok(new File([b],'King-Wings-Travel-zakaz.png',{type:'image/png'})),'image/png'));
 }
-$('bWaLogo').onclick=()=>sendWa(textRest());
+$('bWaLogo').onclick=()=>{ markSent(); sendWa(textRest()); };
 // 05.12.2026 (владелец): перед отправкой видеть заказ крупно. 🟢 в строке программы → заказ открывается во весь экран,
 // внизу зелёная «Отправить ресторану в WhatsApp» — проверил и отправил.
 function waPreview(id){ openEntry(id);
