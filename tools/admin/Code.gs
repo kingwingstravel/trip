@@ -1361,3 +1361,37 @@ function calcEnsureTrigger_() {
   if (!has) ScriptApp.newTrigger('calcAutoHourly').timeBased().everyHours(1).create();
   P.setProperty('calcAutoTrig', '1');
 }
+
+/* ================= 💰 PARTNER BOT (v34, 10.12.2026, владелец) =================
+ * Окно в King Wings Partner Bot (@kingwingstravelLLC_payments_bot): только смотреть.
+ * Записи «Отдал / Получил» вносятся и подтверждаются ТОЛЬКО в боте — админка ничего не пишет.
+ * Деньги: лист «Журнал» таблицы «Взаиморасчёты King Wings». Quotations: PDF «… _ 2755$.pdf» в папке Quotation групп партнёра.
+ */
+function api_pbot(fresh) {
+  var c = CacheService.getScriptCache();
+  if (!fresh) { var h = c.get('pbot1'); if (h) return JSON.parse(h); }
+  var v = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Журнал').getDataRange().getDisplayValues(), H = v[0], ix = {};
+  H.forEach(function (x, i) { ix[String(x).trim()] = i; });
+  var col = function (r, n) { var i = ix[n]; return i == null ? '' : String(r[i] || '').trim(); };
+  var rows = [], parts = {};
+  v.slice(1).forEach(function (r) {
+    var p = col(r, 'Партнёр'); if (!p || /^тест$/i.test(p)) return;
+    var d = col(r, 'Дата').match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/);
+    var ym = d ? d[3] + '-' + ('0' + d[2]).slice(-2) : '';
+    rows.push({ n: col(r, '№'), date: d ? ('0' + d[1]).slice(-2) + '.' + ('0' + d[2]).slice(-2) + '.' + d[3] : col(r, 'Дата'), ym: ym, p: p,
+      type: col(r, 'Тип'), grp: col(r, 'Группа'), usd: +col(r, 'Сумма, $').replace(/[^\d.]/g, '') || 0, how: col(r, 'Способ'), what: col(r, 'Описание'),
+      file: col(r, 'Скриншот / файл'), st: col(r, 'Статус'), by: col(r, 'Подтвердил'), when: col(r, 'Когда подтверждено'), note: col(r, 'Комментарий') });
+    parts[p] = 1;
+  });
+  // Quotations партнёра — по группам Confirmed / Completed (месяц = папка месяца)
+  var quotes = [], key = function (s) { return String(s).toLowerCase().split(/\s+/)[0]; }, pk = {};
+  Object.keys(parts).forEach(function (p) { pk[key(p)] = p; });
+  scanOps_(false).forEach(function (g) {
+    if (g.kind !== 'B2B' || !pk[key(g.who)]) return;
+    var m0 = mon_(g.month); if (m0 < 0) return;
+    try { opsQuotes_(g.id).forEach(function (q) { quotes.push({ p: pk[key(g.who)], ym: (g.year || new Date().getFullYear()) + '-' + ('0' + (m0 + 1)).slice(-2), grp: g.name, gid: g.id, stage: g.stage, name: q.name, usd: q.usd, url: q.url }); }); } catch (e) {}
+  });
+  var out = { at: Date.now(), partners: Object.keys(parts).sort(), rows: rows, quotes: quotes };
+  try { c.put('pbot1', JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
