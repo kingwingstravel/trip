@@ -162,7 +162,7 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .rnow{font-size:12px;font-weight:800;color:var(--navy);background:var(--gold);border-radius:6px;padding:1px 8px;margin:2px 0}.ri .rwt{font-size:12px;color:#8A93AA}
 .cl{padding:4px 18px}.cl .gr{width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-bottom:1px solid #EEF1F6;cursor:pointer;transition:background .15s}.cl .gr:last-child{border-bottom:0}.cl .gr:hover{background:#F7F9FD}
 .cnt{font-size:14px;font-weight:600;color:var(--muted);background:#EEF1F6;border-radius:99px;padding:2px 9px;vertical-align:middle}.mu{color:var(--muted)}
-.cwrap{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;margin-top:16px;align-items:start}.cwrap.off{grid-template-columns:1fr}.cwrap.off .cside{display:none}
+.cwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;margin-top:16px;align-items:start}.cwrap.off{grid-template-columns:1fr}.cwrap.off .cside{display:none}
 .calc{border-top:4px solid #1A1F47}.cfile{display:flex;gap:12px;align-items:center;margin:12px 0 4px;padding:12px 14px;background:#F4F7FC;border-radius:12px}.cfile small{display:block;color:var(--muted)}
 .cprev{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid #E3E8F0;background:#fff;height:640px}.cprev iframe{width:100%;height:100%;border:0}
 .cempty{text-align:center;padding:36px 12px}.cside{position:sticky;top:12px}.side{padding:14px;max-height:calc(100vh - 40px);display:flex;flex-direction:column}
@@ -1245,12 +1245,11 @@ function cgDraw(){const x=CG,g=x.g,c=x.calc[0],st=CST[g.stage]||['● Папка
  let h=`<div class="card"><div class="row hdr" style="align-items:flex-start"><div style="flex:1;min-width:0"><h1 style="margin:0">${esc(g.name)}</h1><p style="margin:2px 0 0;color:var(--muted)">${g.kind==='B2C'?'<span class="tg c" style="margin:0 8px 0 0">B2C</span>':''}${esc(g.who||'')}${g.stageName?' · '+esc(g.stageName):''}${g.month?' / '+esc(g.month):''}${rng(g)?' · '+rng(g):''}</p></div>
   <span class="pill" style="background:${st[1]};color:${st[2]};font-size:15px;padding:8px 14px">${st[0]}</span></div>
   <div class="btns">${btn}<span class="sp"></span><a class="btn ghost" href="${esc(g.folder)}" target="_blank">📂 Папка группы ↗</a></div></div>
- <div class="cwrap ${cSideOff?'off':''}"><div class="cmain"><div class="card calc">
+ <div class="cwrap"><div class="cmain"><div class="card calc">
   <div class="row"><h2 style="margin:0">🧮 Калькулятор</h2><span class="sp"></span>${c?`<span class="mu" style="font-size:13px">изменён ${ago(c.upd)}</span>`:''}</div>
   ${c?`<div class="cfile"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><small>Calculator + Partner Summary — в одном файле, вкладки внизу</small></div></div>
-   <div class="btns"><a class="btn main" href="${esc(c.url)}" target="_blank">✏️ Открыть калькулятор ↗</a><button class="btn" id="crc">🔁 Пересчитать (v${x.calc.length+1})</button><button class="btn ghost" id="cside">${cSideOff?'⇤ Показать итинерари и вводные':'⇥ Скрыть панель'}</button><button class="btn ghost" id="cpop">📌 Открыть рядом</button></div>
-   <div class="cprev"><iframe src="https://drive.google.com/file/d/${esc(c.id)}/preview" loading="lazy" title="Калькулятор"></iframe></div>
-   <p class="mu" style="font-size:13px;margin:8px 0 0">Здесь калькулятор только для просмотра — считаете в Excel на компьютере или кнопкой «Открыть калькулятор». После сохранения обновится сам.</p>
+   <div class="btns"><a class="btn main" href="${esc(c.url)}" target="_blank">✏️ Открыть калькулятор ↗</a><button class="btn" id="crc" title="Копия калькулятора для второго варианта цены. Первый файл не меняется.">📄 Ещё вариант (v${x.calc.length+1})</button><button class="btn ghost" id="cpop" title="Итинерари и вводные маленьким окном — поставьте рядом с Excel">📌 Итинерари маленьким окном</button></div>
+   <p class="mu" style="font-size:13px;margin:8px 0 0">Считаете в своём Excel (кнопка «Открыть калькулятор» или на компьютере в папке Personal). Итинерари и вводные данные — ниже.</p>
    ${x.calc.length>1?`<details style="margin-top:10px"><summary class="mu" style="cursor:pointer">Прошлые версии · ${x.calc.length-1} ▾</summary>${x.calc.slice(1).map(f=>`<div class="kv"><div style="flex:1;min-width:0">${esc(f.name)}<br><small class="mu">${ago(f.upd)}</small></div><a class="btn ghost" href="${esc(f.url)}" target="_blank">Открыть ↗</a></div>`).join('')}</details>`:''}`
   :`<div class="cempty"><b>Калькулятора в папке ещё нет.</b><p class="mu" style="margin:4px 0 12px">Нажмите — в Personal группы ляжет чистая копия вашего калькулятора.</p><button class="btn main" id="cmk">🧮 Посчитать</button></div>`}
  </div></div>
@@ -1261,7 +1260,6 @@ function cgDraw(){const x=CG,g=x.g,c=x.calc[0],st=CST[g.stage]||['● Папка
  const o=$('#cgops');if(o)o.onclick=()=>{view='og:'+g.id;render()};
  const mk=$('#cmk');if(mk)mk.onclick=async()=>{mk.disabled=true;mk.textContent='Кладу копию…';try{const f=await call('api_calcMake',g.id);toast('🧮 Калькулятор в папке: '+f.name);CALC=null;const it=CG.itin,inn=CG.intro,il=CG.introList;CG=await call('api_calcGroup',g.id);CG.itin=it;CG.intro=inn;CG.introList=il;cgDraw()}catch(e){err(e);mk.disabled=false}};
  const rc=$('#crc');if(rc)rc.onclick=async()=>{if(!confirm('Сделать новую версию калькулятора (копия текущего)? Старый файл останется как есть.'))return;rc.disabled=true;try{const f=await call('api_calcRecount',g.id,c.id);toast('🔁 Новая версия: '+f.name);const it=CG.itin,inn=CG.intro,il=CG.introList;CG=await call('api_calcGroup',g.id);CG.itin=it;CG.intro=inn;CG.introList=il;cgDraw()}catch(e){err(e);rc.disabled=false}};
- const sd=$('#cside');if(sd)sd.onclick=()=>{cSideOff=!cSideOff;cgDraw()};
  const pp=$('#cpop');if(pp)pp.onclick=sidePop;
 }
 function sideHtml(k){const x=CG;
@@ -1314,6 +1312,9 @@ async function vPbot(fresh){
  m.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{pbP=b.dataset.pp;pbM='';vPbot()});
  m.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{const k=+b.dataset.pm;if(months[k]){pbM=months[k];vPbot()}});
 }
+
+// v35.1: прямая ссылка на экран — …/exec#calc, #pbot, #ops, #cg:<id папки>, #og:<id папки>
+try{google.script.url.getLocation(l=>{const h=String(l&&l.hash||'');if(!/^(calc|pbot|ops|meals|ana|hub)$|^(cg|og):[\w-]+$/.test(h))return;view=h;const t=h.indexOf('cg:')===0?'calc':h.indexOf('og:')===0?'ops':h;document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===t));render()})}catch(e){}
 </script>
 </body>
 </html>
