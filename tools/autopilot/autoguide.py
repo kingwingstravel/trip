@@ -284,7 +284,7 @@ def note_of(g, lang):
     o = {'d': f'{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}', 't': t}
     if who: o['by'] = who
     if role: o['role'] = role
-    if re.fullmatch(r'\d{1,2}:\d\d', at_): o['at'] = at_
+    if re.fullmatch(r'\d{1,2}:\d\d', at_): o['at'] = at_.zfill(5)
     return o
 
 def fill_missing(G, lang):
