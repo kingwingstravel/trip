@@ -1390,6 +1390,29 @@ function docHtml_(fileId, mime) {
 function api_calcDocHtml(fileId) {
   var f = DriveApp.getFileById(fileId); return docHtml_(fileId, f.getMimeType());
 }
+// v39 (12.12.2026, владелец: «хочу править вводные прямо здесь»): сохраняем правку назад в тот же файл (Word остаётся Word, id тот же — синхронизация на ПК)
+function api_calcIntroSave(fileId, html) {
+  html = String(html || '');
+  if (html.replace(/<[^>]+>/g, '').trim().length < 10) throw new Error('Документ пустой — не сохраняю');
+  var f = DriveApp.getFileById(fileId), mime = f.getMimeType(), tk = ScriptApp.getOAuthToken();
+  var DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  var put = function (bytes, type) {
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + fileId + '?uploadType=media&fields=id', { method: 'patch', contentType: type,
+      headers: { Authorization: 'Bearer ' + tk }, payload: bytes, muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) throw new Error('Не получилось сохранить: ' + r.getContentText().slice(0, 200));
+  };
+  if (mime === MimeType.GOOGLE_DOCS) {
+    put(Utilities.newBlob(html, 'text/html').getBytes(), 'text/html; charset=UTF-8');
+  } else if (mime === DOCX || /\.docx$/i.test(f.getName())) {
+    var tmp = htmlToDoc_(html, 'tmp-save-' + Date.now(), DriveApp.getRootFolder().getId());
+    try {
+      var e = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + tmp + '/export?mimeType=' + encodeURIComponent(DOCX), { headers: { Authorization: 'Bearer ' + tk }, muteHttpExceptions: true });
+      if (e.getResponseCode() >= 300) throw new Error('Не получилось сделать Word: ' + e.getContentText().slice(0, 200));
+      put(e.getBlob().getBytes(), DOCX);
+    } finally { try { DriveApp.getFileById(tmp).setTrashed(true); } catch (x) {} }
+  } else throw new Error('Этот файл (' + f.getName() + ') здесь править нельзя — только Word или Google Doc');
+  return { html: docHtml_(fileId, mime), text: docText_(fileId, mime).slice(0, 60000), when: Utilities.formatDate(new Date(), 'Asia/Almaty', 'dd.MM HH:mm') };
+}
 function api_calcIntroText(fileId) {
   var f = DriveApp.getFileById(fileId); return docText_(fileId, f.getMimeType()).slice(0, 60000);
 }
