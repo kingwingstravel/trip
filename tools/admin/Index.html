@@ -1213,14 +1213,21 @@ function bkBind(o,root){const x=o.bk;
 /* ---------- 🧮 Расчёт (v31, 10.12.2026, владелец) ---------- */
 let CALC=null,CG=null,cSide=localStorage.getItem('kwSide')||'it',cSideOff=false;
 const CST={draft:['🗑 Отказ','#EEF1F6','#4A5568'],quoted:['📤 Quoted','#EAF1FD','var(--blue)'],ok:['✅ Confirmed','#E3F5EC','var(--ok)']};
-function cRow(g,warn){return `<button class="gr cg" data-cg="${g.id}"><div class="nm"><b>${esc(g.name)}</b><small>${g.kind==='B2C'?'<span class="tg c" style="margin:0 6px 0 0">B2C</span>':''}${esc(g.who)}${g.month?' · '+esc(g.month):''}${rng(g)?' · '+rng(g):''} · ${ago(g.upd)}</small></div>${warn?'<span class="pill warn">📝 Расчёт не готов</span>':`<span class="pill" style="background:${CST[g.stage][1]};color:${CST[g.stage][2]}">${CST[g.stage][0]}</span>`}<span class="arr">›</span></button>`}
+function cPill(g){if(g.stage!=='ok')return `<span class="pill" style="background:${CST[g.stage][1]};color:${CST[g.stage][2]}">${CST[g.stage][0]}</span>`;
+ if(!g.has)return '<span class="pill warn">📝 Расчёта нет</span>';
+ const d=g.calcUpd?Math.round((Date.now()-g.calcUpd)/864e5):0,dt=g.calcUpd?new Date(g.calcUpd).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'}):'';
+ return d>30?`<span class="pill warn">🔁 Расчёт от ${dt} — пересчитать?</span>`:`<span class="pill ok">🧮 Расчёт от ${dt}</span>`}
+function cRow(g){return `<button class="gr cg" data-cg="${g.id}"><div class="nm"><b>${esc(g.name)}</b><small>${g.kind==='B2C'?'<span class="tg c" style="margin:0 6px 0 0">B2C</span>':''}${esc(g.who)}${g.month?' · '+esc(g.month):''}${rng(g)?' · '+rng(g):''} · ${ago(g.upd)}</small></div>${cPill(g)}<span class="arr">›</span></button>`}
+/* v38: будущие подтверждённые — как папки на компьютере: Партнёр → Год → 1. Confirmed → Месяц */
+function cConf(list){const by={};list.forEach(g=>{const k=(g.kind==='B2C'?'B2C · ':'')+(g.who||'—')+' · '+(g.year||'')+' · '+(g.stageName||'Confirmed')+(g.month?' · '+g.month:'');(by[k]=by[k]||[]).push(g)});
+ return Object.keys(by).map(k=>`<div class="mu" style="font-size:13px;font-weight:600;padding:12px 0 2px">📁 ${esc(k)}</div>${by[k].map(cRow).join('')}`).join('')}
 async function vCalc(fresh){
- m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>🧮 Калькулятор групп</h1><p>Папки <b>Quoted</b> и подтверждённые группы, где расчёта ещё нет — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="crf">↻ Обновить</button><button class="btn main" id="cnew">＋ Новый расчёт</button></div><div id="cb"><div class="skel"></div><div class="skel" style="margin-top:12px"></div></div></div>`;
+ m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>🧮 Калькулятор групп</h1><p>Все будущие <b>Confirmed</b> и папки <b>Quoted</b> — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="crf">↻ Обновить</button><button class="btn main" id="cnew">＋ Новый расчёт</button></div><div id="cb"><div class="skel"></div><div class="skel" style="margin-top:12px"></div></div></div>`;
  $('#crf').onclick=()=>{CALC=null;vCalc(true)};$('#cnew').onclick=calcNew;
  try{if(!CALC||fresh)CALC=await call('api_calc',!!fresh)}catch(e){return err(e)}
  const lim=Date.now()-60*864e5,Q=CALC.quoted.filter(g=>g.upd>=lim),Qold=CALC.quoted.filter(g=>g.upd<lim);
  let h='';
- if(CALC.conf.length)h+=`<h2>✅ Подтверждены — расчёт не готов <small class="cnt">${CALC.conf.length}</small></h2><div class="card cl">${CALC.conf.map(g=>cRow(g,1)).join('')}</div>`;
+ const nNo=CALC.conf.filter(g=>!g.has).length;h+=`<h2>✅ Подтверждены · впереди <small class="cnt">${CALC.conf.length}</small>${nNo?` <span class="pill warn" style="font-size:13px">без расчёта: ${nNo}</span>`:''}</h2><div class="card cl">${CALC.conf.length?cConf(CALC.conf):'<p class="mu" style="margin:6px 0">Будущих подтверждённых групп нет.</p>'}</div>`;
  h+=`<h2>📤 Отправлены партнёру · Quoted <small class="cnt">${CALC.quoted.length}</small></h2><div class="card cl">${Q.map(g=>cRow(g)).join('')||'<p class="mu" style="margin:6px 0">За последние 2 месяца нет. «＋ Новый расчёт» — и папка появится здесь и на компьютере.</p>'}${Qold.length?`<details><summary class="mu" style="cursor:pointer;padding:10px 0">Старее 2 месяцев · ${Qold.length} ▾</summary>${Qold.map(g=>cRow(g)).join('')}</details>`:''}</div>`;
  h+=`<p class="mu" style="font-size:14px;margin-top:16px">Папка = статус. Переложили папку на компьютере — здесь поменяется сама (кнопка «↻ Обновить»). Отказались — кнопка «🗑 Отказ → Drafted» в группе. Новым группам робот сам кладёт калькулятор-черновик и переводит итинерари на английский — раз в час, без Claude.</p>`;
  $('#cb').innerHTML=h;

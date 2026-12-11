@@ -1230,16 +1230,22 @@ function calcFiles_(gid) {
 function api_calc(fresh) {
   try { calcEnsureTrigger_(); } catch (e) {}
   var all = scanCalc_(fresh), ok = all.filter(function (g) { return g.stage === 'ok'; });
-  // Confirmed: показываем только те, где расчёта ещё нет (проверка по файлам — с кэшем на 6 ч)
-  var P = PropertiesService.getScriptProperties(), keep = [];
+  // v38 (12.12.2026, владелец): Confirmed — ВСЕ будущие группы (тур ещё не закончился), и с расчётом, и без.
+  // У каждой: есть ли калькулятор и от какого числа (кэш 6 ч) — чтобы видеть, что пора пересчитать.
+  var P = PropertiesService.getScriptProperties(), keep = [], now = Date.now(), cy = new Date().getFullYear();
   ok.forEach(function (g) {
-    if (g.end && g.end < Date.now() - 864e5) return;
-    var k = 'calcf_' + g.id, v = P.getProperty(k), has = null;
-    if (v) { var j = JSON.parse(v); if (Date.now() - j.t < 6 * 3600e3) has = j.h; }
-    if (has === null) { try { has = calcFiles_(g.id).calc.length > 0; } catch (e) { has = true; } P.setProperty(k, JSON.stringify({ t: Date.now(), h: has })); }
-    if (!has) keep.push(g);
+    var end = g.end;
+    if (!end) { var mi = mon_(g.month); if (mi >= 0) end = new Date(g.year || cy, mi + 1, 0, 23, 59).getTime(); }
+    if (end && end < now - 864e5) return;                              // тур прошёл — не показываем
+    var k = 'calcf2_' + g.id, v = P.getProperty(k), info = null;
+    if (v && !fresh) { var j = JSON.parse(v); if (now - j.t < 6 * 3600e3) info = j; }
+    if (!info) { info = { t: now, h: false, u: 0 };
+      try { var cf = calcFiles_(g.id).calc; info.h = cf.length > 0; info.u = cf.length ? cf[0].upd : 0; } catch (e) { info.h = true; }
+      P.setProperty(k, JSON.stringify(info)); }
+    g.has = info.h; g.calcUpd = info.u; keep.push(g);
   });
-  return { at: Date.now(), draft: all.filter(function (g) { return g.stage === 'draft'; }), quoted: all.filter(function (g) { return g.stage === 'quoted'; }), conf: keep };
+  keep.sort(function (a, b) { return (a.start || 9e15) - (b.start || 9e15); });
+  return { at: now, draft: all.filter(function (g) { return g.stage === 'draft'; }), quoted: all.filter(function (g) { return g.stage === 'quoted'; }), conf: keep };
 }
 function api_calcGroup(gid) {
   var g = scanCalc_(false).filter(function (x) { return x.id === gid; })[0];
@@ -1251,7 +1257,7 @@ function calcMake_(gid, fromId, ver) {
   var g = DriveApp.getFolderById(gid), r = calcFiles_(gid), dest = r.personal ? DriveApp.getFolderById(r.personal) : g;
   var name = 'Черновик бюджет — ' + g.getName() + (ver ? ' v' + ver : '') + '.xlsx';
   var f = DriveApp.getFileById(fromId || CALC_TPL).makeCopy(name, dest);
-  PropertiesService.getScriptProperties().deleteProperty('calcf_' + gid);
+  PropertiesService.getScriptProperties().deleteProperty('calcf_' + gid); PropertiesService.getScriptProperties().deleteProperty('calcf2_' + gid);
   return { id: f.getId(), name: f.getName(), url: f.getUrl() };
 }
 function api_calcMake(gid) { var r = calcFiles_(gid); if (r.calc.length) return r.calc[0]; return calcMake_(gid); }
