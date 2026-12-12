@@ -78,6 +78,29 @@ section{padding:84px 0}
 .orn svg{width:18px;height:18px}
 
 /* highlights */
+/* ---------- fleet ---------- */
+.fleet{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.fc{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;transition:transform .35s,box-shadow .35s}
+.fc:hover{transform:translateY(-6px);box-shadow:0 22px 46px #2b247022}
+.sl{position:relative;aspect-ratio:4/3;background:#e9e4f4;overflow:hidden}
+.sl .tr{position:absolute;inset:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.sl .tr::-webkit-scrollbar{display:none}
+.sl img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.sl .dots{z-index:2;position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.sl .dots i{width:7px;height:7px;border-radius:50%;background:#fff8;box-shadow:0 0 3px #0005;transition:all .3s}
+.sl .dots i.on{background:#fff;width:18px;border-radius:4px}
+.sl .tag{z-index:2;position:absolute;top:12px;left:12px;background:#14123acc;color:#fff;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:20px;backdrop-filter:blur(4px)}
+.fb{padding:20px 20px 22px}
+.fb h3{margin:0 0 4px;font:600 26px/1.1 'Cormorant Garamond',serif;color:var(--ink)}
+.fb .ro{color:var(--saffron);font-size:13px;font-weight:700;letter-spacing:.04em;margin-bottom:10px}
+.fb ul{list-style:none;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px}
+.fb li{font-size:12.5px;background:var(--cream);border:1px solid var(--line);border-radius:14px;padding:3px 10px;color:var(--ink2)}
+.fb p{margin:0;font-size:14.5px;color:var(--text)}
+.lake{margin-top:24px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start;background:linear-gradient(120deg,#e3f4f4,#fff6e3);border:1px solid #cfe6e3;border-radius:22px;padding:22px 24px}
+.lake svg{width:46px;height:46px;stroke:#1d7f86;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.lake h4{margin:0 0 6px;font:600 24px/1.15 'Cormorant Garamond',serif;color:var(--ink)}
+.lake p{margin:0 0 8px;font-size:15px}.lake p:last-child{margin:0}
+@media (max-width:860px){.fleet{grid-template-columns:1fr}.lake{grid-template-columns:1fr}}
 .hl{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .hl div{background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px 18px;text-align:center;transition:transform .35s,box-shadow .35s}
 .hl div:hover{transform:translateY(-6px);box-shadow:0 18px 40px #2b247022}
@@ -212,6 +235,30 @@ footer p{margin:2px 0;font-size:14px}
  </div>
 </div></section>
 
+<section><div class="wrap">
+ <div class="orn rv"><svg viewBox="0 0 20 20"><path d="M10 1 L12.5 7.5 L19 10 L12.5 12.5 L10 19 L7.5 12.5 L1 10 L7.5 7.5Z" fill="currentColor"/></svg></div>
+ <h2 class="h2 rv">Your private fleet</h2>
+ <p class="sub rv">The actual vehicles and aircraft reserved for your family — swipe the photos.</p>
+ <div class="fleet stag">
+  <div class="fc"><div class="sl"><span class="tag">Every day</span><div class="tr"><img src="img/vclass.webp" alt="Mercedes-Benz V-Class" width="1200" height="675" loading="lazy" decoding="async"><img src="img/vclass-cabin.webp" alt="V-Class leather cabin" width="1200" height="900" loading="lazy" decoding="async"></div><div class="dots"><i class="on"></i><i></i></div></div>
+   <div class="fb"><h3>Mercedes-Benz V-Class</h3><div class="ro">21 – 25 Dec · 10:00 – 22:00 · airport transfers</div>
+   <ul><li>Leather lounge seating</li><li>Room for 4 large + 4 cabin bags</li><li>Professional chauffeur</li></ul>
+   <p>Your car for the whole stay: airport, Shymbulak, the city, Esentai and every evening out.</p></div></div>
+  <div class="fc"><div class="sl"><span class="tag">24 December</span><div class="tr"><img style="object-position:50% 70%" src="img/gclass-1.webp" alt="Mercedes-AMG G 63" width="900" height="1455" loading="lazy" decoding="async"><img style="object-position:50% 62%" src="img/gclass-2.webp" alt="Mercedes-AMG G 63 in Almaty" width="738" height="1280" loading="lazy" decoding="async"></div><div class="dots"><i class="on"></i><i></i></div></div>
+   <div class="fb"><h3>Mercedes-AMG G 63</h3><div class="ro">The Ritz-Carlton → Big Almaty Lake → Ayusai → Esentai</div>
+   <ul><li>Latest-generation G 63</li><li>With chauffeur</li><li>Special lake permit</li></ul>
+   <p>Up the closed mountain road to the lake, a stop for a walk in the Ayusai gorge, and back to the city in style.</p></div></div>
+  <div class="fc"><div class="sl"><span class="tag">25 December</span><div class="tr"><img src="img/h130-peaks.webp" alt="Airbus H130 helicopter in the Tian Shan" width="1200" height="720" loading="lazy" decoding="async"><img src="img/h130-dunes.webp" alt="Airbus H130 helicopter" width="1200" height="900" loading="lazy" decoding="async"></div><div class="dots"><i class="on"></i><i></i></div></div>
+   <div class="fb"><h3>Airbus H130 helicopter</h3><div class="ro">Boraldai → Big Almaty Lake → Ayusai → Boraldai</div>
+   <ul><li>Panoramic glass cabin</li><li>Up to 7 seats — all 4 of you at a window</li><li>Chartered only for you</li></ul>
+   <p>A quiet turbine helicopter, a different class from the small four-seaters sold online for short city rides.</p></div></div>
+ </div>
+ <div class="lake rv"><svg viewBox="0 0 48 48"><path d="M24 4 C24 4 10 20 10 29 A14 14 0 0 0 38 29 C38 20 24 4 24 4Z"/><path d="M17 31 A7 7 0 0 0 24 38"/></svg>
+  <div><h4>Why Big Almaty Lake is so special</h4>
+  <p>The lake is a protected, strategic reservoir that supplies drinking water to the city of Almaty. Since 2020 the road has been closed to all private cars — only national-park, border, research and other service vehicles on an approved list may pass the checkpoint.</p>
+  <p>That is why most visitors only see the lake on foot or from a distance. We apply for a special permit so your family can drive up in your own G-Class — and see it again from the air the next day.</p></div></div>
+</div></section>
+
 <section style="background:var(--cream)"><div class="wrap">
  <div class="orn rv"><svg viewBox="0 0 20 20"><path d="M10 1 L12.5 7.5 L19 10 L12.5 12.5 L10 19 L7.5 12.5 L1 10 L7.5 7.5Z" fill="currentColor"/></svg></div>
  <h2 class="h2 rv">Your days, one by one</h2>
@@ -261,7 +308,7 @@ footer p{margin:2px 0;font-size:14px}
   <div class="permit rv" style="margin-top:18px;background:linear-gradient(120deg,#e6f3ff,#fff3dc);border-color:#cfe3f5"><svg viewBox="0 0 24 24" style="stroke:var(--royal)"><path d="M3 9 H21 M12 9 V5 M7 13 C7 11 9 10 12 10 C16 10 19 11 19 14 C19 16 17 17 14 17 H9 C7.5 17 7 15.5 7 13Z M19 13 H22 M10 17 L9 20 M14 17 L15 20 M7 20 H17"/></svg>
   <div><b>Your helicopter.</b> An Airbus H130 — a smooth turbine helicopter with a wide, panoramic glass cabin and seats for up to seven, so all four of you fly in comfort, each with a window view. It is chartered for your family alone: no shared seats, no strangers, and the route and timing are planned around you. This is a different class from the small four-seat helicopters sold online for short city rides.</div></div>
   <div class="permit rv"><svg viewBox="0 0 24 24"><path d="M12 2 L20 6 V12 C20 17 16.5 20.5 12 22 C7.5 20.5 4 17 4 12 V6Z"/><path d="M9 12 L11 14 L15 10"/></svg>
-  <div><b>About the G-Class to Big Almaty Lake.</b> The road to the lake is open only to vehicles with a special permit, and we are applying for one for your G-Class. If the permit is not granted, your V-Class takes you to the park checkpoint, you continue to the lake in an authorised vehicle, and we refund <b>USD 700</b>.</div></div>
+  <div><b>About the G-Class to Big Almaty Lake.</b> The lake is a protected drinking-water reservoir, and the road is closed to private cars. We are applying for a special permit for your G-Class. If the permit is not granted, your V-Class takes you to the park checkpoint, you continue to the lake in an authorised vehicle, and we refund <b>USD 700</b>.</div></div>
 </div></section>
 
 <section style="background:var(--cream)"><div class="wrap">
@@ -327,5 +374,6 @@ var dio=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isInte
 [].forEach.call(ol.children,function(c){dio.observe(c)});
 })();
 </script>
+<script>document.querySelectorAll('.sl').forEach(function(s){var tr=s.querySelector('.tr'),d=s.querySelectorAll('.dots i');tr.addEventListener('scroll',function(){var k=Math.round(tr.scrollLeft/tr.clientWidth);d.forEach(function(x,i){x.classList.toggle('on',i==k)})},{passive:true});d.forEach(function(x,i){x.style.cursor='pointer';x.onclick=function(){tr.scrollTo({left:i*tr.clientWidth,behavior:'smooth'})}})});</script>
 </body>
 </html>
