@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Кыргызстан — дороги и контакты · King Wings</title>
 <meta name="theme-color" content="#0b5ed7">
 <link rel="icon" href="../icon-192.png">
@@ -172,8 +173,8 @@ const RN=Object.fromEntries(routes.map(r=>[r.id,r]));
 /* ---------- карта ---------- */
 const map=L.map('map',{zoomControl:false,preferCanvas:false,minZoom:6}).setView([42.45,76.6],7);
 L.control.zoom({position:'topright'}).addTo(map);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,
- attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © CARTO · King Wings'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+ attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · King Wings'}).addTo(map);
 
 const lines={};
 routes.forEach((r,i)=>{
