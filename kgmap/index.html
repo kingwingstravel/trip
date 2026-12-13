@@ -5,10 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Кыргызстан — дороги и контакты · King Wings</title>
-<meta name="theme-color" content="#0b5ed7">
-<link rel="icon" href="../icon-192.png">
-<link rel="apple-touch-icon" href="../icon-192.png">
+<title>KW Маршруты — Кыргызстан</title>
+<meta name="theme-color" content="#3d2690">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KW Маршруты">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/MarkerCluster.css">
 <style>
@@ -165,6 +170,10 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
 .twz{transform:scale(var(--tws,1));transform-origin:center center}
 .zvlow .tw:not(.big) span{display:none}
 @media(max-width:999px){.cloud{opacity:.35}.cloud svg{width:110px}}
+.inst{flex:0 0 auto;border:0;background:#3d2690;color:#fff;font-weight:700;font-size:13px;border-radius:11px;padding:9px 11px;cursor:pointer;white-space:nowrap}
+.dsk{display:none}@media(min-width:1000px){.dsk{display:inline}}
+.iosh{position:fixed;z-index:1400;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));background:#14213d;color:#fff;border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.45;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.iosh b{color:#ffd43b}
 </style>
 </head>
 <body>
@@ -172,7 +181,8 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
 
 <div class="top">
  <div class="row1">
-  <div class="brand"><img src="../icon-192.png" alt=""><div>Кыргызстан<small>дороги · жильё · еда</small></div></div>
+  <div class="brand"><img src="icon-192.png" alt=""><div>KW Маршруты<small>Кыргызстан<span class="dsk"> · дороги · еда · ночёвка</span></small></div></div>
+  <button class="inst" id="bInst" hidden title="Установить на экран">📲<span class="dsk"> На экран</span></button>
   <label class="search"><input id="q" type="search" placeholder="Поиск" autocomplete="off"></label>
  </div>
  <div class="chips" id="chips"></div>
@@ -452,6 +462,15 @@ $('#bMe').onclick=()=>{map.locate({setView:true,maxZoom:13})};
 let meM=null;map.on('locationfound',e=>{if(meM)map.removeLayer(meM);meM=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#0b5ed7',fillOpacity:1}).addTo(map)});
 map.on('locationerror',()=>toast('Нет доступа к геолокации'));
 if(DESK.matches)routesList();
+/* установка на экран */
+(function(){const st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(st)return;
+ const b=$('#bInst');let ev=null;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);if(ios)b.hidden=false;
+ b.onclick=async()=>{if(ev){ev.prompt();await ev.userChoice;ev=null;b.hidden=true;return}
+  if(ios){const d=document.createElement('div');d.className='iosh';d.innerHTML='Нажмите <b>Поделиться</b> ⬆️ внизу Safari → <b>На экран «Домой»</b> → <b>Добавить</b>.<br>Появится иконка «KW Маршруты».';d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),9000)}}
+ addEventListener('appinstalled',()=>{b.hidden=true;toast('Готово: иконка «KW Маршруты» на экране')});
+})();
 $('#upd').textContent=D?('Мест в базе: '+pois.length+' · обновлено '+D.updated):'База обновляется…';
 </script>
 </body>
