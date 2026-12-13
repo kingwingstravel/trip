@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/kgmap/fetch.py']
+    paths: ['tools/kgmap/fetch.py', 'tools/kgmap/routes_extra.json']
   schedule:
     - cron: '23 21 2 * *'   # раз в месяц, 3-го числа 02:23 Алматы
 concurrency: { group: kgmap, cancel-in-progress: false }
