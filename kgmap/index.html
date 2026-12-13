@@ -90,6 +90,31 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
 .empty{padding:24px 0;text-align:center;color:var(--mut)}
 .leaflet-control-attribution{font-size:10px}
 .leaflet-top{top:calc(104px + env(safe-area-inset-top))}
+.upd{bottom:calc(68px + env(safe-area-inset-bottom))}
+.zlow .upd{display:none}
+
+.leaflet-tile-pane .base{filter:saturate(.3) brightness(1.07) contrast(.92)}
+.town{width:9px;height:9px;border-radius:50%;background:#fff;border:2.5px solid #14213d;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.zlow .tmin{display:none}
+.hint{position:fixed;z-index:999;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));background:rgba(20,33,61,.88);color:#fff;font-size:13px;font-weight:600;padding:7px 12px;border-radius:12px;white-space:nowrap;transition:opacity .3s;pointer-events:none}
+.hint.off{opacity:0}
+.tl{position:relative;margin-left:6px}
+.stop{position:relative;padding:0 0 4px 26px}
+.stop:before{content:"";position:absolute;left:7px;top:22px;bottom:-4px;width:3px;background:var(--rc,#0b5ed7);opacity:.35;border-radius:3px}
+.stop:last-child:before{display:none}
+.stop .dot{position:absolute;left:0;top:9px;width:17px;height:17px;border-radius:50%;background:#fff;border:4px solid var(--rc,#0b5ed7)}
+.stop .hd{display:flex;align-items:baseline;gap:8px;padding:6px 0 2px;cursor:pointer}
+.stop .hd .nm{font-weight:800;font-size:16.5px}
+.stop .hd .km{color:var(--mut);font-size:13.5px;font-weight:600;white-space:nowrap}
+.stop .cnt{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:8px}
+.stop .cnt span{background:#f1f4f9;border-radius:9px;padding:3px 8px;font-size:13px;font-weight:700}
+.stop .cnt span.kw{background:#fff3bf;color:#8a6100}
+.stop .more{display:none;padding:0 0 10px}
+.stop.open .more{display:block}
+.stop .arr{margin-left:auto;color:var(--mut);transition:transform .2s}
+.stop.open .arr{transform:rotate(90deg)}
+.gh{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}
+.li .ph{margin-left:auto;font-size:16px;color:var(--ok)}
 </style>
 </head>
 <body>
@@ -105,10 +130,10 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
 
 <div class="upd" id="upd"></div>
 <div class="left">
- <button class="btn pri" id="bRoutes">🛣 Маршруты</button>
- <button class="btn" id="bList">📋 Список</button>
+ <button class="btn pri" id="bRoutes">🛣 Маршрут по остановкам</button>
 </div>
-<div class="fab"><button class="btn" id="bMe" title="Где я">📍</button></div>
+<div class="fab"><button class="btn" id="bSat" title="Спутник">🛰</button><button class="btn" id="bMe" title="Где я">📍</button></div>
+<div class="hint" id="hint">Выберите маршрут или приблизьте карту</div>
 
 <div class="sheet" id="sheet"><div class="grab"></div>
  <div class="sh-head"><h2 id="shT"></h2><button class="x" id="shX" aria-label="Закрыть">✕</button></div>
@@ -122,98 +147,109 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
 <script src="osm.js" onerror="window.KG_OSM=null"></script>
 <script>
 "use strict";
-/* ---------- категории ---------- */
+/* ---------- категории (детально — для иконок) ---------- */
 const CATS={
- kw:{t:'Наши',e:'⭐',c:'#f59f00',on:1},
- guest:{t:'Гостевые дома',e:'🏠',c:'#7048e8',on:1},
- yurt:{t:'Юрты',e:'⛺',c:'#9c36b5',on:1},
- hotel:{t:'Отели',e:'🏨',c:'#5f3dc4',on:1},
- chai:{t:'Чайханы',e:'🫖',c:'#e8590c',on:1},
- rest:{t:'Рестораны',e:'🍽',c:'#d6336c',on:1},
- cafe:{t:'Кафе',e:'☕',c:'#c2255c',on:1},
- fuel:{t:'Заправки',e:'⛽',c:'#1c7ed6',on:1},
- wc:{t:'Туалеты',e:'🚻',c:'#1098ad',on:0},
- sight:{t:'Природа и места',e:'🏞',c:'#2b8a3e',on:1},
- border:{t:'Граница',e:'🛂',c:'#c92a2a',on:1},
- med:{t:'Аптеки, больницы',e:'💊',c:'#e03131',on:0},
- money:{t:'Банкоматы, обмен',e:'💵',c:'#5c940d',on:0},
- shop:{t:'Магазины',e:'🛒',c:'#495057',on:0},
- ph:{t:'Только с телефоном',e:'📞',c:'#14213d',on:0}
+ guest:{t:'Гостевой дом',e:'🏠',c:'#7048e8'}, yurt:{t:'Юрты',e:'⛺',c:'#9c36b5'}, hotel:{t:'Отель',e:'🏨',c:'#5f3dc4'},
+ chai:{t:'Чайхана',e:'🫖',c:'#e8590c'}, rest:{t:'Ресторан',e:'🍽',c:'#d6336c'}, cafe:{t:'Кафе',e:'☕',c:'#c2255c'},
+ fuel:{t:'Заправка',e:'⛽',c:'#1c7ed6'}, wc:{t:'Туалет',e:'🚻',c:'#1098ad'}, border:{t:'Граница',e:'🛂',c:'#c92a2a'},
+ sight:{t:'Место',e:'🏞',c:'#2b8a3e'}, med:{t:'Аптека / больница',e:'💊',c:'#e03131'}, money:{t:'Банкомат / обмен',e:'💵',c:'#5c940d'}, shop:{t:'Магазин',e:'🛒',c:'#495057'}
 };
+/* ---------- простые фильтры (вверху) ---------- */
+const GR={
+ kw:{t:'Наши',e:'⭐',c:'#f59f00',on:1,k:[]},
+ stay:{t:'Ночёвка',e:'🛏',c:'#7048e8',on:1,k:['guest','yurt','hotel']},
+ food:{t:'Еда',e:'🍽',c:'#e8590c',on:1,k:['chai','rest','cafe']},
+ road:{t:'В дороге',e:'⛽',c:'#1c7ed6',on:1,k:['fuel','wc','border']},
+ sight:{t:'Места',e:'🏞',c:'#2b8a3e',on:1,k:['sight']},
+ more:{t:'Ещё',e:'➕',c:'#495057',on:0,k:['med','money','shop']}
+};
+const C2G={};Object.entries(GR).forEach(([g,v])=>v.k.forEach(k=>C2G[k]=g));
 const SUB={waterfall:'Водопад',hot_spring:'Горячий источник',spring:'Родник',beach:'Пляж',historic:'История',viewpoint:'Смотровая',museum:'Музей'};
-/* запасные дороги, пока робот не принёс точные */
-const FALLBACK=[
- ['kordai','Кордай → Бишкек','#e8590c',[[43.040,74.718],[42.8746,74.6056]]],
- ['bsk-blk','Бишкек → Балыкчы','#d6336c',[[42.8746,74.6056],[42.8421,75.2909],[42.786,75.6917],[42.4604,76.1856]]],
- ['north','Северный берег → Каракол','#1c7ed6',[[42.4604,76.1856],[42.6492,77.0811],[42.727,78.3626],[42.4907,78.3956]]],
- ['south','Южный берег → Каракол','#0ca678',[[42.4604,76.1856],[42.144,77.175],[42.153,77.545],[42.342,77.999],[42.4907,78.3956]]],
- ['karkara','Саты → Кеген → Каркара → Тюп','#7048e8',[[43.0706,78.4088],[43.018,79.2275],[42.727,78.3626]]],
- ['sonkul','Балыкчы → Кочкор → Сон-Куль','#f08c00',[[42.4604,76.1856],[42.216,75.76],[42.003,74.959],[41.93,75.15]]],
- ['naryn','Кочкор → Нарын → Таш-Рабат','#5c940d',[[42.216,75.76],[41.4287,75.9911],[40.8231,75.2894]]]];
+/* ---------- города и сёла на дорогах ---------- */
+const TOWNS=[
+ ['Кордай',43.040,74.718,0],['Бишкек',42.8746,74.6056,1],['Кант',42.891,74.851,0],['Токмок',42.842,75.291,0],['Бурана',42.747,75.250,0],
+ ['Кемин',42.786,75.692,0],['Боомское ущелье',42.60,75.86,0],['Балыкчы',42.4604,76.1856,1],['Тору-Айгыр',42.483,76.43,0],['Тамчы',42.56,76.63,0],
+ ['Чолпон-Ата',42.6492,77.0811,1],['Бостери',42.652,77.20,0],['Григорьевка',42.72,77.47,0],['Ананьево',42.73,77.66,0],['Тюп',42.727,78.3626,0],
+ ['Каракол',42.4907,78.3956,1],['Ак-Суу',42.50,78.53,0],['Алтын-Арашан',42.37,78.62,0],['Джети-Огуз',42.33,78.23,0],['Кызыл-Суу',42.342,77.999,0],
+ ['Барскоон',42.150,77.606,0],['Тамга',42.153,77.545,0],['Тосор',42.16,77.43,0],['Сказка',42.158,77.368,0],['Каджи-Сай',42.144,77.175,1],
+ ['Боконбаево',42.12,76.99,0],['Кочкор',42.216,75.76,1],['Кызарт',42.003,74.959,0],['Сон-Куль',41.88,75.13,1],['Нарын',41.4287,75.9911,1],
+ ['Ат-Баши',41.17,75.80,0],['Таш-Рабат',40.8231,75.2894,1],['Саты (Кольсай)',43.0706,78.4088,1],['Кеген',43.018,79.2275,0],['Ала-Арча',42.56,74.48,0],['Чон-Кемин',42.80,76.15,0]
+];
+const FALLBACK=[['bsk-blk','Бишкек → Балыкчы','#d6336c',[[42.8746,74.6056],[42.8421,75.2909],[42.786,75.6917],[42.4604,76.1856]]]];
 
 const D=window.KG_OSM, EX=(window.KG_EXTRA||[]).map((p,i)=>Object.assign({id:'x'+i},p));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtPh=p=>{const d=p.replace(/\D/g,'');if(d.startsWith('996')&&d.length===12)return '+996 '+d.slice(3,6)+' '+d.slice(6,9)+' '+d.slice(9);if(d.startsWith('7')&&d.length===11)return '+7 '+d.slice(1,4)+' '+d.slice(4,7)+' '+d.slice(7,9)+' '+d.slice(9);return p};
+const norm=s=>(s||'').toLowerCase().replace(/[^a-zа-яё0-9]/g,'');
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+function dist(a,b){const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,h=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 
 /* ---------- данные ---------- */
-const routes=(D&&D.routes&&D.routes.length?D.routes:FALLBACK.map(r=>({id:r[0],name:r[1],color:r[2],main:1,g:r[3],cum:null,km:null}))) ;
+const routes=(D&&D.routes&&D.routes.length?D.routes:FALLBACK.map(r=>({id:r[0],name:r[1],color:r[2],main:1,g:r[3],cum:null,km:null})));
 routes.forEach(r=>{if(!r.cum){r.cum=[0];for(let i=1;i<r.g.length;i++)r.cum.push(r.cum[i-1]+dist(r.g[i-1],r.g[i])/1000)}});
-function dist(a,b){const R=6371000,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,h=Math.sin(dl/2)**2+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function nearest(lat,lon){let best=null;routes.forEach(r=>r.g.forEach((p,i)=>{const d=dist([lat,lon],p);if(!best||d<best.d)best={d,r:r.id,km:r.cum[i]}}));return best}
+const RN=Object.fromEntries(routes.map(r=>[r.id,r]));
+function nearestOn(r,lat,lon){let b=null;r.g.forEach((p,i)=>{const d=dist([lat,lon],p);if(!b||d<b.d)b={d,km:r.cum[i]}});return b}
+function nearest(lat,lon){let best=null;routes.forEach(r=>{const b=nearestOn(r,lat,lon);if(!best||b.d<best.d)best={d:b.d,r:r.id,km:b.km}});return best}
 let pois=(D&&D.pois)||[];
-// ручной слой: заменяет совпадающие точки OSM (ближе 150 м и похожее имя)
-const norm=s=>(s||'').toLowerCase().replace(/[^a-zа-яё0-9]/g,'');
 EX.forEach(x=>{x.kw=1;const b=nearest(x.lat,x.lon);if(b&&b.d<30000){x.r=b.r;x.km=Math.round(b.km);x.off=Math.round(b.d)}
  pois=pois.filter(p=>!(dist([p.lat,p.lon],[x.lat,x.lon])<150&&(norm(p.n).includes(norm(x.n).slice(0,4))||norm(x.n).includes(norm(p.n).slice(0,4)))))});
 pois=pois.concat(EX);
-const RN=Object.fromEntries(routes.map(r=>[r.id,r]));
 
 /* ---------- карта ---------- */
-const map=L.map('map',{zoomControl:false,preferCanvas:false,minZoom:6}).setView([42.45,76.6],7);
+const map=L.map('map',{zoomControl:false,minZoom:6,maxBounds:[[38.5,70.5],[45.5,82]],maxBoundsViscosity:.8});
 L.control.zoom({position:'topright'}).addTo(map);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,
+const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'base',
  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · King Wings'}).addTo(map);
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'© Esri · Maxar'});
+const satLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:18});
+let isSat=false;
+$('#bSat').onclick=()=>{isSat=!isSat;if(isSat){map.removeLayer(base);sat.addTo(map);satLbl.addTo(map);$('#bSat').textContent='🗺'}else{map.removeLayer(sat);map.removeLayer(satLbl);base.addTo(map);$('#bSat').textContent='🛰'}};
+const mainB=L.latLngBounds(routes.filter(r=>r.main).flatMap(r=>r.g));
+map.fitBounds(mainB.pad(.04),{animate:false});
+const HOME=()=>map.flyToBounds(mainB.pad(.04),{duration:1});
 
 const lines={};
 routes.forEach((r,i)=>{
  const w=r.main?5:3;
- const casing=L.polyline(r.g,{color:'#fff',weight:w+4,opacity:.9,interactive:false}).addTo(map);
- const ln=L.polyline(r.g,{color:r.color,weight:w,opacity:r.main?.95:.7,dashArray:r.main?null:'6 7'}).addTo(map);
- const fl=r.main?L.polyline(r.g,{color:'#fff',weight:2.5,opacity:.85,className:'flow',interactive:false}).addTo(map):null;
+ const casing=L.polyline(r.g,{color:'#fff',weight:w+4,opacity:.95,interactive:false}).addTo(map);
+ const ln=L.polyline(r.g,{color:r.color,weight:w,opacity:r.main?.95:.75,dashArray:r.main?null:'6 7'}).addTo(map);
+ if(r.main)L.polyline(r.g,{color:'#fff',weight:2.5,opacity:.85,className:'flow',interactive:false}).addTo(map);
  ln.on('click',e=>{L.DomEvent.stop(e);openRoute(r.id)});
- lines[r.id]={ln,casing,fl};
- // анимация «прорисовки» дороги
- [casing,ln].forEach(l=>{const p=l.getElement();if(!p)return;const len=p.getTotalLength();p.style.setProperty('--len',len);p.classList.add('rline');p.style.animationDelay=(i*.18)+'s'});
+ lines[r.id]={ln};
+ [casing,ln].forEach(l=>{const p=l.getElement();if(!p)return;const len=p.getTotalLength();p.style.setProperty('--len',len);p.classList.add('rline');p.style.animationDelay=(i*.15)+'s'});
 });
-// подписи главных городов
-[['Бишкек',42.8746,74.6056],['Балыкчы',42.4604,76.1856],['Чолпон-Ата',42.6492,77.0811],['Каракол',42.4907,78.3956],['Каджи-Сай',42.144,77.175],['Кочкор',42.216,75.76],['Сон-Куль',41.84,75.13],['Нарын',41.4287,75.9911],['Кордай',43.04,74.718],['Саты (Кольсай)',43.0706,78.4088],['Кеген',43.018,79.2275],['Таш-Рабат',40.8231,75.2894]]
- .forEach(c=>L.marker([c[1],c[2]],{icon:L.divIcon({className:'',html:'',iconSize:[0,0]}),interactive:false}).bindTooltip(c[0],{permanent:true,direction:'top',className:'lbl',offset:[0,-2]}).addTo(map));
+TOWNS.forEach(t=>L.marker([t[1],t[2]],{icon:L.divIcon({className:'',html:'<div class="town"></div>',iconSize:[9,9],iconAnchor:[5,5]}),interactive:false,keyboard:false})
+ .bindTooltip(t[0],{permanent:true,direction:'top',className:'lbl'+(t[3]?'':' tmin'),offset:[0,-4]}).addTo(map));
+function zcls(){map.getContainer().classList.toggle('zlow',map.getZoom()<9)}
+map.on('zoomend',zcls);zcls();
 
-const cluster=L.markerClusterGroup({maxClusterRadius:42,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:15,chunkedLoading:true});
+const cluster=L.markerClusterGroup({maxClusterRadius:38,showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:15,chunkedLoading:true});
 map.addLayer(cluster);
-function icon(p){const k=p.kw?'kw':p.c,c=CATS[k]||CATS.shop;
- return L.divIcon({className:'',html:'<div class="mk'+(p.kw?' kw':'')+'" style="background:'+c.c+'"><span>'+(p.kw?'⭐':c.e)+'</span></div>',iconSize:p.kw?[38,38]:[30,30],iconAnchor:p.kw?[6,38]:[5,30]})}
+function icon(p){const c=CATS[p.c]||CATS.shop;
+ return L.divIcon({className:'',html:'<div class="mk'+(p.kw?' kw':'')+'" style="background:'+(p.kw?'#f59f00':c.c)+'"><span>'+(p.kw?'⭐':c.e)+'</span></div>',iconSize:p.kw?[38,38]:[30,30],iconAnchor:p.kw?[6,38]:[5,30]})}
 pois.forEach(p=>{p.m=L.marker([p.lat,p.lon],{icon:icon(p),title:p.n||''}).on('click',()=>openPoi(p))});
 
 /* ---------- фильтры ---------- */
-const on=Object.fromEntries(Object.entries(CATS).map(([k,v])=>[k,!!v.on]));
+const on=Object.fromEntries(Object.entries(GR).map(([k,v])=>[k,!!v.on]));
 let qtxt='',onlyRoute=null;
-function visible(p){
- if(on.ph&&!(p.ph&&p.ph.length))return false;
+function passCat(p){if(p.kw&&on.kw)return true;const g=C2G[p.c];return !!(g&&on[g])}
+function visible(p,ignoreZoom){
  if(onlyRoute&&p.r!==onlyRoute)return false;
- if(qtxt){const h=norm([p.n,p.en,p.ad,(p.ph||[]).join(' '),CATS[p.c]&&CATS[p.c].t].join(' '));if(!h.includes(qtxt))return false}
- if(p.kw&&on.kw)return true;
- return !!on[p.c];
+ if(qtxt){const h=norm([p.n,p.en,p.ad,(p.ph||[]).join(' '),(CATS[p.c]||{}).t].join(' '));if(!h.includes(qtxt))return false}
+ if(!passCat(p))return false;
+ if(!ignoreZoom&&!qtxt&&!onlyRoute&&map.getZoom()<10&&!p.kw)return false;   // общий вид: только дороги и ⭐
+ return true;
 }
-function counts(){const c={};pois.forEach(p=>{c[p.c]=(c[p.c]||0)+1;if(p.kw)c.kw=(c.kw||0)+1;if(p.ph&&p.ph.length)c.ph=(c.ph||0)+1});return c}
-function drawChips(){const c=counts();$('#chips').innerHTML=Object.entries(CATS).filter(([k])=>c[k]||k==='kw').map(([k,v])=>
- '<button class="chip'+(on[k]?' on':'')+'" data-k="'+k+'" style="--c:'+v.c+'">'+v.e+' '+v.t+(c[k]?' <b>'+c[k]+'</b>':'')+'</button>').join('')}
-$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;on[b.dataset.k]=!on[b.dataset.k];drawChips();apply()};
-function apply(){cluster.clearLayers();cluster.addLayers(pois.filter(visible).map(p=>p.m))}
+function drawChips(){$('#chips').innerHTML=Object.entries(GR).map(([k,v])=>'<button class="chip'+(on[k]?' on':'')+'" data-k="'+k+'" style="--c:'+v.c+'">'+v.e+' '+v.t+'</button>').join('')}
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;
+ if(k==='kw'){openOurs();if(!on.kw){on.kw=true;drawChips();apply()}return}
+ on[k]=!on[k];drawChips();apply()};
+function apply(){cluster.clearLayers();cluster.addLayers(pois.filter(p=>visible(p)).map(p=>p.m));
+ $('#hint').classList.toggle('off',!(map.getZoom()<10&&!onlyRoute&&!qtxt))}
+map.on('zoomend',apply);
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{qtxt=norm(e.target.value);apply();
- if(qtxt){const v=pois.filter(visible);if(v.length&&v.length<60)map.fitBounds(L.latLngBounds(v.map(p=>[p.lat,p.lon])).pad(.3),{maxZoom:14})}},250)};
+ if(qtxt){const v=pois.filter(p=>visible(p,true));if(v.length&&v.length<60)map.fitBounds(L.latLngBounds(v.map(p=>[p.lat,p.lon])).pad(.3),{maxZoom:14})}},250)};
 drawChips();apply();
 
 /* ---------- лист ---------- */
@@ -227,13 +263,16 @@ map.on('click',closeSheet);
 
 function waLink(n){return 'https://wa.me/'+n.replace(/\D/g,'')}
 function igLink(s){s=String(s).trim();if(/^https?:/.test(s))return s;return 'https://instagram.com/'+s.replace(/^@/,'').replace(/^instagram\.com\//,'')}
-function shareText(p){const r=RN[p.r];return [ (p.kw?'⭐ ':'')+(p.n||CATS[p.c].t), (p.ph||[]).map(fmtPh).join(', '), p.ad||'', 'https://maps.google.com/?q='+p.lat+','+p.lon].filter(Boolean).join('\n')}
+function shareText(p){return [(p.kw?'⭐ ':'')+(p.n||CATS[p.c].t),(p.ph||[]).map(fmtPh).join(', '),p.ad||'','https://maps.google.com/?q='+p.lat+','+p.lon].filter(Boolean).join('\n')}
+function liHtml(p,showKm){const c=CATS[p.c]||CATS.shop;
+ return '<div class="li" data-i="'+p.id+'">'+(showKm?'<div class="km">'+(p.km!=null?p.km+' км':'')+'</div>':'')+'<div class="ico" style="width:32px;height:32px;font-size:16px;background:'+(p.kw?'#fff3bf':c.c+'22')+'">'+(p.kw?'⭐':c.e)+'</div><div style="min-width:0"><div class="nm">'+esc(p.n||c.t)+'</div><div class="sb">'+esc(c.t)+(p.sub&&SUB[p.sub]?' · '+SUB[p.sub]:'')+(p.ad?' · '+esc(p.ad):'')+'</div></div>'+(p.ph&&p.ph.length?'<div class="ph">📞</div>':'')+'</div>'}
+function bindLi(){$('#shB').querySelectorAll('.li').forEach(li=>li.onclick=()=>{const p=pois.find(x=>x.id===li.dataset.i);if(p){map.flyTo([p.lat,p.lon],15,{duration:.8});setTimeout(()=>openPoi(p),850)}})}
 function openPoi(p){
  const c=CATS[p.c]||CATS.shop,r=RN[p.r];
- let h='<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="ico" style="background:'+c.c+'22">'+(p.kw?'⭐':c.e)+'</div><div>'+
+ let h='<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="ico" style="background:'+(p.kw?'#fff3bf':c.c+'22')+'">'+(p.kw?'⭐':c.e)+'</div><div>'+
   (p.kw?'<span class="tag t-kw">⭐ Наше место</span>':'')+'<span class="tag t-gray">'+c.t+(p.sub&&SUB[p.sub]?' · '+SUB[p.sub]:'')+'</span>'+
   (p.ph&&p.ph.length?(p.ok?'<span class="tag t-ok">✅ телефон проверен</span>':'<span class="tag t-warn">⚠️ проверить телефон</span>'):'')+'</div></div>';
- if(r)h+='<div class="meta">🛣 '+esc(r.name)+(p.km!=null?' · <b>'+p.km+' км</b> от начала':'')+(p.off>400?' · '+(p.off>=1000?(p.off/1000).toFixed(1)+' км':p.off+' м')+' от дороги':'')+'</div>';
+ if(r)h+='<div class="meta">🛣 '+esc(r.name)+(p.km!=null?' · <b>'+p.km+' км</b>':'')+(p.off>400?' · '+(p.off>=1000?(p.off/1000).toFixed(1)+' км':p.off+' м')+' от трассы':'')+'</div>';
  if(p.ad)h+='<div class="meta">📍 '+esc(p.ad)+'</div>';
  if(p.oh)h+='<div class="meta">🕘 '+esc(p.oh)+'</div>';
  if(p.en&&p.en!==p.n)h+='<div class="meta">🔤 '+esc(p.en)+'</div>';
@@ -247,15 +286,13 @@ function openPoi(p){
  if(p.ig)h+='<a class="act ig" href="'+esc(igLink(p.ig))+'" target="_blank" rel="noopener">📸 Instagram</a>';
  if(p.tg)h+='<a class="act tg" href="'+esc(/^https?:/.test(p.tg)?p.tg:'https://t.me/'+p.tg.replace(/^@/,''))+'" target="_blank" rel="noopener">✈️ Telegram</a>';
  if(p.web)h+='<a class="act lt" href="'+esc(/^https?:/.test(p.web)?p.web:'https://'+p.web)+'" target="_blank" rel="noopener">🌐 Сайт</a>';
- if(p.fb)h+='<a class="act lt" href="'+esc(/^https?:/.test(p.fb)?p.fb:'https://facebook.com/'+p.fb)+'" target="_blank" rel="noopener">Facebook</a>';
  if(p.em)h+='<a class="act lt" href="mailto:'+esc(p.em)+'">✉️ Почта</a>';
  if(p.menu)h+='<a class="act lt" href="'+esc(p.menu)+'" target="_blank" rel="noopener">📖 Меню KW</a>';
  const nm=encodeURIComponent(p.n||'');
  h+='<a class="act lt" href="https://2gis.kg/search/'+(nm||'%D0%BC%D0%B5%D1%81%D1%82%D0%BE')+'?m='+p.lon+'%2C'+p.lat+'%2F17" target="_blank" rel="noopener">🗺 2ГИС</a>';
  h+='<a class="act lt" href="https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lon+'" target="_blank" rel="noopener">🗺 Google</a>';
  h+='<a class="act lt" href="https://www.google.com/maps/dir/?api=1&destination='+p.lat+','+p.lon+'" target="_blank" rel="noopener">🧭 Проложить</a>';
- h+='<button class="act lt" id="cp">📋 Скопировать</button>';
- h+='</div>';
+ h+='<button class="act lt" id="cp">📋 Скопировать</button></div>';
  if(!(p.ph&&p.ph.length))h+='<div class="ds">Телефона в базе нет. Нажмите «2ГИС» — там часто есть номер.</div>';
  h+='<div class="src">Источник: '+(p.src?esc(p.src):'OpenStreetMap')+(p.kw?'':' · не проверено King Wings')+'</div>';
  openSheet(esc(p.n||c.t),h);
@@ -263,52 +300,67 @@ function openPoi(p){
  map.panTo([p.lat,p.lon],{animate:true});
 }
 
-/* ---------- маршруты ---------- */
-function routeStats(id){const a=pois.filter(p=>p.r===id&&p.off<=2500);const n=k=>a.filter(p=>p.c===k).length;
- return '🏠 '+(n('guest')+n('yurt')+n('hotel'))+' · 🍽 '+(n('chai')+n('rest')+n('cafe'))+' · ⛽ '+n('fuel')}
+/* ---------- ⭐ наши места ---------- */
+function openOurs(){
+ const a=pois.filter(p=>p.kw);const G=[['stay','🛏 Ночёвка'],['food','🍽 Еда']];
+ let h='<div class="meta">Места, где уже были наши группы. ✅ — телефон проверен.</div>';
+ G.forEach(([g,t])=>{const b=a.filter(p=>C2G[p.c]===g).sort((x,y)=>(x.lon-y.lon));if(b.length)h+='<div class="gh">'+t+' · '+b.length+'</div>'+b.map(p=>liHtml(p,false)).join('')});
+ h+='<div class="ds">Хотите добавить место? Пришлите Claude название и город — появится здесь со звездой.</div>';
+ openSheet('⭐ Наши места',h);bindLi();
+ map.flyToBounds(L.latLngBounds(a.map(p=>[p.lat,p.lon])).pad(.15),{duration:1});
+}
+
+/* ---------- маршрут по остановкам ---------- */
 $('#bRoutes').onclick=()=>{
- let h='<div class="rt" data-r=""><i style="background:#adb5bd"></i><div><div class="nm">Все дороги</div><div class="sb">показать всё</div></div></div>';
- routes.forEach(r=>h+='<div class="rt" data-r="'+r.id+'"><i style="background:'+r.color+'"></i><div><div class="nm">'+esc(r.name)+'</div><div class="sb">'+(r.km?r.km+' км'+(r.h?' · ≈'+String(r.h).replace('.',',')+' ч':'')+' · ':'')+routeStats(r.id)+'</div></div></div>');
- openSheet('🛣 Маршруты',h);
- $('#shB').onclick=e=>{const d=e.target.closest('.rt');if(!d)return;const id=d.dataset.r;if(!id){onlyRoute=null;apply();closeSheet();map.flyTo([42.45,76.6],7);stopBus();return}openRoute(id)};
+ let h='';routes.filter(r=>r.main).forEach(r=>h+='<div class="rt" data-r="'+r.id+'"><i style="background:'+r.color+'"></i><div><div class="nm">'+esc(r.name)+'</div><div class="sb">'+(r.km?r.km+' км'+(r.h?' · ≈'+String(r.h).replace('.',',')+' ч':''):'')+'</div></div></div>');
+ h+='<div class="gh">Ответвления</div>';
+ routes.filter(r=>!r.main).forEach(r=>h+='<div class="rt" data-r="'+r.id+'"><i style="background:'+r.color+'"></i><div><div class="nm">'+esc(r.name)+'</div><div class="sb">'+(r.km?r.km+' км':'')+'</div></div></div>');
+ if(onlyRoute)h='<div class="rt" data-r=""><i style="background:#adb5bd"></i><div><div class="nm">← Все дороги</div></div></div>'+h;
+ openSheet('🛣 Выберите дорогу',h);
+ $('#shB').onclick=e=>{const d=e.target.closest('.rt');if(!d)return;const id=d.dataset.r;if(!id){onlyRoute=null;stopBus();apply();closeSheet();HOME();return}openRoute(id)};
 };
 let bus=null,busRaf=null;
-function stopBus(){if(busRaf)cancelAnimationFrame(busRaf);if(bus){map.removeLayer(bus);bus=null}Object.values(lines).forEach(l=>l.ln.setStyle({opacity:.95,weight:l.ln.options.weight}))}
+function stopBus(){if(busRaf)cancelAnimationFrame(busRaf);if(bus){map.removeLayer(bus);bus=null}Object.values(lines).forEach(l=>l.ln.setStyle({opacity:.95}))}
 function openRoute(id){
  const r=RN[id];onlyRoute=id;apply();stopBus();
- Object.entries(lines).forEach(([k,l])=>l.ln.setStyle({opacity:k===id?1:.25}));
- map.flyToBounds(L.latLngBounds(r.g).pad(.15),{duration:1.2});
- // автобус едет по дороге
+ Object.entries(lines).forEach(([k,l])=>l.ln.setStyle({opacity:k===id?1:.2}));
+ map.flyToBounds(L.latLngBounds(r.g).pad(.12),{duration:1.2,paddingBottomRight:[0,window.innerHeight*.35]});
  bus=L.marker(r.g[0],{icon:L.divIcon({className:'bus',html:'🚐',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,zIndexOffset:2000}).addTo(map);
  const total=r.cum[r.cum.length-1],T=Math.min(14000,Math.max(5000,total*25));let t0=null;
  const step=ts=>{if(!t0)t0=ts;const f=((ts-t0)%T)/T,want=f*total;let i=1;while(i<r.cum.length-1&&r.cum[i]<want)i++;
   const a=r.g[i-1],b=r.g[i],seg=(r.cum[i]-r.cum[i-1])||1,k=Math.min(1,(want-r.cum[i-1])/seg);bus.setLatLng([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);busRaf=requestAnimationFrame(step)};
  setTimeout(()=>{busRaf=requestAnimationFrame(step)},1200);
- listRoute(id);
+ timeline(id);
 }
-function listRoute(id){
- const r=RN[id];const a=pois.filter(p=>p.r===id&&visible(p)).sort((x,y)=>(x.km-y.km)||((y.kw|0)-(x.kw|0)));
- let h='<div class="meta">'+(r.km?r.km+' км'+(r.h?' · ≈'+String(r.h).replace('.',',')+' ч в пути':''):'')+' · точек: '+a.length+'</div>'+
-  '<div class="seg"><button data-f="all" class="on">Все</button><button data-f="stay">🏠 Жильё</button><button data-f="food">🍽 Еда</button><button data-f="fuel">⛽ Заправки</button><button data-f="ph">📞 С телефоном</button></div><div id="lst"></div>';
+function hrs(r,km){const v=(r.km&&r.h)?r.km/r.h:55;const t=km/v;if(km<3)return '';let tm=Math.round(t*60/5)*5;const h=Math.floor(tm/60),m=tm%60;return '≈'+(h?h+' ч ':'')+(m?m+' мин':'')}
+function timeline(id){
+ const r=RN[id];const scale=r.km&&r.cum.length?r.km/r.cum[r.cum.length-1]:1;
+ // остановки = города рядом с дорогой
+ let st=TOWNS.map(t=>{const b=nearestOn(r,t[1],t[2]);return {n:t[0],lat:t[1],lon:t[2],d:b.d,km:b.km}}).filter(s=>s.d<9000).sort((a,b)=>a.km-b.km);
+ st=st.filter((s,i)=>i===0||s.km-st[i-1].km>4);
+ if(!st.length||st[0].km>8)st.unshift({n:'Старт',km:0});
+ st.forEach(s=>{s.p=[]});
+ const bb=L.latLngBounds(r.g).pad(.05);
+ const near=pois.filter(p=>passCat(p)&&bb.contains([p.lat,p.lon])).map(p=>{if(p.r===id)return (p.kw||p.off<=3000)?Object.assign(p,{_km:p.km}):null;const b=nearestOn(r,p.lat,p.lon);return b.d<=3000?Object.assign(p,{_km:Math.round(b.km)}):null}).filter(Boolean);
+ near.forEach(p=>{let b=st[0],bd=1e9;st.forEach(s=>{const d=Math.abs((p._km||0)-s.km);if(d<bd){bd=d;b=s}});b.p.push(p)});
+ const cnt=(s,g)=>s.p.filter(p=>C2G[p.c]===g).length;
+ let h='<div class="meta">'+(r.km?'<b>'+r.km+' км</b>'+(r.h?' · ≈'+String(r.h).replace('.',',')+' ч в пути':''):'')+' · нажмите на остановку</div><div class="tl" style="--rc:'+r.color+'">';
+ st.forEach((s,i)=>{const kw=s.p.filter(p=>p.kw).length,km=Math.round(s.km*scale);
+  const ord=s.p.slice().sort((a,b)=>((b.kw|0)-(a.kw|0))||((b.ph&&b.ph.length?1:0)-(a.ph&&a.ph.length?1:0))||((a.off||0)-(b.off||0)));
+  const grp=g=>{const b=ord.filter(p=>C2G[p.c]===g&&(p.n||p.ph));return b.length?'<div class="gh">'+GR[g].e+' '+GR[g].t+' · '+b.length+'</div>'+b.slice(0,25).map(p=>liHtml(p,false)).join('')+(b.length>25?'<div class="sb" style="padding:6px 0">…ещё '+(b.length-25)+' — приблизьте карту</div>':''):''};
+  h+='<div class="stop" data-s="'+i+'"><div class="dot"></div><div class="hd"><span class="nm">'+esc(s.n)+'</span><span class="km">'+km+' км '+hrs(r,km)+'</span><span class="arr">›</span></div><div class="cnt">'+
+   (kw?'<span class="kw">⭐ '+kw+'</span>':'')+(on.stay?'<span>🛏 '+cnt(s,'stay')+'</span>':'')+(on.food?'<span>🍽 '+cnt(s,'food')+'</span>':'')+(on.road?'<span>⛽ '+cnt(s,'road')+'</span>':'')+(on.sight&&cnt(s,'sight')?'<span>🏞 '+cnt(s,'sight')+'</span>':'')+
+   '</div><div class="more">'+(s.p.length?['stay','food','road','sight','more'].filter(g=>on[g]).map(grp).join(''):'<div class="sb">Пока ничего не найдено</div>')+'</div></div>'});
+ h+='</div>';
  openSheet('<span style="color:'+r.color+'">●</span> '+esc(r.name),h);
- const G={stay:['guest','yurt','hotel'],food:['chai','rest','cafe'],fuel:['fuel','wc']};
- const draw=f=>{const b=a.filter(p=>f==='all'||(f==='ph'?p.ph&&p.ph.length:G[f].includes(p.c)));
-  $('#lst').innerHTML=b.length?b.slice(0,400).map(p=>{const c=CATS[p.c]||CATS.shop;return '<div class="li" data-i="'+p.id+'"><div class="km">'+(p.km!=null?p.km+' км':'')+'</div><div class="ico" style="width:32px;height:32px;font-size:16px;background:'+c.c+'22">'+(p.kw?'⭐':c.e)+'</div><div style="min-width:0"><div class="nm">'+esc(p.n||c.t)+'</div><div class="sb">'+esc(c.t)+(p.ad?' · '+esc(p.ad):'')+'</div></div>'+(p.ph&&p.ph.length?'<div class="ph">📞</div>':'')+'</div>'}).join(''):'<div class="empty">Нет точек по фильтру</div>'};
- draw('all');
- $('#shB').onclick=e=>{const s=e.target.closest('.seg button');if(s){$('#shB').querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===s));draw(s.dataset.f);return}
-  const li=e.target.closest('.li');if(li){const p=pois.find(x=>x.id===li.dataset.i);if(p){map.flyTo([p.lat,p.lon],15,{duration:.8});setTimeout(()=>openPoi(p),850)}}};
+ $('#shB').onclick=null;
+ $('#shB').querySelectorAll('.stop .hd').forEach(hd=>hd.onclick=()=>{const s=hd.parentNode,i=+s.dataset.s,o=st[i];s.classList.toggle('open');if(s.classList.contains('open')&&o.lat)map.flyTo([o.lat,o.lon],12,{duration:.8})});
+ bindLi();
 }
-$('#bList').onclick=()=>{
- if(onlyRoute){listRoute(onlyRoute);return}
- const b=map.getBounds(),a=pois.filter(p=>visible(p)&&b.contains([p.lat,p.lon])).sort((x,y)=>((y.kw|0)-(x.kw|0))||((y.ph?1:0)-(x.ph?1:0)));
- openSheet('📋 На экране: '+a.length,a.length?a.slice(0,300).map(p=>{const c=CATS[p.c]||CATS.shop;return '<div class="li" data-i="'+p.id+'"><div class="ico" style="width:32px;height:32px;font-size:16px;background:'+c.c+'22">'+(p.kw?'⭐':c.e)+'</div><div style="min-width:0"><div class="nm">'+esc(p.n||c.t)+'</div><div class="sb">'+esc(c.t)+(p.r&&RN[p.r]?' · '+esc(RN[p.r].name)+' · '+p.km+' км':'')+'</div></div>'+(p.ph&&p.ph.length?'<div class="ph">📞</div>':'')+'</div>'}).join('')+(a.length>300?'<div class="empty">Приблизьте карту, чтобы увидеть остальные</div>':''):'<div class="empty">Приблизьте карту или включите категории</div>');
- $('#shB').onclick=e=>{const li=e.target.closest('.li');if(li){const p=pois.find(x=>x.id===li.dataset.i);if(p){map.flyTo([p.lat,p.lon],15,{duration:.8});setTimeout(()=>openPoi(p),850)}}};
-};
-$('#bMe').onclick=()=>{map.locate({setView:true,maxZoom:13});};
+$('#bMe').onclick=()=>{map.locate({setView:true,maxZoom:13})};
 let meM=null;map.on('locationfound',e=>{if(meM)map.removeLayer(meM);meM=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#0b5ed7',fillOpacity:1}).addTo(map)});
 map.on('locationerror',()=>toast('Нет доступа к геолокации'));
-
-$('#upd').textContent=D?('Точек: '+pois.length+' · обновлено '+D.updated):('Точек: '+pois.length+' · база дорог обновляется…');
+$('#upd').textContent=D?('Мест в базе: '+pois.length+' · обновлено '+D.updated):'База обновляется…';
 </script>
 </body>
 </html>
