@@ -294,8 +294,8 @@ const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom
  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · King Wings'}).addTo(map);
 const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'© Esri · Maxar'});
 const satLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18});
-const tour=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:13,className:'tour',attribution:'© Esri, USGS, NOAA · King Wings'});
-const tourDetail=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,minZoom:12,className:'base',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+const tour=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:9,className:'tour',attribution:'© Esri, USGS, NOAA · King Wings'});
+const tourDetail=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,minZoom:11,className:'base',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
 const topo=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,maxNativeZoom:17,className:'topo',attribution:'© OpenStreetMap · © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'});
 map.removeLayer(base);
 const STY={tour:[tour,tourDetail],topo:[topo],osm:[base],sat:[sat,satLbl]};
