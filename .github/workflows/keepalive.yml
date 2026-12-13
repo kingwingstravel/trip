@@ -1,0 +1,20 @@
+name: Keepalive (роботы не засыпают)
+# GitHub сам выключает роботы по расписанию в публичном репозитории, если 60 дней не было изменений.
+# Этот робот раз в неделю «продлевает» их всех (и себя), чтобы карта KG, путеводители, курс MIG
+# и очистка руминга работали всегда — даже если месяцами ничего не менять. Без Claude.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 3 * * 3'   # каждую среду 08:41 Алматы
+permissions: { actions: write, contents: read }
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-enable scheduled robots
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for w in kgmap.yml guide-autopilot.yml mig-rates.yml rooming-clean.yml keepalive.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$w/enable" && echo "ok $w" || echo "skip $w"
+          done
