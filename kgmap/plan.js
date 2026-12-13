@@ -53,6 +53,8 @@ const css=document.createElement('style');css.textContent=`
 .pl-row .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pl-row .t span{display:block;color:var(--mut);font-size:12px}
 .pl-row a{font-size:18px;text-decoration:none;flex:none}
+.pl-row a.pl-wa{background:#25d366;border-radius:9px;width:32px;height:30px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.pl-btns small{display:block;width:100%;color:var(--mut);font-size:12px;margin-top:-2px}
 .pl-row.off{opacity:.6}
 .pl-alts{margin:-3px 0 9px 34px}
 .pl-alts div{padding:7px 10px;border-radius:10px;cursor:pointer;font-size:14px}
@@ -97,13 +99,19 @@ function bbox(S,pad){let a=90,b=180,c=-90,d=-180;S.forEach(s=>{a=Math.min(a,s[0]
 function inB(B,p){return p.lat>=B[0]&&p.lat<=B[2]&&p.lon>=B[1]&&p.lon<=B[3]}
 const hasPh=p=>p.ph&&p.ph.length?1:0;
 function stayC(end){if(!end)return [];
- return pois.filter(p=>K.stay.g.includes(p.c)&&(p.n||p.kw)).map(p=>Object.assign({},p,{_d:dist([end.lat,end.lon],[p.lat,p.lon])})).filter(p=>p._d<(p.kw?20000:15000))
-  .sort((a,b)=>(a._d/1000-(a.kw?8:0)-hasPh(a)*2)-(b._d/1000-(b.kw?8:0)-hasPh(b)*2)).slice(0,8)}
+ const all=pois.filter(p=>K.stay.g.includes(p.c)&&(p.n||p.kw)).map(p=>Object.assign({},p,{_d:dist([end.lat,end.lon],[p.lat,p.lon])})).filter(p=>p._d<60000);
+ const near=all.filter(p=>p._d<(p.kw?20000:15000)),use=near.length>=3?near:all;
+ return use.sort((a,b)=>(a._d/1000-(a.kw?8:0)-hasPh(a)*2)-(b._d/1000-(b.kw?8:0)-hasPh(b)*2)).slice(0,8)}
 function roadC(k,R){if(!R)return [];const S=R.S,B=bbox(S,.12),mid=R.km/2,lim=k==='food'?3000:k==='fuel'?1500:1000;
  return pois.filter(p=>K[k].g.includes(p.c)&&inB(B,p)&&(k==='wc'||p.n||p.kw)).map(p=>{const a=along(S,p.lat,p.lon);return Object.assign({},p,{_d:a.d,_km:a.km})})
   .filter(p=>p._d<=(p.kw?8000:lim)&&(k!=='food'||R.km<80||(p._km>R.km*.15&&p._km<R.km*.9)))
   .sort((a,b)=>sc(a)-sc(b)).slice(0,8);
  function sc(p){return Math.abs(p._km-mid)+p._d/1000*3-(p.kw?60:0)-hasPh(p)*4}}
+const MOB=/^\+(996[579]|99622|7(70|74|75|76|77|78))/;
+const waOf=p=>(p.wa&&p.wa[0])||(p.ph||[]).find(n=>MOB.test(n))||null;
+const pName=p=>p.n&&!(p.c==='wc'&&/^туалет$/i.test(p.n))?p.n:(CATS[p.c]||{}).t+' '+nearTown(p.lat,p.lon).replace('точка на карте','у дороги');
+function ct(p){const w=waOf(p),o=(p.ph||[]).filter(n=>n!==w);return [w?'WhatsApp '+fmtPh(w):'',o.length?'тел. '+o.slice(0,2).map(fmtPh).join(', '):''].filter(Boolean).join(' · ')}
+function pickOf(i,k,r){const v=P.days[i].pk[k];if(v==='none')return null;if(v)return resolve(v);const cs=k==='stay'?stayC(lastOf(i)):roadC(k,r);return cs[0]||null}
 function resolve(x){if(!x||x==='none')return null;return pois.find(p=>p.id===x.id)||pois.find(p=>dist([p.lat,p.lon],[x.lat,x.lon])<80&&p.n===x.n)||x}
 function slim(p){return {id:p.id,n:p.n||(CATS[p.c]||{}).t||'Место',lat:+p.lat.toFixed(5),lon:+p.lon.toFixed(5),c:p.c}}
 const isLast=i=>false;
@@ -140,14 +148,17 @@ async function render(fit){
    if(!p){h+='<div class="pl-row off"><span class="e">'+K[k].e+'</span><div class="t"><small>'+K[k].t+'</small><b>рядом нет в базе</b>'+(k==='wc'?'<span>туалет — на заправке или в кафе</span>':'')+'</div></div>';return}
    let a=p;if(k==='stay'){const e=lastOf(cur);if(p._d==null&&e)a=Object.assign({},p,{_d:dist([e.lat,e.lon],[p.lat,p.lon])})}else if(p._km==null&&r){const g=along(r.S,p.lat,p.lon);a=Object.assign({},p,{_km:g.km})}
    const info=[p.kw?'⭐ наше':'',k==='stay'?(a._d!=null?(a._d<1000?Math.round(a._d)+' м от конца дня':(a._d/1000).toFixed(1)+' км от конца дня'):''):(a._km!=null?Math.round(a._km)+' км от старта':''),(CATS[p.c]||{}).t].filter(Boolean).join(' · ');
-   h+='<div class="pl-row"><span class="e">'+K[k].e+'</span><div class="t" data-go="'+k+'"><small>'+K[k].t+(v?' · выбрано':'')+'</small><b>'+esc(p.n||(CATS[p.c]||{}).t)+'</b><span>'+esc(info)+'</span></div>'+
-    (hasPh(p)?'<a href="tel:'+p.ph[0]+'" title="'+esc(fmtPh(p.ph[0]))+'">📞</a>':'')+
+   h+='<div class="pl-row"><span class="e">'+K[k].e+'</span><div class="t" data-go="'+k+'"><small>'+K[k].t+(v?' · выбрано':'')+'</small><b>'+esc(pName(p))+'</b><span>'+esc(info)+'</span></div>'+
+    (waOf(p)?'<a href="'+waLink(waOf(p))+'" target="_blank" rel="noopener" class="pl-wa" title="WhatsApp '+esc(fmtPh(waOf(p)))+'">💬</a>':'')+(hasPh(p)?'<a href="tel:'+p.ph[0]+'" title="'+esc(fmtPh(p.ph[0]))+'">📞</a>':'')+
     (cs.length>1||v?'<button class="pl-x pl-more" data-alt="'+k+'" title="Другие варианты">'+(alt===k?'▲':'⇄ ещё '+(cs.filter(x=>x.id!==p.id).length))+'</button>':'')+'<button class="pl-x" data-x="'+k+'" title="Убрать">✕</button></div>';
    if(alt===k){h+='<div class="pl-alts">'+cs.filter(x=>x.id!==p.id).slice(0,7).map(x=>'<div data-pick="'+k+'" data-id="'+esc(x.id)+'">'+(x.kw?'⭐ ':'')+esc(x.n||(CATS[x.c]||{}).t)+' <small>· '+(x._km!=null?Math.round(x._km)+' км от старта':(x._d/1000).toFixed(1)+' км')+(hasPh(x)?' · 📞':'')+'</small></div>').join('')+'<div class="pl-tip" style="cursor:default">или нажмите любую точку на карте → «В план»</div></div>'}
   })}
  const tk=RR.reduce((s,x)=>s+(x?x.km:0),0),th=RR.reduce((s,x)=>s+(x?x.h:0),0);
  h+='<div class="pl-foot">Весь тур: '+P.days.length+' дн. · '+Math.round(tk)+' км · ≈'+fh(th)+' в пути</div>';
- h+='<div class="pl-btns"><button class="pri" id="plLink">🔗 Ссылка</button><button id="plPdf">🖨 PDF</button>'+(P.days.length>1?'<button id="plDel">Удалить день '+(cur+1)+'</button>':'')+'<button id="plNew">🗑 Новый план</button><button id="plOut">✕ Выйти из плана</button></div>';
+ h+='<div class="pl-sec">Отправить гиду, водителю, партнёру</div><div class="pl-btns"><button class="pri" id="plPng">🖼 Картинка</button><button class="pri" id="plLink">🔗 Ссылка</button><button id="plPdf">🖨 PDF</button>'+
+  '<small>Картинка — цветная карта + дни, ночёвки, WhatsApp. Ссылка — живой план. PDF — для печати.</small></div>'+
+  '<div class="pl-btns">'+(P.days.length>1?'<button id="plDel">Удалить день '+(cur+1)+'</button>':'')+'<button id="plNew">🗑 Очистить всё</button><button id="plOut">🗺 Обычная карта</button>'+
+  '<small>«Очистить всё» — начать новый план с нуля. «Обычная карта» — убрать план с карты (он сохранится, откроется снова кнопкой «📅 План»).</small></div>';
  openSheet('📅 План тура',h);bind(RR);draw(RR,fit);save()}
 
 /* ---------- поиск: сначала главные места (города, границы, озёра, водопады), потом заведения ---------- */
@@ -203,6 +214,7 @@ function bind(RR){const B=$('#shB');B.onclick=null;
  $('#plLink').onclick=()=>{const b=btoa(unescape(encodeURIComponent(JSON.stringify(P)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const u=location.origin+location.pathname+'#plan='+b;navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>toast('Ссылка скопирована — вставьте в WhatsApp'),()=>prompt('Ссылка на план:',u))};
  $('#plPdf').onclick=()=>printPlan(RR);
+ $('#plPng').onclick=()=>makePng(RR);
  const dl=$('#plDel');if(dl)dl.onclick=()=>{if(!confirm('Удалить день '+(cur+1)+'?'))return;P.days.splice(cur,1);cur=Math.max(0,cur-1);render(true)};
  $('#plNew').onclick=()=>{if(!confirm('Начать новый план? Этот удалится.'))return;P=blank();cur=0;render(true)};
  $('#plOut').onclick=()=>{planExit();if(DESK.matches)routesList();else closeSheet()};
@@ -230,9 +242,65 @@ function printPlan(RR){
   h+='<p><b>Маршрут:</b> '+eff(i).map(s=>esc(s.n)).join(' → ')+'</p>';
   ['stay','food','fuel','wc'].forEach(k=>{if(k==='stay'&&isLast(i))return;const v=d.pk[k];if(v==='none')return;let p=v?resolve(v):null;
    if(!p){const cs=k==='stay'?stayC(lastOf(i)):roadC(k,r);p=cs[0]}if(!p)return;
-   h+='<p>'+K[k].e+' <b>'+K[k].t+':</b> '+esc(p.n||(CATS[p.c]||{}).t)+(p.ph&&p.ph.length?' · '+p.ph.map(fmtPh).join(', '):'')+(p.ad?' · '+esc(p.ad):'')+'</p>'})});
+   h+='<p>'+K[k].e+' <b>'+K[k].t+':</b> '+esc(pName(p))+(ct(p)?' · '+esc(ct(p)):'')+(p.ad?' · '+esc(p.ad):'')+'</p>'})});
  h+='<p style="margin-top:14px;color:#555">Время — для автобуса/Sprinter, без остановок. Карта: trip.kingwingstravel-dmc.com/kgmap/</p>';
  pr.innerHTML=h;window.print()}
+
+
+/* ---------- 🖼 картинка PNG для гида и водителя ---------- */
+async function makePng(RR){
+ toast('Рисую картинку…');
+ const W=1200,F='-apple-system,"Segoe UI",Roboto,Arial,sans-serif',SC=2;
+ // строки списка
+ const lines=[];P.days.forEach((d,i)=>{const r=RR[i],c=DAYC[i%DAYC.length];
+  lines.push({t:'День '+(i+1)+(r?'  ·  '+Math.round(r.km)+' км  ·  ≈'+fh(r.h):''),c,h:1});
+  lines.push({t:eff(i).map(x=>x.n).join('  →  '),c:'#14213d',b:1});
+  if(r&&r.off)lines.push({t:'⚠️ ≈'+r.off.toFixed(1).replace('.',',')+' км без асфальта — 4×4 или пешком',c:'#c92a2a'});
+  ['stay','food','fuel','wc'].forEach(k=>{const p=pickOf(i,k,r);if(!p)return;lines.push({t:K[k].e+'  '+K[k].t+': '+pName(p)+(ct(p)?'  —  '+ct(p):''),c:'#343a40'})});
+  lines.push({gap:1})});
+ const cv=document.createElement('canvas'),x=cv.getContext('2d');x.font='26px '+F;
+ const wrap=(t,w)=>{const o=[];let cur='';t.split(' ').forEach(wd=>{const n=cur?cur+' '+wd:wd;if(x.measureText(n).width>w&&cur){o.push(cur);cur=wd}else cur=n});if(cur)o.push(cur);return o};
+ let LH=0;const L2=[];lines.forEach(l=>{if(l.gap){L2.push(l);LH+=14;return}x.font=(l.h?'800 34px ':l.b?'700 27px ':'26px ')+F;wrap(l.t,W-110).forEach((t,j)=>{L2.push(Object.assign({},l,{t,ind:j>0}));LH+=l.h?50:38})});
+ const pts=[];RR.forEach((r,i)=>{if(r)pts.push(...r.geom);eff(i).forEach(s=>pts.push([s.lat,s.lon]))});
+ if(!pts.length){toast('Сначала добавьте места');return}
+ const mx=l=>l/360+.5,my=a=>{const s=Math.sin(a*Math.PI/180);return .5-Math.log((1+s)/(1-s))/(4*Math.PI)};
+ let x0=1,x1=0,y0=1,y1=0;pts.forEach(p=>{const a=mx(p[1]),b=my(p[0]);x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b)});
+ const pad=70,MH=Math.round(Math.max(520,Math.min(1100,(y1-y0)/Math.max(x1-x0,1e-6)*(W-2*pad)+2*pad+40)));
+ const H=120+MH+40+LH+70;cv.width=W*SC;cv.height=H*SC;x.scale(SC,SC);
+ x.fillStyle='#f4f7fb';x.fillRect(0,0,W,H);
+ // шапка
+ x.fillStyle='#14213d';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.font='800 40px '+F;x.fillText('King Wings  ·  '+(P.name||'План тура'),36,58,W-72);
+ const tk=RR.reduce((a,r)=>a+(r?r.km:0),0);x.font='26px '+F;x.fillStyle='#ffd43b';x.fillText(P.days.length+' дн.  ·  '+Math.round(tk)+' км  ·  Кыргызстан',36,98);
+ // карта: проекция
+ const k=Math.min((W-2*pad)/Math.max(x1-x0,1e-6),(MH-2*pad)/Math.max(y1-y0,1e-6)),ox=(W-(x1-x0)*k)/2,oy=120+(MH-(y1-y0)*k)/2;
+ const P2=p=>[ox+(mx(p[1])-x0)*k,oy+(my(p[0])-y0)*k];
+ x.save();x.beginPath();x.rect(0,120,W,MH);x.clip();x.fillStyle='#eef3ea';x.fillRect(0,120,W,MH);
+ const poly=(g,col,w,dash)=>{x.beginPath();g.forEach((p,j)=>{const q=P2(p);j?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.strokeStyle=col;x.lineWidth=w;x.lineJoin=x.lineCap='round';x.setLineDash(dash||[]);x.stroke();x.setLineDash([])};
+ // Иссык-Куль — просто пятно для ориентира
+ const ik=P2([42.45,77.30]);if(ik[1]>120&&ik[1]<120+MH){x.fillStyle='#a5d8ff';x.beginPath();x.ellipse(ik[0],ik[1],Math.max(20,k*(mx(78.3)-mx(76.2))/2),Math.max(8,k*(my(42.25)-my(42.75))/2),-.12,0,7);x.fill()}
+ routes.forEach(r=>poly(r.g,'#c9d1dc',3));
+ RR.forEach((r,i)=>{if(!r)return;poly(r.geom,'#fff',12);poly(r.geom,DAYC[i%DAYC.length],7,r.approx?[14,10]:null)});
+ x.font='600 20px '+F;x.textAlign='center';
+ RR.forEach((r,i)=>{const c=DAYC[i%DAYC.length];const st=pickOf(i,'stay',r);if(st){const q=P2([st.lat,st.lon]);x.fillStyle='#fff';x.strokeStyle=c;x.lineWidth=4;x.beginPath();x.arc(q[0],q[1],19,0,7);x.fill();x.stroke();x.font='20px '+F;x.fillText('🛏',q[0],q[1]+7)}
+  let n=0;eff(i).forEach(s=>{if(s.start)return;n++;const q=P2([s.lat,s.lon]);x.fillStyle=c;x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(q[0],q[1],17,0,7);x.fill();x.stroke();x.fillStyle='#fff';x.font='800 17px '+F;x.fillText('Д'+(i+1),q[0],q[1]+6)})});
+ const mk=[];RR.forEach((r,i)=>{eff(i).forEach(s=>{if(!s.start)mk.push(P2([s.lat,s.lon]))});const st=pickOf(i,'stay',r);if(st)mk.push(P2([st.lat,st.lon]))});
+ const boxes=mk.map(q=>[q[0]-19,q[1]-19,q[0]+19,q[1]+19]),free=(b)=>!boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+ const lab=(t,lat,lon,big)=>{const q=P2([lat,lon]);if(q[1]<150||q[1]>120+MH-60||(!big&&(q[0]<40||q[0]>W-40)))return;x.font=(big?'700 22px ':'600 19px ')+F;const w=x.measureText(t).width/2+6,cx=Math.min(W-12-w,Math.max(12+w,q[0])),dy=big?22:6;let b=[cx-w,q[1]-dy-28,cx+w,q[1]-dy];if(!free(b))b=[cx-w,q[1]+dy,cx+w,q[1]+dy+28];if(!free(b))return;boxes.push(b);
+  x.fillStyle='rgba(255,255,255,.8)';x.fillRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);x.fillStyle=big?'#14213d':'#6c757d';x.fillText(t,cx,b[3]-7)};
+ const stopN=new Set();P.days.forEach((d,i)=>eff(i).forEach(s=>stopN.add(s.n)));
+ P.days.forEach((d,i)=>eff(i).forEach(s=>{if(!s.start)lab(s.n.replace(/ \(.*\)$/,''),s.lat,s.lon,1)}));
+ TOWNS.filter(t=>t[3]).forEach(t=>{if(!stopN.has(t[0]))lab(t[0],t[1],t[2],0)});
+ x.restore();x.textAlign='left';
+ // легенда дней
+ let lx=24;x.font='800 20px '+F;P.days.forEach((d,i)=>{const t='День '+(i+1),w=x.measureText(t).width+28;x.fillStyle=DAYC[i%DAYC.length];x.fillRect(lx,120+MH-44,w,30);x.fillStyle='#fff';x.fillText(t,lx+14,120+MH-22);lx+=w+8});
+ // список
+ let y=120+MH+50;L2.forEach(l=>{if(l.gap){y+=14;return}x.fillStyle=l.c;x.font=(l.h?'800 34px ':l.b?'700 27px ':'26px ')+F;
+  if(l.h&&!l.ind){x.fillRect(40,y-28,8,36)}x.fillText(l.t,l.h?60:(l.ind?84:60),y);y+=l.h?50:38});
+ x.fillStyle='#868e96';x.font='20px '+F;x.fillText('Время — для автобуса/Sprinter, без остановок · trip.kingwingstravel-dmc.com/kgmap',40,H-28);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));const fn=((P.name||'Маршрут')+' King Wings').replace(/[^\wа-яё\- ]/gi,'').trim().slice(0,60)+'.png';
+ const file=new File([blob],fn,{type:'image/png'});
+ if(!DESK.matches&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:fn});return}catch(e){if(e&&e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Картинка сохранена: '+fn)}
 
 /* ---------- вход / выход ---------- */
 window.planOpen=function(){if(!window.PLAN_ON){window.PLAN_ON=true;onlyRoute=null;stopBus();Object.values(lines).forEach(l=>l.ln.setStyle({opacity:.15}));layer.addTo(map);document.body.classList.add('planon');apply()}

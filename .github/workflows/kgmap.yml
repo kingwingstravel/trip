@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['tools/kgmap/fetch.py', 'tools/kgmap/routes_extra.json']
   schedule:
-    - cron: '23 21 2 * *'   # раз в месяц, 3-го числа 02:23 Алматы
+    - cron: '23 21 * * 0'   # каждую неделю, понедельник 02:23 Алматы (новые места, телефоны, WhatsApp)
 concurrency: { group: kgmap, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
