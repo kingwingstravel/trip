@@ -209,7 +209,7 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
 
 <div class="upd" id="upd"></div>
 <div class="left">
- <button class="btn pri" id="bRoutes">🛣 Маршрут по остановкам</button>
+ <button class="btn pri" id="bRoutes">🛣 Маршрут по остановкам</button><button class="btn pri" id="bPlan" style="background:#f08c00">📅 План</button>
 </div>
 <div class="fab"><button class="btn" id="bMeas" title="Расстояние">📏</button><button class="btn" id="bStyle" title="Вид карты">🗺</button><button class="btn" id="bMe" title="Где я">📍</button></div>
 <div class="hint" id="hint">Выберите маршрут или приблизьте карту</div>
@@ -362,7 +362,7 @@ function drawChips(){$('#chips').innerHTML=Object.entries(GR).map(([k,v])=>'<but
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;
  if(k==='kw'){openOurs();if(!on.kw){on.kw=true;drawChips();apply()}return}
  on[k]=!on[k];drawChips();apply()};
-function apply(){cluster.clearLayers();cluster.addLayers(pois.filter(p=>visible(p)).map(p=>p.m));
+function apply(){cluster.clearLayers();if(window.PLAN_ON){$('#hint').classList.add('off');return}cluster.addLayers(pois.filter(p=>visible(p)).map(p=>p.m));
  $('#hint').classList.toggle('off',!(map.getZoom()<10&&!onlyRoute&&!qtxt))}
 map.on('zoomend',apply);
 let qt;$('#q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{qtxt=norm(e.target.value);apply();
@@ -380,7 +380,7 @@ $('#cdX').onclick=closeCard;
 $('#shX').onclick=closeSheet;
 let y0=null;sheet.addEventListener('touchstart',e=>{if($('#shB').scrollTop<=0)y0=e.touches[0].clientY},{passive:true});
 sheet.addEventListener('touchend',e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>70)closeSheet();y0=null});
-map.on('click',()=>{if(DESK.matches)closeCard();else closeSheet()});
+map.on('click',()=>{if(window.PLAN_ON)return;if(DESK.matches)closeCard();else closeSheet()});
 
 function waLink(n){return 'https://wa.me/'+n.replace(/\D/g,'')}
 function igLink(s){s=String(s).trim();if(/^https?:/.test(s))return s;return 'https://instagram.com/'+s.replace(/^@/,'').replace(/^instagram\.com\//,'')}
@@ -422,6 +422,7 @@ function openPoi(p){
  $('#mAdd').onclick=()=>{measAdd({lat:p.lat,lon:p.lon,n:p.n||(CATS[p.c]||{}).t});if(DESK.matches)closeCard();else closeSheet()};
  $('#cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(shareText(p)).then(()=>toast('Скопировано — вставьте в WhatsApp'),()=>toast('Не удалось скопировать'))};
  map.panTo([p.lat,p.lon],{animate:true});
+ if(window.planHook)planHook(p);
 }
 
 /* ---------- цены: курс MIG (продажа) 12.12.2026 ---------- */
@@ -491,12 +492,13 @@ function openOurs(){
 /* ---------- маршрут по остановкам ---------- */
 $('#bRoutes').onclick=()=>routesList();
 function routesList(){
- let h='';routes.filter(r=>r.main).forEach(r=>h+='<div class="rt" data-r="'+r.id+'"><i style="background:'+r.color+'"></i><div><div class="nm">'+esc(r.name)+'</div><div class="sb">'+(r.km?r.km+' км'+(r.h?' · ≈'+String(r.h).replace('.',',')+' ч':''):'')+'</div></div></div>');
+ if(window.PLAN_ON)planExit();
+ let h='<div class="rt" data-plan="1"><i style="background:#f08c00"></i><div><div class="nm">📅 План тура</div><div class="sb">Ваши места по дням — карта сама предложит ночёвку, обед, заправку, туалет</div></div></div><div class="gh">Дороги</div>';routes.filter(r=>r.main).forEach(r=>h+='<div class="rt" data-r="'+r.id+'"><i style="background:'+r.color+'"></i><div><div class="nm">'+esc(r.name)+'</div><div class="sb">'+(r.km?r.km+' км'+(r.h?' · ≈'+String(r.h).replace('.',',')+' ч':''):'')+'</div></div></div>');
  h+='<div class="gh">Ответвления</div>';
  routes.filter(r=>!r.main).forEach(r=>h+='<div class="rt" data-r="'+r.id+'"><i style="background:'+r.color+'"></i><div><div class="nm">'+esc(r.name)+'</div><div class="sb">'+(r.km?r.km+' км':'')+'</div></div></div>');
  if(onlyRoute)h='<div class="rt" data-r=""><i style="background:#adb5bd"></i><div><div class="nm">← Все дороги</div></div></div>'+h;
  openSheet('🛣 Выберите дорогу',h);
- $('#shB').onclick=e=>{const d=e.target.closest('.rt');if(!d)return;const id=d.dataset.r;if(!id){onlyRoute=null;stopBus();apply();if(!DESK.matches)closeSheet();HOME();return}openRoute(id)};
+ $('#shB').onclick=e=>{const d=e.target.closest('.rt');if(!d)return;if(d.dataset.plan){planOpen();return}const id=d.dataset.r;if(!id){onlyRoute=null;stopBus();apply();if(!DESK.matches)closeSheet();HOME();return}openRoute(id)};
 }
 let bus=null,busRaf=null;
 function stopBus(){if(busRaf)cancelAnimationFrame(busRaf);if(bus){map.removeLayer(bus);bus=null}Object.values(lines).forEach(l=>l.ln.setStyle({opacity:.95}))}
@@ -551,5 +553,6 @@ if(DESK.matches)routesList();
 })();
 $('#upd').textContent=D?('Мест в базе: '+pois.length+' · обновлено '+D.updated):'База обновляется…';
 </script>
+<script src="plan.js"></script>
 </body>
 </html>
