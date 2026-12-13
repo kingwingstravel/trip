@@ -33,6 +33,7 @@ const css=document.createElement('style');css.textContent=`
 .pl-stops .st .n{background:#fff;color:var(--c);border:2px solid var(--c)}
 .pl-stops .nm{flex:1;min-width:0;font-weight:700}
 .pl-stops small{display:block;color:var(--mut);font-weight:500}
+.pl-more{width:auto!important;padding:0 9px;font-weight:700;font-size:12px!important;white-space:nowrap}
 .pl-x{border:0;background:#f1f3f5;border-radius:9px;width:30px;height:30px;font-size:14px;cursor:pointer;flex:none}
 .pl-add{position:relative;margin-top:8px}
 .pl-add input{width:100%;border:2px dashed #ced4da;border-radius:12px;padding:10px 12px;font:inherit}
@@ -81,7 +82,7 @@ async function road(st){
  let res=null;
  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
   const r=await fetch('https://router.project-osrm.org/route/v1/driving/'+st.map(p=>p.lon.toFixed(5)+','+p.lat.toFixed(5)).join(';')+'?overview=full&geometries=geojson',{signal:ac.signal});clearTimeout(tm);
-  const j=await r.json();if(j.code==='Ok'){const R=j.routes[0];res={km:R.distance/1000,h:R.duration/3600*BUS,geom:R.geometry.coordinates.map(c=>[c[1],c[0]]),approx:false}}}catch(e){}
+  const j=await r.json();if(j.code==='Ok'){const R=j.routes[0];res={km:R.distance/1000,h:R.duration/3600*BUS,geom:R.geometry.coordinates.map(c=>[c[1],c[0]]),approx:false};let off=0;(j.waypoints||[]).forEach((w,i)=>{if(w.distance>1000)off=Math.max(off,w.distance)});if(off){res.off=off/1000;const L2=st[st.length-1],g=res.geom[res.geom.length-1];if(dist(g,[L2.lat,L2.lon])>1000){res.geom.push([L2.lat,L2.lon])}}}}catch(e){}
  if(!res){try{if(!G)buildG();const geom=[];let m=0;for(let i=1;i<st.length;i++){const [x,dx]=snap(st[i-1].lat,st[i-1].lon),[y,dy]=snap(st[i].lat,st[i].lon);const g=gPath(x,y);if(!g)throw 0;m+=g.m+(dx+dy)*1.3;geom.push([st[i-1].lat,st[i-1].lon],...g.path,[st[i].lat,st[i].lon])}
   res={km:m/1000,h:m/1000/55*BUS,geom,approx:false,ours:true}}catch(e){}}
  if(!res){let km=0;for(let i=1;i<st.length;i++)km+=dist([st[i-1].lat,st[i-1].lon],[st[i].lat,st[i].lon])/1000*1.3;res={km,h:km/55*BUS,geom:st.map(p=>[p.lat,p.lon]),approx:true}}
@@ -97,15 +98,15 @@ function inB(B,p){return p.lat>=B[0]&&p.lat<=B[2]&&p.lon>=B[1]&&p.lon<=B[3]}
 const hasPh=p=>p.ph&&p.ph.length?1:0;
 function stayC(end){if(!end)return [];
  return pois.filter(p=>K.stay.g.includes(p.c)&&(p.n||p.kw)).map(p=>Object.assign({},p,{_d:dist([end.lat,end.lon],[p.lat,p.lon])})).filter(p=>p._d<(p.kw?30000:15000))
-  .sort((a,b)=>(a._d/1000-(a.kw?25:0)-hasPh(a)*2)-(b._d/1000-(b.kw?25:0)-hasPh(b)*2)).slice(0,6)}
+  .sort((a,b)=>(a._d/1000-(a.kw?25:0)-hasPh(a)*2)-(b._d/1000-(b.kw?25:0)-hasPh(b)*2)).slice(0,8)}
 function roadC(k,R){if(!R)return [];const S=R.S,B=bbox(S,.12),mid=R.km/2,lim=k==='food'?3000:k==='fuel'?1500:1000;
  return pois.filter(p=>K[k].g.includes(p.c)&&inB(B,p)&&(k==='wc'||p.n||p.kw)).map(p=>{const a=along(S,p.lat,p.lon);return Object.assign({},p,{_d:a.d,_km:a.km})})
-  .filter(p=>p._d<=(p.kw?8000:lim)&&p._km>(k==='food'?R.km*.15:0)&&p._km<R.km*(k==='food'?.9:1))
-  .sort((a,b)=>sc(a)-sc(b)).slice(0,6);
+  .filter(p=>p._d<=(p.kw?8000:lim)&&(k!=='food'||R.km<80||(p._km>R.km*.15&&p._km<R.km*.9)))
+  .sort((a,b)=>sc(a)-sc(b)).slice(0,8);
  function sc(p){return Math.abs(p._km-mid)+p._d/1000*3-(p.kw?60:0)-hasPh(p)*4}}
 function resolve(x){if(!x||x==='none')return null;return pois.find(p=>p.id===x.id)||pois.find(p=>dist([p.lat,p.lon],[x.lat,x.lon])<80&&p.n===x.n)||x}
 function slim(p){return {id:p.id,n:p.n||(CATS[p.c]||{}).t||'Место',lat:+p.lat.toFixed(5),lon:+p.lon.toFixed(5),c:p.c}}
-const isLast=i=>P.days.length>1&&i===P.days.length-1;
+const isLast=i=>false;
 function lastOf(i){const d=P.days[i];if(d.stops.length)return d.stops[d.stops.length-1];return i>0?endOf(i-1):null}
 function stayOf(i){if(isLast(i))return null;const d=P.days[i],v=d.pk.stay;if(v==='none')return null;if(v)return resolve(v);const c=stayC(lastOf(i));return c[0]||null}
 function endOf(i){const s=stayOf(i);if(s)return {n:s.n||'Ночёвка',lat:s.lat,lon:s.lon,stay:1};return lastOf(i)}
@@ -126,7 +127,7 @@ async function render(fit){
   else{const k=n++;h+='<li><span class="n">'+(k+1)+'</span><span class="nm">'+esc(s.n)+'</span><button class="pl-x" data-rm="'+k+'" title="Убрать">✕</button></li>'}});
  h+='</ol><div class="pl-add" style="--c:'+c+'"><input id="plQ" placeholder="＋ Добавить место: город, отель, озеро…" autocomplete="off"><div class="pl-sug" id="plSug"></div></div>';
  h+='<div class="pl-tip">или нажмите на карту / на точку на карте</div>';
- if(r)h+='<div class="pl-sum">🛣 '+Math.round(r.km)+' км · ≈'+fh(r.h)+'<small>'+(r.approx?'Примерно (сервис дорог не ответил).':r.ours?'По нашим дорогам на карте. Автобус/Sprinter, без остановок.':'По дорогам, автобус/Sprinter, без остановок.')+'</small></div>';
+ if(r)h+='<div class="pl-sum">🛣 '+Math.round(r.km)+' км · ≈'+fh(r.h)+'<small>'+(r.off?'⚠️ До места ≈'+r.off.toFixed(1).replace('.',',')+' км без асфальтовой дороги — только 4×4 или пешком, время больше. ':'')+(r.approx?'Примерно (сервис дорог не ответил).':r.ours?'По нашим дорогам на карте. Автобус/Sprinter, без остановок.':'По дорогам, автобус/Sprinter, без остановок.')+'</small></div>';
  else if(st.length<2)h+='<div class="pl-tip" style="margin-top:10px">Добавьте минимум 2 места'+(cur>0&&st.length===1?' (или одно — куда едем)':'')+'.</div>';
  // предложения
  const rows=[];
@@ -141,8 +142,8 @@ async function render(fit){
    const info=[p.kw?'⭐ наше':'',k==='stay'?(a._d!=null?(a._d<1000?Math.round(a._d)+' м от конца дня':(a._d/1000).toFixed(1)+' км от конца дня'):''):(a._km!=null?Math.round(a._km)+' км от старта':''),(CATS[p.c]||{}).t].filter(Boolean).join(' · ');
    h+='<div class="pl-row"><span class="e">'+K[k].e+'</span><div class="t" data-go="'+k+'"><small>'+K[k].t+(v?' · выбрано':'')+'</small><b>'+esc(p.n||(CATS[p.c]||{}).t)+'</b><span>'+esc(info)+'</span></div>'+
     (hasPh(p)?'<a href="tel:'+p.ph[0]+'" title="'+esc(fmtPh(p.ph[0]))+'">📞</a>':'')+
-    (cs.length>1||v?'<button class="pl-x" data-alt="'+k+'" title="Заменить">⇄</button>':'')+'<button class="pl-x" data-x="'+k+'" title="Убрать">✕</button></div>';
-   if(alt===k){h+='<div class="pl-alts">'+cs.filter(x=>x.id!==p.id).slice(0,4).map(x=>'<div data-pick="'+k+'" data-id="'+esc(x.id)+'">'+(x.kw?'⭐ ':'')+esc(x.n||(CATS[x.c]||{}).t)+' <small>· '+(x._km!=null?Math.round(x._km)+' км от старта':(x._d/1000).toFixed(1)+' км')+(hasPh(x)?' · 📞':'')+'</small></div>').join('')+'<div class="pl-tip" style="cursor:default">или нажмите любую точку на карте → «В план»</div></div>'}
+    (cs.length>1||v?'<button class="pl-x pl-more" data-alt="'+k+'" title="Другие варианты">'+(alt===k?'▲':'⇄ ещё '+(cs.filter(x=>x.id!==p.id).length))+'</button>':'')+'<button class="pl-x" data-x="'+k+'" title="Убрать">✕</button></div>';
+   if(alt===k){h+='<div class="pl-alts">'+cs.filter(x=>x.id!==p.id).slice(0,7).map(x=>'<div data-pick="'+k+'" data-id="'+esc(x.id)+'">'+(x.kw?'⭐ ':'')+esc(x.n||(CATS[x.c]||{}).t)+' <small>· '+(x._km!=null?Math.round(x._km)+' км от старта':(x._d/1000).toFixed(1)+' км')+(hasPh(x)?' · 📞':'')+'</small></div>').join('')+'<div class="pl-tip" style="cursor:default">или нажмите любую точку на карте → «В план»</div></div>'}
   })}
  const tk=RR.reduce((s,x)=>s+(x?x.km:0),0),th=RR.reduce((s,x)=>s+(x?x.h:0),0);
  h+='<div class="pl-foot">Весь тур: '+P.days.length+' дн. · '+Math.round(tk)+' км · ≈'+fh(th)+' в пути</div>';
@@ -167,10 +168,12 @@ const KEYP=[
  .concat(TOWNS.map(t=>({n:t[0],lat:t[1],lon:t[2],k:kz(t[0]),e:'📍',sub:'город / село'})));
 for(let i=KEYP.length-1;i>=11;i--){if(KEYP.slice(0,11).some(x=>dist([x.lat,x.lon],[KEYP[i].lat,KEYP[i].lon])<6000))KEYP.splice(i,1)}
 const BSK=[42.8746,74.6056];
+const TR={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'ts',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+const lat=v=>v.replace(/[а-яё]/g,c=>TR[c]||'');
 function search(s){
- const r=[];
+ const r=[],sl=lat(s);
  KEYP.forEach(x=>{const i=x.k.indexOf(s);if(i<0)return;r.push(Object.assign({},x,{sc:(i===0||x.k.includes(' '+s)?0:1)}))});
- pois.forEach(p=>{if(!p.n)return;const k=kz(p.n+' '+(p.en||''));const i=k.indexOf(s);if(i<0)return;
+ pois.forEach(p=>{if(!p.n)return;const k=kz(p.n+' '+(p.en||''));let i=k.indexOf(s);if(i<0&&sl.length>2&&sl!==s){const kl=lat(k);i=kl.indexOf(sl)}if(i<0)return;
   if(r.some(x=>x.sub!=='место'&&dist([x.lat,x.lon],[p.lat,p.lon])<3000&&kz(x.n).slice(0,5)===k.slice(0,5)))return;
   let sc=(i===0?2:3)+((p.kw||p.c==='sight'||p.c==='border')?0:1.5)+(dist(BSK,[p.lat,p.lon])<15000&&!p.kw?1:0)-(p.kw?1:0);
   const nt=nearTown(p.lat,p.lon).replace(/^у /,'');
