@@ -1,0 +1,11 @@
+{
+  "name": "Planner Pro",
+  "emoji": "💼",
+  "color": "#B26A00",
+  "about": "Ваш личный Planner Pro: маршрут сразу с итоговой ценой. Наша наценка скрыта. Агенты входят по своему коду.",
+  "url": "https://trip.kingwingstravel-dmc.com/planner-pro/kw/",
+  "kind": "page",
+  "content": "planner-pro",
+  "order": 7,
+  "help": ["Эта плитка открывает вашу версию — без кода.", "Агентам давайте адрес …/planner-pro/ и их код, не эту ссылку."]
+}
