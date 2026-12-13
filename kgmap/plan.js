@@ -97,8 +97,8 @@ function bbox(S,pad){let a=90,b=180,c=-90,d=-180;S.forEach(s=>{a=Math.min(a,s[0]
 function inB(B,p){return p.lat>=B[0]&&p.lat<=B[2]&&p.lon>=B[1]&&p.lon<=B[3]}
 const hasPh=p=>p.ph&&p.ph.length?1:0;
 function stayC(end){if(!end)return [];
- return pois.filter(p=>K.stay.g.includes(p.c)&&(p.n||p.kw)).map(p=>Object.assign({},p,{_d:dist([end.lat,end.lon],[p.lat,p.lon])})).filter(p=>p._d<(p.kw?30000:15000))
-  .sort((a,b)=>(a._d/1000-(a.kw?25:0)-hasPh(a)*2)-(b._d/1000-(b.kw?25:0)-hasPh(b)*2)).slice(0,8)}
+ return pois.filter(p=>K.stay.g.includes(p.c)&&(p.n||p.kw)).map(p=>Object.assign({},p,{_d:dist([end.lat,end.lon],[p.lat,p.lon])})).filter(p=>p._d<(p.kw?20000:15000))
+  .sort((a,b)=>(a._d/1000-(a.kw?8:0)-hasPh(a)*2)-(b._d/1000-(b.kw?8:0)-hasPh(b)*2)).slice(0,8)}
 function roadC(k,R){if(!R)return [];const S=R.S,B=bbox(S,.12),mid=R.km/2,lim=k==='food'?3000:k==='fuel'?1500:1000;
  return pois.filter(p=>K[k].g.includes(p.c)&&inB(B,p)&&(k==='wc'||p.n||p.kw)).map(p=>{const a=along(S,p.lat,p.lon);return Object.assign({},p,{_d:a.d,_km:a.km})})
   .filter(p=>p._d<=(p.kw?8000:lim)&&(k!=='food'||R.km<80||(p._km>R.km*.15&&p._km<R.km*.9)))
