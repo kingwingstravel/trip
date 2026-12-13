@@ -11,7 +11,7 @@
 body{font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--navy);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
-aside{background:var(--navy);color:#fff;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+aside{background:var(--navy);color:#fff;padding:22px 14px;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
 .brand{font-weight:700;font-size:18px;padding:4px 12px 18px;letter-spacing:.01em}.brand small{display:block;font-weight:500;font-size:13px;color:#A9B6D6;letter-spacing:.06em;text-transform:uppercase}
 .nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:#D7DEF0;cursor:pointer;border:0;background:none;text-align:left;width:100%;font-weight:500;transition:background .2s,color .2s}
 .nav:hover{background:rgba(255,255,255,.07);color:#fff}.nav.on{background:var(--teal);color:var(--navy);font-weight:700}
@@ -538,7 +538,7 @@ async function vGallery(){if(!await loadHub())return;const x=H.sites.find(s=>s.k
  m.querySelectorAll('[data-g]').forEach(i=>i.onchange=async()=>{const g=G[i.dataset.g];i.disabled=true;try{await call('api_galleryToggle',x.repo,g.path,!i.checked);toast(i.checked?'Группа будет показана ✓':'Группа скрыта ✓')}catch(e){i.checked=!i.checked;err(e)}i.disabled=false})}
 
 async function vSites(){if(!await loadHub())return;
- const short=t=>{t=String(t||'');const i=t.search(/\. | — /);return i>0&&i<90?t.slice(0,i):t.slice(0,90)};
+ const short=t=>{t=String(t||'');const i=t.search(/\. | — /);if(i>0&&i<95)return t.slice(0,i);if(t.length<=95)return t.replace(/\.$/,'');const c=t.slice(0,95);return c.slice(0,c.lastIndexOf(' ')).replace(/[,:;]$/,'')+'…'};
  m.innerHTML=`<div class="view"><h1>Все сайты ${qb('sites')}</h1><p class="lead">Нажмите на плитку — сайт откроется в новой вкладке.</p>
  <div class="tiles">${H.sites.map(x=>{const inner=`<span class="te">${esc(x.emoji||'◫')}</span><b>${esc(x.name)}</b><small>${esc(short(x.about))}</small><span class="go">${x.kind==='guides'?'Группы и ссылки →':'Открыть ↗'}</span>`;
   return `<div class="tw">${x.kind==='guides'?`<button class="tile" style="--c:${esc(x.color||'#4EB1C1')}" data-go="groups">${inner}</button>`:x.url?`<a class="tile" style="--c:${esc(x.color||'#4EB1C1')}" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="tile" style="--c:${esc(x.color||'#4EB1C1')}">${inner}</div>`}<button class="tmg" data-go="${manage(x)}">Управлять</button></div>`}).join('')}</div>
