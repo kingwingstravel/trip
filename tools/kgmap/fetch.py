@@ -55,7 +55,7 @@ def get(url, data=None, tries=4):
                 return r.read()
         except Exception as e:
             print('  retry', i + 1, url[:70], e, file=sys.stderr); time.sleep(10 * (i + 1))
-    raise SystemExit('FAIL ' + url[:90])
+    raise RuntimeError('FAIL ' + url[:90])
 
 def hav(a, b):
     R = 6371000; la1, la2 = math.radians(a[1]), math.radians(b[1])
@@ -85,21 +85,24 @@ def route_geom(wps):
             if j.get('code') == 'Ok':
                 r = j['routes'][0]
                 return r['geometry']['coordinates'], r['distance'], r['duration']
-        except SystemExit:
+        except Exception:
             pass
     return list(wps), sum(hav(wps[i], wps[i + 1]) for i in range(len(wps) - 1)) * 1.3, None
 
-OVERPASS = ['https://overpass-api.de/api/interpreter',
-            'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+            'https://overpass-api.de/api/interpreter',
+            'https://overpass.kumi.systems/api/interpreter',
             'https://overpass.private.coffee/api/interpreter']
 
 def overpass(q):
-    for u in OVERPASS:
-        try:
-            raw = get(u, urllib.parse.urlencode({'data': q}).encode(), tries=2)
-            return json.loads(raw)['elements']
-        except Exception as e:
-            print('  overpass fail', u, e, file=sys.stderr)
+    for rnd in range(3):
+        for u in OVERPASS:
+            try:
+                raw = get(u, urllib.parse.urlencode({'data': q}).encode(), tries=2)
+                return json.loads(raw)['elements']
+            except Exception as e:
+                print('  overpass fail', u, e, file=sys.stderr)
+        time.sleep(60)
     raise SystemExit('overpass: all mirrors failed')
 
 FILTERS = [
@@ -162,8 +165,8 @@ def main():
         for p in g:
             if last is None or hav((last[1], last[0]), (p[1], p[0])) > 1200: step.append(p); last = p
         step.append(g[-1])
-        for i in range(0, len(step), 60):
-            chunk = step[max(0, i - 1): i + 60]
+        for i in range(0, len(step), 35):
+            chunk = step[max(0, i - 1): i + 35]
             if len(chunk) < 2: continue
             line = ','.join('%.5f,%.5f' % (p[0], p[1]) for p in chunk)
             q = '[out:json][timeout:180];(' + ''.join(f + '(around:%d,%s);' % (CORRIDOR, line) for f in FILTERS) + ');out center tags;'
@@ -181,7 +184,7 @@ def main():
             AREAS.append(('Кель-Суу', c['lon'], c['lat'], 15000))
             q = '[out:json][timeout:180];(' + ''.join(f + '(around:15000,%.5f,%.5f);' % (c['lat'], c['lon']) for f in FILTERS) + ');out center tags;'
             for e in overpass(q): els[e['type'] + str(e['id'])] = e
-    except SystemExit:
+    except (SystemExit, Exception):
         pass
 
     pois = []
