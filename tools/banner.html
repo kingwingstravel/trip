@@ -112,3 +112,29 @@
  },DELAY);
 })();
 </script>
+
+<!-- 14.12.2026: полоса «нет интернета — сохранённая копия от …». Только группы с началом тура с 15.12.2026 (идущие не трогаем).
+     Проверка — один маленький запрос HEAD (без тела) к своей же странице; sw.js его не кэширует. -->
+<div id="kwOff" role="status" style="display:none;position:sticky;top:0;z-index:4;background:#FFF3D6;color:#252E56;border-bottom:2px solid #E9B13F;padding:.55rem .9rem;font:600 15px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;text-align:center"></div>
+<script>
+(function(){
+ try{if(typeof G==="undefined"||!G||!(G.start>="2026-12-15"))return}catch(e){return}
+ var bar=document.getElementById("kwOff");if(!bar)return;
+ document.body.insertBefore(bar,document.body.firstChild);
+ var m=location.pathname.match(/\/g\/([^\/]+)\//),K="kw_"+(m?m[1]:"x")+"_sync",last=0,busy=false;
+ var X={en:["No internet — this is the saved guide","No internet — saved guide from "],id:["Tanpa internet — ini panduan tersimpan","Tanpa internet — panduan tersimpan dari "],ms:["Tiada internet — ini panduan tersimpan","Tiada internet — panduan tersimpan dari "],ru:["Нет интернета — это сохранённый путеводитель","Нет интернета — сохранённый путеводитель от "]};
+ function show(){var lg=(document.documentElement.lang||"en").slice(0,2),A=X[lg]||X.en,t=0,w="";
+  try{t=+localStorage.getItem(K)||0}catch(e){}
+  if(t){try{w=new Date(t).toLocaleString(X[lg]?lg:"en",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){}}
+  bar.textContent="📴 "+(w?A[1]+w:A[0]);bar.style.display="block"}
+ function check(){if(busy||Date.now()-last<20000)return;busy=true;last=Date.now();
+  var c=null,tm=null;try{c=new AbortController();tm=setTimeout(function(){c.abort()},8000)}catch(e){}
+  fetch(location.pathname,{method:"HEAD",cache:"no-store",signal:c?c.signal:undefined}).then(function(r){if(!r.ok)throw 0;
+    try{localStorage.setItem(K,String(Date.now()))}catch(e){}bar.style.display="none"}).catch(show).then(function(){busy=false;if(tm)clearTimeout(tm)})}
+ window.addEventListener("offline",show);
+ window.addEventListener("online",function(){last=0;check()});
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});
+ try{new MutationObserver(function(){if(bar.style.display==="block")show()}).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]})}catch(e){}
+ check();
+})();
+</script>
