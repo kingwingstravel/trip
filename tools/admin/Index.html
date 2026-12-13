@@ -77,6 +77,14 @@ aside{background:linear-gradient(180deg,#252E56 0%,#1C2642 60%,#1A4375 100%)}
 .site .hd{display:flex;gap:12px;align-items:center}.site .em{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--c,#4EB1C1) 18%,#fff);flex:none}
 .site h3{margin:0;font-size:18px}.site .ab{color:var(--muted);font-size:14px;margin:0}
 .site .meta{display:flex;gap:6px;flex-wrap:wrap}.site .acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}.site .acts .btn{flex:1;justify-content:center;min-height:40px;padding:8px 12px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:6px 0 4px}
+.tile{position:relative;display:flex;flex-direction:column;gap:8px;min-height:150px;padding:18px;border-radius:20px;text-decoration:none;color:#fff;flex:1;text-shadow:0 1px 2px rgba(0,0,0,.25);background:linear-gradient(140deg,color-mix(in srgb,var(--c,#4EB1C1) 80%,#132D56),color-mix(in srgb,var(--c,#4EB1C1) 50%,#132D56));box-shadow:0 6px 18px color-mix(in srgb,var(--c,#4EB1C1) 32%,transparent);border:0;cursor:pointer;text-align:left;font:inherit;transition:transform .15s,box-shadow .2s}
+.tile:hover{transform:translateY(-3px);box-shadow:0 12px 28px color-mix(in srgb,var(--c,#4EB1C1) 40%,transparent)}
+.tile:focus-visible{outline:3px solid #E9B13F;outline-offset:3px}
+.tile .te{font-size:38px;line-height:1}.tile b{font-size:19px;line-height:1.2}.tile small{font-size:13px;opacity:.9;line-height:1.35}
+.tile .go{margin-top:auto;font-size:14px;font-weight:600;opacity:.95}
+.tw{display:flex;flex-direction:column}.tmg{display:block;text-align:center;margin-top:6px;font-size:13px;color:var(--muted);background:none;border:0;cursor:pointer;width:100%;padding:6px}.tmg:hover{color:var(--deep)}
+details.tech{margin-top:18px}details.tech>summary{cursor:pointer;color:var(--muted);font-weight:600;padding:8px 0}
 a.btn{text-decoration:none}.site .ch{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
 .q{border:0;background:#E7EEF9;color:var(--deep);width:30px;height:30px;border-radius:50%;font-weight:700;cursor:pointer;vertical-align:middle;margin-left:8px;font-size:15px}
 .hello .q{background:rgba(255,255,255,.15);color:#fff}
@@ -87,7 +95,7 @@ code.kb{background:#0F172A;color:#E2E8F0;display:block;padding:14px;border-radiu
 .bk h2{margin-bottom:4px}.x2{border:0;background:#F1F3F7;color:var(--muted);width:36px;height:36px;border-radius:10px;cursor:pointer;flex:none}
 @media (max-width:820px){
   .sec,.nav.x,.nav.m2{display:none}.nav.more{display:flex}
-  .hello{padding:20px;border-radius:18px}.sites{grid-template-columns:1fr}
+  .hello{padding:20px;border-radius:18px}.sites{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr;gap:10px}.tile{min-height:128px;padding:14px}.tile .te{font-size:32px}.tile b{font-size:17px}.tile small{display:none}
   .gl .list .item>div{flex:1 1 calc(100% - 80px)}.gl .list .item>a.btn{flex:1 1 100%}.hello .kpis{grid-template-columns:1fr 1fr}
   .app{grid-template-columns:1fr}
   aside{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;padding:6px;z-index:30;justify-content:space-around;gap:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
@@ -449,7 +457,7 @@ function vKey(){m.innerHTML=`<div class="view"><h1>Ключ GitHub${qb('key')}</
  <div class="hint">Ключ хранится только в вашем Google-скрипте. Когда срок закончится, админка попросит новый.</div></div></div>`;
  $('#tks').onclick=async()=>{$('#tks').disabled=true;try{await call('api_setToken',$('#tk').value);toast('Ключ принят ✓');S=null;go('home')}catch(e){err(e)}$('#tks').disabled=false}}
 /* ================= Версия 2: пульт всех сайтов ================= */
-const MORE=[['bookings','📋','Брони — заявки с сайта, архив'],['prep','✅','Готовность (старая)'],['prices','$','Цены программ'],['progs','▤','Программы'],['groups','✈','Группы (путеводители)'],['gallery','📸','Галерея'],['home','◎','Обзор сайта программ'],['pins','🔑','PIN агентов'],['sales','✓','Продажи'],['google','G','Google'],['sites','◫','Все сайты'],['key','⚙︎','Ключ GitHub']];
+const MORE=[['sites','◫','Все сайты — меню, карта, путеводители, галерея'],['bookings','📋','Брони — заявки с сайта, архив'],['prep','✅','Готовность (старая)'],['prices','$','Цены программ'],['progs','▤','Программы'],['groups','✈','Группы (путеводители)'],['gallery','📸','Галерея'],['home','◎','Обзор сайта программ'],['pins','🔑','PIN агентов'],['sales','✓','Продажи'],['google','G','Google'],['key','⚙︎','Ключ GitHub']];
 const HELP={
  prep:['Готовность групп','Все предстоящие группы и 6 пунктов: гостиница, рестораны, гид, водитель с машиной, вода, особые места. Админка сама ставит «Готово», если в карточке брони всё подтверждено (отели ✓, рестораны забронированы, гид и транспорт назначены). Нажмите на любой пункт, чтобы поставить вручную: Готово, В работе, Нет, Делает партнёр или Не нужно. «Делает партнёр» и «Не нужно» — серые и не считаются в «не готово». «Авто» — вернуть как считает админка.'],
  ana:['Аналитика','Конкуренты и цены. Нажмите на рынок (Индонезия, Малайзия, Сингапур, DMC) — внизу список турфирм: сколько туров, какие страны, цена, где рекламируют (сайт, Instagram, TikTok, Facebook, YouTube). Данные из таблицы «Конкуренты»: Claude обновляет по четвергам, если Claude молчит — робот Gemini по пятницам. Строки «робот (Gemini)» — проверяйте. Ниже — цены отелей: наша цена против самой дешёвой на сайтах (Booking, Agoda, Trip.com…). Плюс — мы дешевле. Карточка «Местные B2C» — гиды и турфирмы из Instagram, TikTok, YouTube, которые продают туристам напрямую: кто опасен, как их обыграть, тактика и план на 90 дней. Робот проверяет их по пятницам.'],
@@ -461,7 +469,7 @@ const HELP={
  google:['Google','Сайт открываем для Google, только когда всё готово: цены, бронь, оплата. Иначе агенты из Google увидят сайт, где нельзя купить.'],
  gallery:['Галерея','Список групп в галерее. Выключатель — показать или скрыть группу на сайте. Группы «пример» — учебные, их никто не видит.'],
  groups:['Группы','Текущие и будущие группы из папок «1. Confirmed»: ссылка на путеводитель, PIN для туристов и код для гида.'],
- sites:['Все сайты','Список всех сайтов, которые админка нашла сама, и как добавить новый.'],
+ sites:['Все сайты','Все наши сайты плитками: нажал — открылось. Новый сайт появляется здесь сам, когда в его папке есть файл-паспорт kw-site.json.'],
  pins:['PIN агентов','Цены на сайте видят только агенты с PIN. Нажмите «Выдать PIN», впишите агентство — админка придумает PIN и даст готовое сообщение для WhatsApp.<br><br>Выключатель у PIN — включить или выключить его сразу. «Открытий» — сколько раз агент смотрел цены. Внизу журнал: кто, когда и какую программу смотрел, и неверные попытки.<br><br>Если увидели скриншот цен у конкурента — на нём водяной знак с агентством и PIN: выключите этот PIN.'],
  bookings:['Брони','Здесь все группы. Цвет — статус: синий — новая заявка, фиолетовый — отправили предложение, жёлтый — ждём депозит, зелёный — Confirmed, бирюзовый — группа в туре. Нажмите на группу — откроется карточка: оплата, гид, транспорт, отели, документы. Всё сохраняется сразу, кнопка «Сохранить» не нужна. Красный блок сверху — что горит: до тура меньше 30 дней, а что-то не готово. Заявки агентов с сайта (кнопка «Book this group») появляются здесь сами со статусом «Новая». Группы из папок Confirmed, Quotation и Drafted на Диске (у всех агентов) подтягиваются сами (раз в 30 минут) или кнопкой «Подтянуть группы из Диска». Перенесли папку из Quotation в Confirmed — статус меняется сам. В карточке группы: 🧳 Тур (гости, рейсы), 🏨 Отели и 🍽 Рестораны — у каждого кнопка 📨: готовая заявка, «Скопировать» и «Сохранить в папку группы» (Personal / Hotel или Restaurant). Остальные группы добавьте кнопкой «＋ Новая группа».'],
  key:['Ключ GitHub','Ключ — это пропуск, через который админка сохраняет изменения на сайт. Вставляется один раз.']};
@@ -530,7 +538,11 @@ async function vGallery(){if(!await loadHub())return;const x=H.sites.find(s=>s.k
  m.querySelectorAll('[data-g]').forEach(i=>i.onchange=async()=>{const g=G[i.dataset.g];i.disabled=true;try{await call('api_galleryToggle',x.repo,g.path,!i.checked);toast(i.checked?'Группа будет показана ✓':'Группа скрыта ✓')}catch(e){i.checked=!i.checked;err(e)}i.disabled=false})}
 
 async function vSites(){if(!await loadHub())return;
- m.innerHTML=`<div class="view"><h1>Все сайты ${qb('sites')}</h1><p class="lead">Админка сама находит сайты по «паспорту». Здесь — что найдено и как добавить новый.</p>
+ const short=t=>{t=String(t||'');const i=t.search(/\. | — /);return i>0&&i<90?t.slice(0,i):t.slice(0,90)};
+ m.innerHTML=`<div class="view"><h1>Все сайты ${qb('sites')}</h1><p class="lead">Нажмите на плитку — сайт откроется в новой вкладке.</p>
+ <div class="tiles">${H.sites.map(x=>{const inner=`<span class="te">${esc(x.emoji||'◫')}</span><b>${esc(x.name)}</b><small>${esc(short(x.about))}</small><span class="go">${x.kind==='guides'?'Группы и ссылки →':'Открыть ↗'}</span>`;
+  return `<div class="tw">${x.kind==='guides'?`<button class="tile" style="--c:${esc(x.color||'#4EB1C1')}" data-go="groups">${inner}</button>`:x.url?`<a class="tile" style="--c:${esc(x.color||'#4EB1C1')}" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="tile" style="--c:${esc(x.color||'#4EB1C1')}">${inner}</div>`}<button class="tmg" data-go="${manage(x)}">Управлять</button></div>`}).join('')}</div>
+ <details class="tech"><summary>Для настройки: паспорта, репозитории, как добавить сайт</summary>
  <div class="card list">${H.sites.map(x=>`<div class="item"><span class="ic" style="background:color-mix(in srgb,${esc(x.color||'#4EB1C1')} 20%,#fff);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px">${esc(x.emoji||'◫')}</span><div><b>${esc(x.name)}</b><small style="display:block">${esc(x.repo)} / ${esc(x.file)}</small></div><span class="sp"></span>${sitePill(x)}<button class="btn" data-go="${manage(x)}">Управлять →</button></div>`).join('')}</div>
  <div class="card" style="margin-top:16px"><h2>Репозитории</h2><p style="margin-top:-6px;color:var(--muted)">${H.repos.map(r=>`<b>${esc(r.name)}</b> — ${r.via==='key'?'по ключу':r.via==='public'?'открытый, без ключа':'нет доступа'}`).join(' · ')}</p></div>
  <div class="card" style="margin-top:16px"><h2>Как добавить новый сайт</h2><ol style="margin:0 0 12px;padding-left:20px;line-height:1.8"><li>В папке нового сайта (в любом репозитории kingwingstravel) положить файл <b>kw-site.json</b> — «паспорт».</li><li>Через 10 минут (или по кнопке «обновить» на главной) сайт появится здесь сам.</li><li>Если сайт в закрытом репозитории — дать ключу GitHub доступ к нему (раздел «Ключ»).</li></ol>
@@ -545,7 +557,7 @@ async function vSites(){if(!await loadHub())return;
   "settings": "папка/settings.json (если есть)",
   "order": 5,
   "help": ["Как с ним работать — шаг 1", "шаг 2"]
-}</code></div></div>`;
+}</code></div></details></div>`;
  m.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go))}
 
 function vMore(){m.innerHTML=`<div class="view"><h1>Ещё</h1><div class="card list">${MORE.map(x=>`<div class="item"><span style="font-size:20px;width:28px;text-align:center">${x[1]}</span><b>${x[2]}</b><span class="sp"></span><button class="btn" data-go="${x[0]}">Открыть →</button></div>`).join('')}</div></div>`;
