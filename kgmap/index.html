@@ -115,6 +115,23 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
 .stop.open .arr{transform:rotate(90deg)}
 .gh{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px}
 .li .ph{margin-left:auto;font-size:16px;color:var(--ok)}
+
+/* ---- компьютер: лента слева всегда, карточка места справа ---- */
+.card{display:none}
+@media(min-width:1000px){
+ .top{left:430px;padding-left:16px;background:linear-gradient(#fff 75%,rgba(255,255,255,0))}
+ .search{max-width:420px}
+ .sheet{left:0;right:auto;top:0;bottom:0;width:430px;max-height:none;border-radius:0;transform:none;box-shadow:4px 0 18px rgba(20,33,61,.12);padding-top:env(safe-area-inset-top)}
+ .sheet .grab{display:none}
+ .left{display:none}
+ .upd{left:442px}
+ .hint{left:calc(50% + 215px)}
+ .card{display:flex;position:fixed;z-index:1150;right:14px;top:184px;bottom:14px;width:390px;background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(20,33,61,.22);flex-direction:column;transform:translateX(120%);transition:transform .3s cubic-bezier(.2,.9,.25,1)}
+ .card.open{transform:none}
+ .card .sh-body{flex:1}
+ .fab{right:420px;transition:right .3s}
+ body:not(.cardon) .fab{right:14px}
+}
 </style>
 </head>
 <body>
@@ -139,6 +156,7 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
  <div class="sh-head"><h2 id="shT"></h2><button class="x" id="shX" aria-label="Закрыть">✕</button></div>
  <div class="sh-body" id="shB"></div>
 </div>
+<div class="card" id="card"><div class="sh-head"><h2 id="cdT"></h2><button class="x" id="cdX" aria-label="Закрыть">✕</button></div><div class="sh-body" id="cdB"></div></div>
 <div class="toast" id="toast"></div>
 
 <script src="lib/leaflet.js"></script>
@@ -206,8 +224,8 @@ const satLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/R
 let isSat=false;
 $('#bSat').onclick=()=>{isSat=!isSat;if(isSat){map.removeLayer(base);sat.addTo(map);satLbl.addTo(map);$('#bSat').textContent='🗺'}else{map.removeLayer(sat);map.removeLayer(satLbl);base.addTo(map);$('#bSat').textContent='🛰'}};
 const mainB=L.latLngBounds(routes.filter(r=>r.main).flatMap(r=>r.g));
-map.fitBounds(mainB.pad(.04),{animate:false});
-const HOME=()=>map.flyToBounds(mainB.pad(.04),{duration:1});
+map.fitBounds(mainB.pad(.04),matchMedia('(min-width:1000px)').matches?{animate:false,paddingTopLeft:[430,90]}:{animate:false});
+const HOME=()=>map.flyToBounds(mainB.pad(.04),matchMedia('(min-width:1000px)').matches?{duration:1,paddingTopLeft:[430,90]}:{duration:1});
 
 const lines={};
 routes.forEach((r,i)=>{
@@ -254,19 +272,23 @@ drawChips();apply();
 
 /* ---------- лист ---------- */
 const sheet=$('#sheet');
+const DESK=matchMedia('(min-width:1000px)');
 function openSheet(t,h){$('#shT').innerHTML=t;$('#shB').innerHTML=h;$('#shB').scrollTop=0;sheet.classList.add('open')}
-function closeSheet(){sheet.classList.remove('open')}
+function closeSheet(){if(DESK.matches){if(onlyRoute){onlyRoute=null;stopBus();apply();HOME()}routesList();return}sheet.classList.remove('open')}
+function openCard(t,h){$('#cdT').innerHTML=t;$('#cdB').innerHTML=h;$('#cdB').scrollTop=0;$('#card').classList.add('open');document.body.classList.add('cardon')}
+function closeCard(){$('#card').classList.remove('open');document.body.classList.remove('cardon')}
+$('#cdX').onclick=closeCard;
 $('#shX').onclick=closeSheet;
 let y0=null;sheet.addEventListener('touchstart',e=>{if($('#shB').scrollTop<=0)y0=e.touches[0].clientY},{passive:true});
 sheet.addEventListener('touchend',e=>{if(y0!==null&&e.changedTouches[0].clientY-y0>70)closeSheet();y0=null});
-map.on('click',closeSheet);
+map.on('click',()=>{if(DESK.matches)closeCard();else closeSheet()});
 
 function waLink(n){return 'https://wa.me/'+n.replace(/\D/g,'')}
 function igLink(s){s=String(s).trim();if(/^https?:/.test(s))return s;return 'https://instagram.com/'+s.replace(/^@/,'').replace(/^instagram\.com\//,'')}
 function shareText(p){return [(p.kw?'⭐ ':'')+(p.n||CATS[p.c].t),(p.ph||[]).map(fmtPh).join(', '),p.ad||'','https://maps.google.com/?q='+p.lat+','+p.lon].filter(Boolean).join('\n')}
 function liHtml(p,showKm){const c=CATS[p.c]||CATS.shop;
  return '<div class="li" data-i="'+p.id+'">'+(showKm?'<div class="km">'+(p.km!=null?p.km+' км':'')+'</div>':'')+'<div class="ico" style="width:32px;height:32px;font-size:16px;background:'+(p.kw?'#fff3bf':c.c+'22')+'">'+(p.kw?'⭐':c.e)+'</div><div style="min-width:0"><div class="nm">'+esc(p.n||c.t)+'</div><div class="sb">'+esc(c.t)+(p.sub&&SUB[p.sub]?' · '+SUB[p.sub]:'')+(p.ad?' · '+esc(p.ad):'')+'</div></div>'+(p.ph&&p.ph.length?'<div class="ph">📞</div>':'')+'</div>'}
-function bindLi(){$('#shB').querySelectorAll('.li').forEach(li=>li.onclick=()=>{const p=pois.find(x=>x.id===li.dataset.i);if(p){map.flyTo([p.lat,p.lon],15,{duration:.8});setTimeout(()=>openPoi(p),850)}})}
+function bindLi(){$('#shB').querySelectorAll('.li').forEach(li=>li.onclick=()=>{const p=pois.find(x=>x.id===li.dataset.i);if(p){map.flyTo([p.lat,p.lon],15,{duration:.8});setTimeout(()=>openPoi(p),DESK.matches?50:850)}})}
 function openPoi(p){
  const c=CATS[p.c]||CATS.shop,r=RN[p.r];
  let h='<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="ico" style="background:'+(p.kw?'#fff3bf':c.c+'22')+'">'+(p.kw?'⭐':c.e)+'</div><div>'+
@@ -295,7 +317,7 @@ function openPoi(p){
  h+='<button class="act lt" id="cp">📋 Скопировать</button></div>';
  if(!(p.ph&&p.ph.length))h+='<div class="ds">Телефона в базе нет. Нажмите «2ГИС» — там часто есть номер.</div>';
  h+='<div class="src">Источник: '+(p.src?esc(p.src):'OpenStreetMap')+(p.kw?'':' · не проверено King Wings')+'</div>';
- openSheet(esc(p.n||c.t),h);
+ (DESK.matches?openCard:openSheet)(esc(p.n||c.t),h);
  $('#cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(shareText(p)).then(()=>toast('Скопировано — вставьте в WhatsApp'),()=>toast('Не удалось скопировать'))};
  map.panTo([p.lat,p.lon],{animate:true});
 }
@@ -306,25 +328,27 @@ function openOurs(){
  let h='<div class="meta">Места, где уже были наши группы. ✅ — телефон проверен.</div>';
  G.forEach(([g,t])=>{const b=a.filter(p=>C2G[p.c]===g).sort((x,y)=>(x.lon-y.lon));if(b.length)h+='<div class="gh">'+t+' · '+b.length+'</div>'+b.map(p=>liHtml(p,false)).join('')});
  h+='<div class="ds">Хотите добавить место? Пришлите Claude название и город — появится здесь со звездой.</div>';
- openSheet('⭐ Наши места',h);bindLi();
- map.flyToBounds(L.latLngBounds(a.map(p=>[p.lat,p.lon])).pad(.15),{duration:1});
+ if(DESK.matches)h='<div class="rt" id="bk"><i style="background:#adb5bd"></i><div><div class="nm">← Дороги</div></div></div>'+h;
+ openSheet('⭐ Наши места',h);bindLi();const bk=$('#bk');if(bk)bk.onclick=routesList;
+ map.flyToBounds(L.latLngBounds(a.map(p=>[p.lat,p.lon])).pad(.15),DESK.matches?{duration:1,paddingTopLeft:[430,90]}:{duration:1});
 }
 
 /* ---------- маршрут по остановкам ---------- */
-$('#bRoutes').onclick=()=>{
+$('#bRoutes').onclick=()=>routesList();
+function routesList(){
  let h='';routes.filter(r=>r.main).forEach(r=>h+='<div class="rt" data-r="'+r.id+'"><i style="background:'+r.color+'"></i><div><div class="nm">'+esc(r.name)+'</div><div class="sb">'+(r.km?r.km+' км'+(r.h?' · ≈'+String(r.h).replace('.',',')+' ч':''):'')+'</div></div></div>');
  h+='<div class="gh">Ответвления</div>';
  routes.filter(r=>!r.main).forEach(r=>h+='<div class="rt" data-r="'+r.id+'"><i style="background:'+r.color+'"></i><div><div class="nm">'+esc(r.name)+'</div><div class="sb">'+(r.km?r.km+' км':'')+'</div></div></div>');
  if(onlyRoute)h='<div class="rt" data-r=""><i style="background:#adb5bd"></i><div><div class="nm">← Все дороги</div></div></div>'+h;
  openSheet('🛣 Выберите дорогу',h);
- $('#shB').onclick=e=>{const d=e.target.closest('.rt');if(!d)return;const id=d.dataset.r;if(!id){onlyRoute=null;stopBus();apply();closeSheet();HOME();return}openRoute(id)};
-};
+ $('#shB').onclick=e=>{const d=e.target.closest('.rt');if(!d)return;const id=d.dataset.r;if(!id){onlyRoute=null;stopBus();apply();if(!DESK.matches)closeSheet();HOME();return}openRoute(id)};
+}
 let bus=null,busRaf=null;
 function stopBus(){if(busRaf)cancelAnimationFrame(busRaf);if(bus){map.removeLayer(bus);bus=null}Object.values(lines).forEach(l=>l.ln.setStyle({opacity:.95}))}
 function openRoute(id){
  const r=RN[id];onlyRoute=id;apply();stopBus();
  Object.entries(lines).forEach(([k,l])=>l.ln.setStyle({opacity:k===id?1:.2}));
- map.flyToBounds(L.latLngBounds(r.g).pad(.12),{duration:1.2,paddingBottomRight:[0,window.innerHeight*.35]});
+ map.flyToBounds(L.latLngBounds(r.g).pad(.12),DESK.matches?{duration:1.2,paddingTopLeft:[430,90],paddingBottomRight:[30,20]}:{duration:1.2,paddingBottomRight:[0,window.innerHeight*.35]});
  bus=L.marker(r.g[0],{icon:L.divIcon({className:'bus',html:'🚐',iconSize:[26,26],iconAnchor:[13,13]}),interactive:false,zIndexOffset:2000}).addTo(map);
  const total=r.cum[r.cum.length-1],T=Math.min(14000,Math.max(5000,total*25));let t0=null;
  const step=ts=>{if(!t0)t0=ts;const f=((ts-t0)%T)/T,want=f*total;let i=1;while(i<r.cum.length-1&&r.cum[i]<want)i++;
@@ -360,6 +384,7 @@ function timeline(id){
 $('#bMe').onclick=()=>{map.locate({setView:true,maxZoom:13})};
 let meM=null;map.on('locationfound',e=>{if(meM)map.removeLayer(meM);meM=L.circleMarker(e.latlng,{radius:9,color:'#fff',weight:3,fillColor:'#0b5ed7',fillOpacity:1}).addTo(map)});
 map.on('locationerror',()=>toast('Нет доступа к геолокации'));
+if(DESK.matches)routesList();
 $('#upd').textContent=D?('Мест в базе: '+pois.length+' · обновлено '+D.updated):'База обновляется…';
 </script>
 </body>
