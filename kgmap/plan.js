@@ -360,11 +360,25 @@ async function makePng(RR){
  // карта: проекция
  const k=Math.min((W-2*pad)/Math.max(x1-x0,1e-6),(MH-2*pad)/Math.max(y1-y0,1e-6)),ox=(W-(x1-x0)*k)/2,oy=120+(MH-(y1-y0)*k)/2;
  const P2=p=>[ox+(mx(p[1])-x0)*k,oy+(my(p[0])-y0)*k];
- x.save();x.beginPath();x.rect(0,120,W,MH);x.clip();x.fillStyle='#eef3ea';x.fillRect(0,120,W,MH);
+ x.save();x.beginPath();x.rect(0,120,W,MH);x.clip();x.fillStyle='#e9eef2';x.fillRect(0,120,W,MH);
  const poly=(g,col,w,dash)=>{x.beginPath();g.forEach((p,j)=>{const q=P2(p);j?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.strokeStyle=col;x.lineWidth=w;x.lineJoin=x.lineCap='round';x.setLineDash(dash||[]);x.stroke();x.setLineDash([])};
- // Иссык-Куль — просто пятно для ориентира
- const ik=P2([42.45,77.30]);if(ik[1]>120&&ik[1]<120+MH){x.fillStyle='#a5d8ff';x.beginPath();x.ellipse(ik[0],ik[1],Math.max(20,k*(mx(78.3)-mx(76.2))/2),Math.max(8,k*(my(42.25)-my(42.75))/2),-.12,0,7);x.fill()}
- routes.forEach(r=>poly(r.g,'#c9d1dc',3));
+ // подложка как на карте: туристическая (Esri рельеф) или подробная (OSM) — те же тайлы, что видит владелец
+ const img=src=>new Promise(ok=>{const m=new Image();m.crossOrigin='anonymous';let done=0;const t=setTimeout(()=>{if(!done){done=1;ok(null)}},9000);m.onload=()=>{if(!done){done=1;clearTimeout(t);ok(m)}};m.onerror=()=>{if(!done){done=1;clearTimeout(t);ok(null)}};m.src=src});
+ const zf=Math.log2(k/256),osm=zf>=10.5,tz=Math.max(1,Math.min(osm?17:9,Math.floor(zf+(osm?.3:0)))),n2=2**tz;
+ const wx0=x0+(0-ox)/k,wx1=x0+(W-ox)/k,wy0=y0+(120-oy)/k,wy1=y0+(120+MH-oy)/k,jobs=[];
+ for(let ty=Math.floor(wy0*n2);ty<=Math.floor(wy1*n2);ty++)for(let tx=Math.floor(wx0*n2);tx<=Math.floor(wx1*n2);tx++){
+  const u=osm?'https://tile.openstreetmap.org/'+tz+'/'+tx+'/'+ty+'.png':'https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/'+tz+'/'+ty+'/'+tx;
+  jobs.push(img(u).then(m=>({m,tx,ty})))}
+ const tiles=await Promise.all(jobs);x.filter=osm?'saturate(.3) brightness(1.07) contrast(.92)':'saturate(1.15) brightness(1.04)';
+ tiles.forEach(t=>{if(t.m)x.drawImage(t.m,ox+(t.tx/n2-x0)*k,oy+(t.ty/n2-y0)*k,k/n2+1,k/n2+1)});x.filter='none';
+ if(!tiles.some(t=>t.m)){const ik=P2([42.45,77.30]);x.fillStyle='#a5d8ff';x.beginPath();x.ellipse(ik[0],ik[1],Math.max(20,k*(mx(78.3)-mx(76.2))/2),Math.max(8,k*(my(42.25)-my(42.75))/2),-.12,0,7);x.fill()}
+ // наши дороги — как на карте, цветом
+ routes.forEach(r=>{poly(r.g,'rgba(255,255,255,.85)',r.main?6:4);poly(r.g,r.color,r.main?3.5:2.2,r.main?null:[6,7])});
+ // нарисованные главные места (озёра, горы, Бурана…) — как на туристической карте
+ if(!osm&&window.KG_TOUR){const ims=await Promise.all(KG_TOUR.PLACES.map(pl=>img('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(KG_TOUR.ICON[pl[1]]))));
+  KG_TOUR.PLACES.forEach((pl,j)=>{const m=ims[j];if(!m)return;const q=P2([pl[2],pl[3]]),sc=Math.min(1.4,Math.max(.7,(zf-6)*.45))*pl[4];if(q[0]<-40||q[0]>W+40||q[1]<130||q[1]>120+MH-20)return;
+   const w=m.width*sc,h=m.height*sc;x.drawImage(m,q[0]-w/2,q[1]-h/2,w,h);x.font='italic 800 '+Math.round(14*Math.min(1.3,sc))+'px Georgia,serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='rgba(255,255,255,.9)';x.strokeText(pl[0],q[0],q[1]+h/2+14);x.fillStyle='#3b2a1a';x.fillText(pl[0],q[0],q[1]+h/2+14)});
+  x.textAlign='left'}
  RR.forEach((r,i)=>{if(!r)return;poly(r.geom,'#fff',12);poly(r.geom,DAYC[i%DAYC.length],7,r.approx?[14,10]:null)});
  x.font='600 20px '+F;x.textAlign='center';
  RR.forEach((r,i)=>{const c=DAYC[i%DAYC.length];const st=pickOf(i,'stay',r);if(st){const q=P2([st.lat,st.lon]);x.fillStyle='#fff';x.strokeStyle=c;x.lineWidth=4;x.beginPath();x.arc(q[0],q[1],19,0,7);x.fill();x.stroke();x.font='20px '+F;x.fillText('🛏',q[0],q[1]+7)}
