@@ -1,0 +1,25 @@
+name: KG map data (OSM)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/kgmap/fetch.py']
+  schedule:
+    - cron: '23 21 2 * *'   # раз в месяц, 3-го числа 02:23 Алматы
+concurrency: { group: kgmap, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/kgmap/fetch.py
+      - name: Commit
+        run: |
+          git config user.name "kgmap-bot"; git config user.email "kgmap-bot@users.noreply.github.com"
+          git add kgmap/osm.js
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -q -m "kgmap: данные OSM (auto)"
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main
