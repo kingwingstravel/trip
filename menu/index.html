@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta name="kwver" content="202612100003">
+<meta name="kwver" content="202612131051">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
@@ -37,6 +37,9 @@ button{cursor:pointer}
 @media(max-width:700px){.rtabs{flex-wrap:nowrap;overflow-x:auto}}
 .rtab{border:0;background:rgba(255,255,255,.08);color:#fff;opacity:.8;padding:9px 14px;border-radius:10px;font-size:15px;font-weight:600;white-space:nowrap}
 .rtab:hover{opacity:1;background:rgba(255,255,255,.16)}
+.rgrp{flex-basis:100%;color:#fff;opacity:.85;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin:6px 0 0 2px}
+.rgrp:first-child{margin-top:0}
+@media(max-width:700px){.rgrp{flex-basis:auto;align-self:center;margin:0 2px 0 10px;white-space:nowrap}.rgrp:first-child{margin-left:0}}
 .rtab.on{background:var(--bg);color:var(--brand);opacity:1}
 .top{padding-bottom:12px}
 /* города (22.11.2026) */
@@ -294,7 +297,7 @@ body.th-kg .rtab.on{color:var(--brand)}
 <body>
 <header class="top">
   <div class="top-row">
-    <div class="brand">King Wings Travel<small>Меню ресторанов · для менеджера · обновлено 09.12.2026</small></div>
+    <div class="brand">King Wings Travel<small>Меню ресторанов · для менеджера · обновлено 13.12.2026</small></div>
     <a class="dl" id="dl" href="KW_Menu_offline.zip">⬇ Скачать для работы без интернета</a>
   </div>
   <div class="city" id="city"></div>
@@ -485,10 +488,13 @@ $('city').onclick = e => { const b=e.target.closest('[data-c]'); if(!b) return; 
   S.r=r.id; $('q').value=''; save(); pack(S.r, ()=>{ renderAll(); window.scrollTo(0,0); }); };
 function renderTabs(){
   renderCity();
-  $('rtabs').innerHTML = DATA.filter(r=>cityOf(r)===cityOf(R())).map(r=>{
+  // рестораны сгруппированы по локациям (поле loc в data.js): город, трасса, горы, побережье
+  const list=DATA.filter(r=>cityOf(r)===cityOf(R())), groups=[];
+  list.forEach(r=>{ const g=r.loc||r.city; let x=groups.find(y=>y.g===g); if(!x){x={g,rs:[]};groups.push(x);} x.rs.push(r); });
+  $('rtabs').innerHTML = groups.map(x=>`<span class="rgrp">📍 ${esc(x.g)}</span>`+x.rs.map(r=>{
     const n = Object.values(ord(r.id).q).filter(x=>x>0).length;
     return `<button class="rtab ${r.id===S.r?'on':''}" data-r="${r.id}">${esc(r.name)}${n?`<span class="dot">${n}</span>`:''}</button>`;
-  }).join('');
+  }).join('')).join('');
 }
 $('rtabs').onclick = e => { const b=e.target.closest('.rtab'); if(!b) return; S.r=b.dataset.r; $('q').value=''; save(); pack(S.r, ()=>{ renderAll(); window.scrollTo(0,0); }); };
 
@@ -510,7 +516,7 @@ function cardHTML(it){
 function renderMenu(){
   const r=R(), qq=$('q').value.trim().toLowerCase();
   const nd=r.sections.reduce((a,s)=>a+s.items.length,0);
-  let info=`<div class="rinfo"><b>${esc(r.name)}</b> · ${esc(r.city)}${r.kind?' · '+esc(r.kind):''} · ${nd} позиций · обслуживание ${r.svc}%${r.disc?` · <b style="color:#1fa855">наша скидка ${r.disc}%</b>`:''}</div>`;
+  let info=`<div class="rinfo"><b>${esc(r.name)}</b> · ${esc(r.city)}${r.loc&&r.loc!==r.city?' · <b>'+esc(r.loc)+'</b>':''}${r.kind?' · '+esc(r.kind):''} · ${nd} позиций · обслуживание ${r.svc}%${r.disc?` · <b style="color:#1fa855">наша скидка ${r.disc}%</b>`:''}</div>`;
   const w=[]; if(/wolt|2gis|доставк/i.test(r.note||'')) w.push('Цены этого ресторана в нашей базе взяты с доставки / 2ГИС, а не из меню зала — уточните у ресторана.'); if(/обслуживание уточнить/i.test(r.note||'')) w.push('Процент обслуживания нужно уточнить у ресторана.'); if(/ЗАПАСНОЙ/.test(r.note||'')) w.push('Запасной вариант: ресторан то работает, то нет.'); if(/название ресторана уточнить/.test(r.note||'')) w.push('Новый ресторан из вашего PDF-меню: точное название и процент обслуживания уточнить. Код блюда (A1, B5…) указан под названием — по нему удобно заказывать.');
   if(r.cur==='KGS') info=info.replace('</div>',` · цены в <b>сомах</b>${RT?' — под ценой серым ≈ ₸ и $ (курс МиГ)':''}</div>`);
   if(r.addr) info+=`<div class="raddr">📍 ${esc(r.addr)}</div>`;
