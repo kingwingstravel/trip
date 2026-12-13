@@ -132,6 +132,39 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
  .fab{right:420px;transition:right .3s}
  body:not(.cardon) .fab{right:14px}
 }
+
+/* ---- виды карты + туристический слой ---- */
+.leaflet-tile-pane .tour{filter:saturate(1.15) brightness(1.04)}
+.leaflet-tile-pane .topo{filter:saturate(.9) brightness(1.03)}
+.stylemenu{position:fixed;z-index:1250;right:66px;bottom:calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:16px;box-shadow:0 8px 26px rgba(20,33,61,.25);padding:6px;display:none;min-width:210px}
+.stylemenu.on{display:block}
+.stylemenu button{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:10px 12px;border-radius:11px;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;text-align:left}
+.stylemenu button small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.stylemenu button.on{background:#e7f0ff;color:#0b5ed7}
+.tw{display:flex;flex-direction:column;align-items:center;cursor:pointer;animation:twIn .6s cubic-bezier(.2,1.5,.4,1) both}
+.tw svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.28));transition:transform .2s}
+.tw:hover svg{transform:translateY(-4px) scale(1.06)}
+.tw span{margin-top:1px;font:italic 800 12.5px/1.1 Georgia,"Times New Roman",serif;color:#3b2a1a;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff;white-space:nowrap}
+.tw.big span{font-size:16px;color:#0b4a8b}
+@keyframes twIn{from{opacity:0;transform:translateY(-14px) scale(.6)}to{opacity:1;transform:none}}
+.tw-wave{animation:twWave 3s ease-in-out infinite}
+@keyframes twWave{50%{transform:translateX(3px)}}
+.tw-steam{animation:twSteam 2.6s ease-in-out infinite}
+@keyframes twSteam{0%{opacity:.2;transform:translateY(4px)}50%{opacity:.9}100%{opacity:0;transform:translateY(-6px)}}
+.tw-fall{stroke-dasharray:6 6;animation:twFall .8s linear infinite}
+@keyframes twFall{to{stroke-dashoffset:-12}}
+.tw-fly{animation:twFly 3.4s ease-in-out infinite;transform-origin:center}
+@keyframes twFly{50%{transform:translateY(-5px) rotate(-3deg)}}
+.tw-bob{animation:twBob 2.8s ease-in-out infinite}
+@keyframes twBob{50%{transform:translateY(-3px) rotate(2deg)}}
+.clouds{position:fixed;inset:0;z-index:420;pointer-events:none;overflow:hidden;display:none}
+.tourmode .clouds{display:block}
+.cloud{position:absolute;opacity:.55;animation:drift linear infinite}
+@keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.zhigh .tw{display:none}
+.twz{transform:scale(var(--tws,1));transform-origin:center center}
+.zvlow .tw:not(.big) span{display:none}
+@media(max-width:999px){.cloud{opacity:.35}.cloud svg{width:110px}}
 </style>
 </head>
 <body>
@@ -149,7 +182,7 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
 <div class="left">
  <button class="btn pri" id="bRoutes">🛣 Маршрут по остановкам</button>
 </div>
-<div class="fab"><button class="btn" id="bSat" title="Спутник">🛰</button><button class="btn" id="bMe" title="Где я">📍</button></div>
+<div class="fab"><button class="btn" id="bStyle" title="Вид карты">🗺</button><button class="btn" id="bMe" title="Где я">📍</button></div>
 <div class="hint" id="hint">Выберите маршрут или приблизьте карту</div>
 
 <div class="sheet" id="sheet"><div class="grab"></div>
@@ -157,11 +190,19 @@ html,body{margin:0;height:100%;font:15px/1.4 -apple-system,BlinkMacSystemFont,"S
  <div class="sh-body" id="shB"></div>
 </div>
 <div class="card" id="card"><div class="sh-head"><h2 id="cdT"></h2><button class="x" id="cdX" aria-label="Закрыть">✕</button></div><div class="sh-body" id="cdB"></div></div>
+<div class="stylemenu" id="smenu">
+ <button data-s="tour">🎨<div>Туристическая<small>горы, озёра, главные места</small></div></button>
+ <button data-s="topo">⛰<div>Рельеф<small>хребты, перевалы, высоты</small></div></button>
+ <button data-s="osm">🗺<div>Обычная<small>улицы и сёла</small></div></button>
+ <button data-s="sat">🛰<div>Спутник<small>как выглядит вживую</small></div></button>
+</div>
+<div class="clouds" id="clouds"></div>
 <div class="toast" id="toast"></div>
 
 <script src="lib/leaflet.js"></script>
 <script src="lib/leaflet.markercluster.js"></script>
 <script src="extra.js"></script>
+<script src="tour.js"></script>
 <script src="osm.js" onerror="window.KG_OSM=null"></script>
 <script>
 "use strict";
@@ -219,10 +260,35 @@ const map=L.map('map',{zoomControl:false,minZoom:6,maxBounds:[[38.5,70.5],[45.5,
 L.control.zoom({position:'topright'}).addTo(map);
 const base=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'base',
  attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · King Wings'}).addTo(map);
-const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:18,attribution:'© Esri · Maxar'});
-const satLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:18});
-let isSat=false;
-$('#bSat').onclick=()=>{isSat=!isSat;if(isSat){map.removeLayer(base);sat.addTo(map);satLbl.addTo(map);$('#bSat').textContent='🗺'}else{map.removeLayer(sat);map.removeLayer(satLbl);base.addTo(map);$('#bSat').textContent='🛰'}};
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'© Esri · Maxar'});
+const satLbl=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18});
+const tour=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:13,className:'tour',attribution:'© Esri, USGS, NOAA · King Wings'});
+const tourDetail=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,minZoom:12,className:'base',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'});
+const topo=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,maxNativeZoom:17,className:'topo',attribution:'© OpenStreetMap · © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'});
+map.removeLayer(base);
+const STY={tour:[tour,tourDetail],topo:[topo],osm:[base],sat:[sat,satLbl]};
+let style='tour';try{const v=localStorage.getItem('kgmap_style');if(v&&STY[v])style=v}catch(e){}
+const twLayer=L.layerGroup();
+(window.KG_TOUR?KG_TOUR.PLACES:[]).forEach(([n,ic,lat,lon,k],i)=>{
+ const svg=KG_TOUR.ICON[ic].replace(/width="(\d+)" height="(\d+)"/,(m,w,h)=>'width="'+Math.round(w*k)+'" height="'+Math.round(h*k)+'"');
+ L.marker([lat,lon],{icon:L.divIcon({className:'',html:'<div class="twz"><div class="tw'+(k>1.2?' big':'')+'" style="animation-delay:'+(i*.07)+'s">'+svg+'<span>'+n+'</span></div></div>',iconSize:[120,80],iconAnchor:[60,40]}),zIndexOffset:-500,keyboard:false})
+  .on('click',()=>map.flyTo([lat,lon],ic==='lake'&&k>1.2?9:12,{duration:1})).addTo(twLayer);
+});
+function cloudsOn(){const c=$('#clouds');if(c.childElementCount)return;
+ for(let i=0;i<4;i++){const d=document.createElement('div');d.className='cloud';d.style.top=(12+i*20)+'%';d.style.animationDuration=(70+i*25)+'s';d.style.animationDelay=(-i*22)+'s';
+  d.innerHTML='<svg width="'+(160+i*30)+'" viewBox="0 0 160 60"><path d="M20 50 Q0 50 6 36 Q4 20 26 24 Q34 4 58 14 Q74 0 92 16 Q118 8 122 30 Q150 28 146 46 Q144 54 130 52Z" fill="#fff"/></svg>';c.appendChild(d)}}
+function setStyle(v){Object.values(STY).flat().forEach(l=>map.hasLayer(l)&&map.removeLayer(l));STY[v].forEach(l=>l.addTo(map).bringToBack());style=v;
+ if(v==='tour'){twLayer.addTo(map);cloudsOn()}else map.removeLayer(twLayer);
+ document.body.classList.toggle('tourmode',v==='tour');
+ document.querySelectorAll('#smenu button').forEach(b=>b.classList.toggle('on',b.dataset.s===v));
+ try{localStorage.setItem('kgmap_style',v)}catch(e){}}
+setStyle(style);
+$('#bStyle').onclick=e=>{e.stopPropagation();$('#smenu').classList.toggle('on')};
+$('#smenu').onclick=e=>{const b=e.target.closest('button');if(!b)return;setStyle(b.dataset.s);$('#smenu').classList.remove('on')};
+document.addEventListener('click',e=>{if(!e.target.closest('#smenu')&&e.target.id!=='bStyle')$('#smenu').classList.remove('on')});
+function twScale(){const z=map.getZoom();document.body.classList.toggle('zhigh',z>=12);document.body.classList.toggle('zvlow',z<8);
+ document.documentElement.style.setProperty('--tws',z<=6?.42:z<7?.5:z<8?.62:z<9?.8:1)}
+map.on('zoomend',twScale);twScale();
 const mainB=L.latLngBounds(routes.filter(r=>r.main).flatMap(r=>r.g));
 map.fitBounds(mainB.pad(.04),matchMedia('(min-width:1000px)').matches?{animate:false,paddingTopLeft:[430,90]}:{animate:false});
 const HOME=()=>map.flyToBounds(mainB.pad(.04),matchMedia('(min-width:1000px)').matches?{duration:1,paddingTopLeft:[430,90]}:{duration:1});
