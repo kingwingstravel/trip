@@ -149,6 +149,34 @@ async function render(fit){
  h+='<div class="pl-btns"><button class="pri" id="plLink">🔗 Ссылка</button><button id="plPdf">🖨 PDF</button>'+(P.days.length>1?'<button id="plDel">Удалить день '+(cur+1)+'</button>':'')+'<button id="plNew">🗑 Новый план</button><button id="plOut">✕ Выйти из плана</button></div>';
  openSheet('📅 План тура',h);bind(RR);draw(RR,fit);save()}
 
+/* ---------- поиск: сначала главные места (города, границы, озёра, водопады), потом заведения ---------- */
+const kz=v=>norm(String(v||'').toLowerCase().replace(/ө/g,'о').replace(/[үұ]/g,'у').replace(/ң/g,'н').replace(/қ/g,'к').replace(/ғ/g,'г').replace(/ә/g,'а').replace(/і/g,'и').replace(/һ/g,'х'));
+const KEYP=[
+ ['Граница Каркара (Кеген — Каркыра)',42.8010,79.1813,'каркара каркыра кеген граница кпп karkara','🛂'],
+ ['Граница Кордай (Ак-Жол)',43.0257,74.7062,'кордай акжол граница кпп korday','🛂'],
+ ['Барскоон, водопады',41.96,77.62,'водопад водопады барскоон barskoon','💧'],
+ ['Скалы Сказка',42.158,77.368,'сказка скалы skazka','🏜'],
+ ['Джети-Огуз (скалы «7 быков»)',42.33,78.23,'жети джети огуз оguz 7 быков','⛰'],
+ ['Алтын-Арашан (горячие источники)',42.37,78.62,'алтын арашан arashan источник','♨️'],
+ ['Чарынский каньон',43.35,79.08,'чарын каньон charyn','🏜'],
+ ['Кольсайские озёра',42.99,78.33,'кольсай колсай kolsay','💧'],
+ ['Сон-Куль (озеро)',41.84,75.13,'сонкуль сон-куль son kul','💧'],
+ ['Таш-Рабат',40.82,75.29,'ташрабат tash rabat','🏰'],
+ ['Башня Бурана',42.7466,75.2497,'бурана burana','🗼']
+].map(x=>({n:x[0],lat:x[1],lon:x[2],k:kz(x[0]+' '+x[3]),e:x[4],sub:'главное место'}))
+ .concat(TOWNS.map(t=>({n:t[0],lat:t[1],lon:t[2],k:kz(t[0]),e:'📍',sub:'город / село'})));
+for(let i=KEYP.length-1;i>=11;i--){if(KEYP.slice(0,11).some(x=>dist([x.lat,x.lon],[KEYP[i].lat,KEYP[i].lon])<6000))KEYP.splice(i,1)}
+const BSK=[42.8746,74.6056];
+function search(s){
+ const r=[];
+ KEYP.forEach(x=>{const i=x.k.indexOf(s);if(i<0)return;r.push(Object.assign({},x,{sc:(i===0||x.k.includes(' '+s)?0:1)}))});
+ pois.forEach(p=>{if(!p.n)return;const k=kz(p.n+' '+(p.en||''));const i=k.indexOf(s);if(i<0)return;
+  if(r.some(x=>x.sub!=='место'&&dist([x.lat,x.lon],[p.lat,p.lon])<3000&&kz(x.n).slice(0,5)===k.slice(0,5)))return;
+  let sc=(i===0?2:3)+((p.kw||p.c==='sight'||p.c==='border')?0:1.5)+(dist(BSK,[p.lat,p.lon])<15000&&!p.kw?1:0)-(p.kw?1:0);
+  const nt=nearTown(p.lat,p.lon).replace(/^у /,'');
+  r.push({n:p.n,lat:p.lat,lon:p.lon,id:p.id,e:p.kw?'⭐':(CATS[p.c]||{}).e,sub:(CATS[p.c]||{}).t+(nt!=='точка на карте'?' · '+nt:(p.ad?' · '+p.ad:'')),sc})});
+ return r.sort((a,b)=>a.sc-b.sc).slice(0,8)}
+
 function bind(RR){const B=$('#shB');B.onclick=null;
  const bk=$('#plBk');if(bk)bk.onclick=()=>routesList();
  $('#plNm').onchange=e=>{P.name=e.target.value.trim();save()};
@@ -163,10 +191,8 @@ function bind(RR){const B=$('#shB');B.onclick=null;
   if(!p)return;map.flyTo([p.lat,p.lon],15,{duration:.8});const full=pois.find(x=>x.id===p.id);if(full&&DESK.matches)setTimeout(()=>openPoi(full),300)});
  // поиск
  const q=$('#plQ'),sg=$('#plSug');let t;
- q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{const s=norm(q.value);if(s.length<2){sg.classList.remove('on');return}
-  const tw=TOWNS.filter(x=>norm(x[0]).includes(s)).slice(0,4).map(x=>({n:x[0],lat:x[1],lon:x[2],sub:'город / село',e:'📍'}));
-  const pp=pois.filter(p=>p.n&&norm(p.n+' '+(p.en||'')).includes(s)).sort((a,b)=>((b.kw|0)-(a.kw|0))||((b.c==='sight')-(a.c==='sight'))).slice(0,8-tw.length).map(p=>({n:p.n,lat:p.lat,lon:p.lon,id:p.id,sub:(CATS[p.c]||{}).t+(p.ad?' · '+p.ad:''),e:p.kw?'⭐':(CATS[p.c]||{}).e}));
-  const all=tw.concat(pp);sg._a=all;
+ q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{const s=kz(q.value);if(s.length<2){sg.classList.remove('on');return}
+  const all=search(s);sg._a=all;
   sg.innerHTML=all.length?all.map((x,i)=>'<div data-i="'+i+'">'+x.e+' '+esc(x.n)+' <small>· '+esc(x.sub)+'</small></div>').join(''):'<div style="cursor:default"><small>Не нашёл. Нажмите на карту в нужном месте.</small></div>';sg.classList.add('on')},200)};
  q.onkeydown=e=>{if(e.key==='Enter'&&sg._a&&sg._a[0]){add(sg._a[0])}};
  sg.onclick=e=>{const x=e.target.closest('[data-i]');if(x)add(sg._a[+x.dataset.i])};
