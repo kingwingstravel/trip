@@ -21,5 +21,5 @@ jobs:
           git add kgmap/osm.js
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -q -m "kgmap: данные OSM (auto)"
-          git pull -q --rebase origin main
+          git pull -q --rebase -X theirs origin main
           git push -q origin HEAD:main
