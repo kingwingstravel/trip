@@ -21,6 +21,8 @@ const layer=L.layerGroup();
 
 /* ---------- стиль ---------- */
 const css=document.createElement('style');css.textContent=`
+.pl-imp{display:block;width:100%;text-align:left;border:2px solid #f08c00;background:#fff8e6;color:#14213d;border-radius:14px;padding:10px 12px;font:inherit;font-weight:800;cursor:pointer;margin:0 0 10px}
+.pl-imp small{display:block;font-weight:500;color:var(--mut);font-size:12px}
 .pl-name{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font:inherit;font-weight:700;margin:2px 0 10px}
 .pl-days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
 .pl-days button{flex:none;border:2px solid var(--c);background:#fff;color:var(--c);border-radius:999px;padding:6px 12px;font:inherit;font-weight:800;cursor:pointer}
@@ -129,8 +131,10 @@ async function render(fit){
  const d=P.days[cur],st=eff(cur),c=DAYC[cur%DAYC.length],r=RR[cur];
  let h=DESK.matches?'<div class="rt" id="plBk"><i style="background:#adb5bd"></i><div><div class="nm">← Дороги</div></div></div>':'';
  h+='<input class="pl-name" id="plNm" placeholder="Название тура (не обязательно)" value="'+esc(P.name)+'">';
+ h+='<button class="pl-imp" id="plImp">📥 Загрузить программу партнёра <small>PDF или Word — дни по Кыргызстану встанут сами</small></button><input type="file" id="plFile" accept=".pdf,.docx,.txt" hidden>';
+ if(P.skip&&P.skip.length)h+='<details class="pl-tip" style="margin:-4px 0 8px"><summary>Из программы пропущено '+P.skip.length+' дн. (не Кыргызстан)</summary>'+esc(P.skip.map(x=>x.replace(/\s+/g,' ').slice(0,45)).join(' · '))+'</details>';
  h+='<div class="pl-days">'+P.days.map((x,i)=>'<button data-d="'+i+'" class="'+(i===cur?'on':'')+'" style="--c:'+DAYC[i%DAYC.length]+'">День '+(i+1)+'</button>').join('')+'<button class="add" data-add="1">＋ день</button></div>';
- h+='<div class="pl-sec">Куда едем · день '+(cur+1)+'</div><ol class="pl-stops" style="--c:'+c+'">';
+ h+='<div class="pl-sec">Куда едем · день '+(cur+1)+'</div>'+(d.src?'<div class="pl-tip" style="margin:-2px 0 6px">📥 В программе: '+esc(d.src.replace(/\s+/g,' ').slice(0,70))+'</div>':'')+'<ol class="pl-stops" style="--c:'+c+'">';
  let n=0;st.forEach(s=>{if(s.start)h+='<li class="st"><span class="n">▶</span><span class="nm">'+esc(s.n)+'<small>'+(s.stay?'ночёвка дня '+cur:'конец дня '+cur)+'</small></span></li>';
   else{const k=n++;h+='<li><span class="n">'+(k+1)+'</span><span class="nm">'+esc(s.n)+'</span><button class="pl-x" data-rm="'+k+'" title="Убрать">✕</button></li>'}});
  h+='</ol><div class="pl-add" style="--c:'+c+'"><input id="plQ" placeholder="＋ Добавить место: город, отель, озеро…" autocomplete="off"><div class="pl-sug" id="plSug"></div></div>';
@@ -215,6 +219,8 @@ function bind(RR){const B=$('#shB');B.onclick=null;
   const u=location.origin+location.pathname+'#plan='+b;navigator.clipboard&&navigator.clipboard.writeText(u).then(()=>toast('Ссылка скопирована — вставьте в WhatsApp'),()=>prompt('Ссылка на план:',u))};
  $('#plPdf').onclick=()=>printPlan(RR);
  $('#plPng').onclick=()=>makePng(RR);
+ $('#plImp').onclick=()=>$('#plFile').click();
+ $('#plFile').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
  const dl=$('#plDel');if(dl)dl.onclick=()=>{if(!confirm('Удалить день '+(cur+1)+'?'))return;P.days.splice(cur,1);cur=Math.max(0,cur-1);render(true)};
  $('#plNew').onclick=()=>{if(!confirm('Начать новый план? Этот удалится.'))return;P=blank();cur=0;render(true)};
  $('#plOut').onclick=()=>{planExit();if(DESK.matches)routesList();else closeSheet()};
@@ -246,6 +252,86 @@ function printPlan(RR){
  h+='<p style="margin-top:14px;color:#555">Время — для автобуса/Sprinter, без остановок. Карта: trip.kingwingstravel-dmc.com/kgmap/</p>';
  pr.innerHTML=h;window.print()}
 
+
+
+/* ---------- 📥 загрузить программу партнёра (PDF / Word / текст) → дни по Кыргызстану (14.12.2026) ---------- */
+const NM=v=>' '+String(v||'').toLowerCase().replace(/ё/g,'е').replace(/ө/g,'о').replace(/[үұ]/g,'у').replace(/ң/g,'н').replace(/қ/g,'к').replace(/ғ/g,'г').replace(/ә/g,'а').replace(/і/g,'и')
+ .replace(/[^a-zа-я0-9]+/g,' ').replace(/\s+/g,' ').trim()+' ';
+const LAT=v=>v.replace(/[а-я]/g,c=>TR[c]!=null?TR[c]:c).replace(/ai/g,'ay');
+const FAR=['Ташкент','Шымкент','Тараз'];
+const ALIAS={'Бишкек':'bishkek|manas airport|аэропорт манас','Каракол':'karakol|dungan mosque|дунганск','Чолпон-Ата':'cholpon ata','Балыкчы':'balykchy|balykchi|rybachye','Кордай':'korday|kordai',
+ 'Каджи-Сай':'kadji sai|kaji say|kadzhi sai|kaji sai','Боконбаево':'bokonbaevo|bokonbayevo','Григорьевка':'grigorievka|grigoryevka','Ала-Арча':'ala archa','Кочкор':'kochkor|kochkorka',
+ 'Саты (Кольсай)':'saty','Чон-Кемин':'chon kemin','Тамга':'tamga','Тосор':'tosor','Тамчы':'tamchy|tamchi','Бостери':'bosteri','Ананьево':'ananyevo|ananevo','Тюп':'tyup','Ак-Суу':'ak suu','Кызыл-Суу':'kyzyl suu',
+ 'Таш-Рабат':'tash rabat','Нарын':'naryn','Ат-Баши':'at bashy|at bashi','Токмок':'tokmok|tokmak','Кант':'kant','Кемин':'kemin','Кеген':'kegen','Чункурчак':'chunkurchak','Кара-Балта':'kara balta','Кызарт':'kyzart','Бурана':'burana','Аэропорт Манас':'manas international|manas airport'};
+const XP=[ // главные места: [название, lat, lon, 'синоним|синоним', слабое?]
+ ['Иссык-Куль (Чолпон-Ата)',42.6492,77.0811,'иссык куль|issyk kul|issykkul|ысык кол|issyk kol',1],
+ ['Граница Каркара',42.8010,79.1813,'каркара|каркыра|karkara|karkyra',0],['Граница Кордай',43.0257,74.7062,'korday border|kordai border|граница кордай|кпп кордай|kordai checkpoint',0],
+ ['Барскоон, водопады',41.96,77.62,'барскоон|barskoon|barskaun',0],['Скалы Сказка',42.158,77.368,'сказка|skazka|fairy tale|fairytale',0],
+ ['Джети-Огуз',42.33,78.23,'джети огуз|жети огуз|jety oguz|jeti oguz|djety oguz|jeti ogyz|seven bulls|семь быков',0],['Алтын-Арашан',42.37,78.62,'алтын арашан|altyn arashan|altyn-arashan',0],
+ ['Чарынский каньон',43.35,79.08,'чарын|charyn|sharyn',0],['Кольсайские озёра',42.99,78.33,'кольсай|kolsai|kolsay',0],['Каинды (озеро)',42.985,78.465,'каинды|kaindy|kayindy',0],
+ ['Сон-Куль (озеро)',41.84,75.13,'сон куль|son kul|song kol|songkol|son kol',0],['Таш-Рабат',40.82,75.29,'таш рабат|tash rabat',0],['Башня Бурана',42.7466,75.2497,'бурана|burana',0],
+ ['Ала-Арча',42.56,74.48,'ала арча|ala archa',0],['Чон-Кемин',42.80,76.15,'чон кемин|chon kemin',0],['Григорьевское ущелье',42.72,77.47,'григорьевск|grigoriev',0],
+ ['Семёновское ущелье',42.80,77.32,'семеновск|semenov|semyonov',0]];
+let IMPL=null;
+function impList(){if(IMPL)return IMPL;const L=[];
+ const add=(n,lat,lon,keys,o)=>{const ks=new Set();keys.forEach(k=>{const a=NM(k).trim();if(a.length>=4){ks.add(a);ks.add(LAT(a))}});L.push(Object.assign({n,lat,lon,ks:[...ks]},o||{}))};
+ XP.forEach(x=>add(x[0],x[1],x[2],[x[0].replace(/\(.*\)/,'')].concat(x[3].split('|')),{weak:x[4],key:1}));
+ TOWNS.forEach(t=>{if(FAR.includes(t[0]))return;if(L.some(x=>!x.weak&&dist([x.lat,x.lon],[t[1],t[2]])<4000))return;add(t[0],t[1],t[2],[t[0].replace(/\(.*\)/,'')].concat((ALIAS[t[0]]||'').split('|')),{town:1})});
+ // гостиницы и наши места — по уникальному названию
+ const BAN=new Set(['кыргызстан','kyrgyzstan','казахстан','kazakhstan','алматы','almaty','астана','astana','central asia','ала тоо','ala too','tian shan','тянь шань','nomad','номад']);L.forEach(x=>x.ks.forEach(k=>BAN.add(k)));
+ const GEN=/\b(hotel|guest ?house|hostel|resort|cafe|restaurant|отель|гостиница|гостевой дом|кафе|ресторан|юрточный|лагерь|camp|yurt|юрты|дом)\b/g;
+ pois.forEach(p=>{if(!p.n||!(K.stay.g.includes(p.c)||K.food.g.includes(p.c)))return;const core=NM(p.n).replace(GEN,' ').replace(/\s+/g,' ').trim();if(core.length<(p.kw?4:6)||BAN.has(core)||BAN.has(LAT(core)))return;
+  if(L.some(x=>x.ks.includes(core)))return;L.push({n:p.n,lat:p.lat,lon:p.lon,ks:[core,LAT(core)],poi:p,stay:K.stay.g.includes(p.c),food:K.food.g.includes(p.c)})});
+ return IMPL=L}
+function findIn(t,L,only){const tn=NM(t),tl=LAT(tn),out=[];
+ L.forEach(x=>{if(only&&!only(x))return;let best=-1;x.ks.forEach(k=>{[tn,tl].forEach(s=>{const i=s.indexOf(' '+k+(k.length<6?' ':''));if(i>=0&&(best<0||i<best))best=i})});if(best>=0)out.push(Object.assign({},x,{at:best}))});
+ return out.sort((a,b)=>a.at-b.at)}
+const MON='jan|feb|mar|apr|may|mei|jun|jul|aug|agu|sep|okt|oct|nov|dec|des|янв|фев|мар|апр|мая|май|июн|июл|авг|сен|окт|ноя|дек';
+function splitDays(text){
+ const lines=text.split(/\r?\n/);const rxDay=/(?:^|[\s|(])(?:day|hari(?:\s*ke)?|kun|день|д\.)\s*[-–:]?\s*0?(\d{1,2})\b|(?:^|\s)0?(\d{1,2})\s*(?:-?й|-?ый)?\s*(?:день|kun)\b/i;
+ const rxDate=new RegExp('^\\s*(?:[a-zа-я]{2,9},?\\s+)?0?(\\d{1,2})(?:st|nd|rd|th)?[\\s./-]*('+MON+')[a-zа-я]*\\b','i');
+ const mk=(useDay)=>{const D=new Map();let cur=null;lines.forEach(l=>{let key=null;const s=l.trim();
+   if(useDay){const m=s.slice(0,60).match(rxDay);if(m&&(/^\W*(day|hari|kun|день|\d)/i.test(s)||/\|\s*day/i.test(s)||/^\d{1,2}\s+[a-zа-я]{3}/i.test(s)))key='d'+(m[1]||m[2])}
+   else{const m=s.match(rxDate);if(m)key='t'+(+m[1])+m[2].slice(0,3).toLowerCase()}
+   if(key){cur=key;if(!D.has(key))D.set(key,{key,title:s.slice(0,90),txt:''})}
+   if(cur)D.get(cur).txt+=l+'\n'});return [...D.values()]};
+ let d=mk(true);if(d.length<2)d=mk(false);return d}
+function parseItin(text){const L=impList(),days=splitDays(text),out=[],skip=[];
+ days.forEach(d=>{const ln=d.txt.split('\n').map(x=>x.trim()).filter(Boolean);let tt=[];for(const x of ln){if(tt.length&&(x.length>75||/^\d{1,2}[:.]\d{2}|^(local|visits|highlights|overnight|meals)/i.test(x)))break;tt.push(x);if(tt.length>=3)break}
+  const T=findIn(tt.join(' \n '),L,x=>!x.poi&&!x.weak).length>=2?findIn(tt.join(' \n '),L,x=>!x.poi):null;
+  let f=T||findIn(ln.filter(x=>!/\b(if|otherwise|alternative|in case|если|в случае|либо)\b/i.test(x)).join('\n'),L,x=>!x.poi).slice(0,5);
+  if(f.some(x=>!x.weak&&x.n!=='Бишкек'))f=f.filter(x=>!x.weak);
+  const kept=[];f.forEach(x=>{const j=kept.findIndex(y=>y.n===x.n||(dist([y.lat,y.lon],[x.lat,x.lon])<15000&&(x.town||y.town)));if(j<0)kept.push(x);else if(x.key&&kept[j].town)kept[j]=x});f=kept;
+  if(!f.length){skip.push(d.title);return}
+  let st=f.map(x=>({n:x.n.replace(/ \(.*\)$/,''),lat:x.lat,lon:x.lon}));
+  // ночёвка
+  let stay=null;d.txt.split('\n').forEach(l=>{if(!/(overnight|night stay|ночл|ночев|ночёв|ночуем|menginap|bermalam|tunash|accommodation|hotel|отель|гостиниц|check[- ]?in)/i.test(l))return;
+   const h=findIn(l,L,x=>x.poi&&x.stay).sort((a,b)=>((b.poi.kw|0)-(a.poi.kw|0))||a.at-b.at);if(h.length&&!stay)stay=h[0];
+   if(!/(overnight|night stay|ночл|ночев|ночёв|ночуем|menginap|bermalam|tunash)/i.test(l))return;
+   const t=findIn(l,L,x=>!x.poi&&!x.weak);if(t.length){const e=t[t.length-1],en=e.n.replace(/ \(.*\)$/,''),i=st.findIndex(s=>s.n===en);if(i>=0&&i!==st.length-1){st.push(st.splice(i,1)[0])}else if(i<0&&!st.some(q=>dist([q.lat,q.lon],[e.lat,e.lon])<15000)){st.push({n:en,lat:e.lat,lon:e.lon})}}});
+  let food=null;d.txt.split('\n').forEach(l=>{if(food||!/(lunch|dinner|обед|ужин|makan)/i.test(l))return;const h=findIn(l,L,x=>x.poi&&x.food);if(h.length)food=h[0]});
+  out.push({src:d.title,stops:st,pk:Object.assign({},stay?{stay:slim(stay.poi)}:{},food?{food:slim(food.poi)}:{})})});
+ // убрать старт, если он = конец прошлого дня
+ out.forEach((d,i)=>{if(i&&d.stops.length>1){const p=out[i-1].stops[out[i-1].stops.length-1];if(p&&d.stops[0].n===p.n)d.stops.shift()}});
+ return {days:out,skip}}
+async function loadLib(src,test){if(test())return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function fileText(f){const ext=(f.name.split('.').pop()||'').toLowerCase();
+ if(ext==='pdf'){await loadLib('lib/pdf.min.js',()=>window.pdfjsLib);pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+  for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),tc=await pg.getTextContent();
+   const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5]})).sort((a,b)=>(b.y-a.y)||(a.x-b.x));
+   const rows=[];let cur=null;it.forEach(i=>{if(!cur||Math.abs(cur.y-i.y)>3){cur={y:i.y,p:[]};rows.push(cur)}cur.p.push(i)});
+   out+=rows.map(r=>r.p.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ')).join('\n')+'\n'}return out}
+ if(ext==='docx'){await loadLib('lib/mammoth.browser.min.js',()=>window.mammoth);const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});return r.value}
+ if(/^(txt|text|csv|md)$/.test(ext))return await f.text();
+ throw new Error('Этот формат не читаю. Нужен PDF, Word (.docx) или текст. Фото программы — пришлите текстом.')}
+async function importFile(f){if(P.days.some(d=>d.stops.length)&&!confirm('Заменить текущий план программой из файла?'))return;toast('Читаю программу…');
+ try{const t=await fileText(f);const r=parseItin(t);
+  if(!r.days.length){alertBox('В программе не нашёл дней по Кыргызстану.','Проверено дней: '+r.skip.length+'. Если там есть Кыргызстан — пришлите файл Claude, он научит карту понимать такие программы.');return}
+  P={name:f.name.replace(/\.[^.]+$/,'').slice(0,80),days:r.days.map(d=>({stops:d.stops,pk:d.pk,src:d.src})),skip:r.skip.slice(0,12)};cur=0;alt=null;
+  render(true);toast('Готово: '+r.days.length+' дн. по Кыргызстану из программы')}
+ catch(e){alertBox('Не получилось прочитать файл',String(e&&e.message||e))}}
+function alertBox(t,s){openSheet('📥 Программа','<div class="pl-sum">'+esc(t)+'<small>'+esc(s)+'</small></div><div class="pl-btns"><button class="pri" id="plBack">← К плану</button></div>');$('#plBack').onclick=()=>render()}
 
 /* ---------- 🖼 картинка PNG для гида и водителя ---------- */
 async function makePng(RR){
