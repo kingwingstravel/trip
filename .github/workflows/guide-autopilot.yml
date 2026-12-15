@@ -37,3 +37,13 @@ jobs:
           GUIDE_FEED: ${{ secrets.GUIDE_FEED }}
           ONLY_ID: ${{ inputs.only }}
         run: python3 tools/autopilot/autoguide.py ${{ inputs.check && '--check' || '' }} ${{ inputs.force && '--force' || '' }}
+      # 16.12.2026: расписание «каждые 5 минут» (rooming-clean.yml) GitHub выполняет редко — здесь ещё один шанс забрать очередь бота
+      # (чистый руминг для гостиницы и видео для запасного робота рилсов). Ошибка здесь не мешает путеводителям.
+      - name: Bot queue (rooming clean + reels)
+        if: ${{ always() && !inputs.check }}
+        continue-on-error: true
+        env:
+          GUIDE_FEED: ${{ secrets.GUIDE_FEED }}
+        run: |
+          pip install -q requests 'pymupdf==1.24.*'
+          python tools/rooming/run_queue.py
