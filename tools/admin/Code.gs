@@ -954,9 +954,29 @@ var OPS_MONTHS = ['January','February','March','April','May','June','July','Augu
 function opsStage_(name) { var n = String(name).toLowerCase(); return /complet/.test(n) ? 'done' : /confirm/.test(n) ? 'ok' : /quot|draft/.test(n) ? 'skip' : ''; }
 function opsIsMonth_(name) { var n = String(name).trim(); return mon_(n) >= 0 && n.replace(/[^A-Za-zА-Яа-я]/g, '').length <= 9 && !/\d/.test(n); }
 function opsRoot_(name) { var it = DriveApp.getFoldersByName(name), best = null; while (it.hasNext()) { var f = it.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; } return best; }
+// v42 (16.12.2026): список групп лежит в кэше 6 часов (кусками — без лимита 100 КБ), робот opsWarm обновляет его каждые 30 минут.
+// Раньше кэш жил 5 минут → почти каждое открытие «Операционки» заново обходило весь Диск (1–3 минуты).
+function opsCachePut_(out) {
+  var c = CacheService.getScriptCache(), s = JSON.stringify(out), n = Math.ceil(s.length / 30000) || 1, m = {};
+  for (var i = 0; i < n; i++) m['ops1_' + i] = s.substr(i * 30000, 30000);
+  m['ops1'] = '#' + n;
+  c.putAll(m, 21600);
+}
+function opsCacheGet_() {
+  var c = CacheService.getScriptCache(), h = c.get('ops1'); if (!h) return null;
+  if (h.charAt(0) !== '#') { try { return JSON.parse(h); } catch (e) { return null; } }
+  var n = +h.slice(1), keys = [], i; for (i = 0; i < n; i++) keys.push('ops1_' + i);
+  var got = c.getAll(keys), s = ''; for (i = 0; i < n; i++) { if (got[keys[i]] == null) return null; s += got[keys[i]]; }
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+/** Правит список в кэше на месте (перенос, новая группа) — без нового обхода Диска. Кэша нет — ничего не делает. */
+function opsCacheEdit_(fn) {
+  try { var a = opsCacheGet_(); if (!a) return; a = fn(a) || a;
+    a.sort(function (x, y) { return (x.start || 9e15) - (y.start || 9e15) || x.name.localeCompare(y.name); }); opsCachePut_(a);
+  } catch (e) { CacheService.getScriptCache().remove('ops1'); }
+}
 function scanOps_(fresh) {
-  var c = CacheService.getScriptCache();
-  if (!fresh) { var h = c.get('ops1'); if (h) return JSON.parse(h); }
+  if (!fresh) { var h = opsCacheGet_(); if (h) return h; }
   var out = [];
   OPS_ROOTS.forEach(function (R) {
     var root = opsRoot_(R.name); if (!root) return;
@@ -983,7 +1003,7 @@ function scanOps_(fresh) {
     })(root, [], 0);
   });
   out.sort(function (a, b) { return (a.start || 9e15) - (b.start || 9e15) || a.name.localeCompare(b.name); });
-  try { c.put('ops1', JSON.stringify(out), 300); } catch (e) {}
+  try { opsCachePut_(out); } catch (e) {}
   return out;
 }
 // Даты группы: из названия папки, иначе из таблицы «Путеводитель» в папке группы (кэш в свойствах)
@@ -1015,8 +1035,9 @@ function api_ops(fresh) {
     g.over = g.stage === 'ok' && g.end && g.end < T; });           // тур закончился, а папка ещё в Confirmed → плашка «перенести»
   // v20.4 (владелец 06.12 01:53): дата прошла, а группа в Confirmed → сама уходит в Completed. В Операционке её нет.
   var moved = opsAutoComplete_(all);
-  if (moved.length) { all = scanOps_(true).map(opsDates_); all.forEach(function (g) { g.now = g.stage === 'ok' && g.start && g.start <= T + 864e5 - 1 && g.end >= T; g.over = false; }); }
+  if (moved.length) { all = scanOps_().map(opsDates_); all.forEach(function (g) { g.now = g.stage === 'ok' && g.start && g.start <= T + 864e5 - 1 && g.end >= T; g.over = false; }); }
   try { opsEnsureTrigger_(); } catch (e) {}
+  try { opsEnsureWarm_(); } catch (e) {}
   return { at: Date.now(), moved: moved, work: all.filter(function (g) { return g.stage === 'ok'; }), done: all.filter(function (g) { return g.stage === 'done'; }) };
 }
 /** Группы, у которых последняя дата тура раньше сегодняшнего дня, переносит из Confirmed в Completed (тот же месяц). */
@@ -1030,6 +1051,14 @@ function opsAutoComplete_(all) {
 }
 /** Раз в сутки (≈03:40) — то же самое, даже если админку не открывали. */
 function opsAutoDaily() { opsAutoComplete_(); }
+/** v42: каждые 30 минут робот сам обходит Диск, переносит закончившиеся туры и кладёт свежий список в кэш — админка открывается сразу. Без Claude. */
+function opsWarm() { opsAutoComplete_(scanOps_(true).map(opsDates_)); }
+function opsEnsureWarm_() {
+  var P = PropertiesService.getScriptProperties(); if (P.getProperty('opsWarmTrig')) return;
+  var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'opsWarm'; });
+  if (!has) ScriptApp.newTrigger('opsWarm').timeBased().everyMinutes(30).create();
+  P.setProperty('opsWarmTrig', '1');
+}
 function opsEnsureTrigger_() {
   var P = PropertiesService.getScriptProperties(); if (P.getProperty('opsAutoTrig')) return;
   var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'opsAutoDaily'; });
@@ -1038,7 +1067,8 @@ function opsEnsureTrigger_() {
 }
 // «Перенести в Completed»: <…>/N. Confirmed/<Месяц>/<группа> → <…>/M. Completed/<Месяц>/<группа>. Ничего не удаляется.
 function api_opsComplete(id) {
-  var g = scanOps_(true).filter(function (x) { return x.id === id; })[0];
+  var g = scanOps_().filter(function (x) { return x.id === id; })[0];
+  if (!g || g.stage !== 'ok') g = scanOps_(true).filter(function (x) { return x.id === id; })[0];
   if (!g || g.stage !== 'ok') throw new Error('Группа не найдена в Confirmed');
   return opsMove_(g);
 }
@@ -1049,7 +1079,8 @@ function opsMove_(g) {   // v20.5: перенос без повторного о
   if (!done) done = base.createFolder((nums.length ? Math.max.apply(null, nums) + 1 : 2) + '. Completed');   // как у Sanjar: «2. Completed»
   var mIt = done.getFoldersByName(g.month), mf = mIt.hasNext() ? mIt.next() : done.createFolder(g.month);
   DriveApp.getFolderById(g.id).moveTo(mf);
-  CacheService.getScriptCache().remove('ops1');
+  var dn = done.getName(), di = done.getId(), mi = mf.getId();
+  opsCacheEdit_(function (a) { a.forEach(function (x) { if (x.id === g.id) { x.stage = 'done'; x.stageName = dn; x.stageId = di; x.monthId = mi; } }); });
   return { ok: true, to: done.getName() + ' / ' + g.month };
 }
 // «＋ Новая группа»: создаёт папку группы в Confirmed / <Месяц> с подпапками по стандарту владельца
@@ -1059,14 +1090,21 @@ function api_opsNewGroup(o) {
   var one = function (parent, nm, rx) { var it = parent.getFolders(); while (it.hasNext()) { var f = it.next(); if ((rx || new RegExp('^' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i')).test(f.getName().trim())) return f; } return parent.createFolder(nm); };
   var yr = String(o.year || new Date().getFullYear()), mon = OPS_MONTHS[+o.m0] || OPS_MONTHS[new Date().getMonth()];
   var who = String(o.who || '').trim(); if (!who) throw new Error('Не выбран ' + (o.kind === 'B2C' ? 'страна' : 'партнёр'));
-  var base = o.kind === 'B2C' ? one(one(root, yr), who) : one(one(root, who), yr);
+  var whoF = o.kind === 'B2C' ? one(one(root, yr), who) : one(root, who);
+  var base = o.kind === 'B2C' ? whoF : one(whoF, yr);
   var conf = one(base, '1. Confirmed', /confirm/i), mf = one(conf, mon, new RegExp('^' + mon.slice(0, 3), 'i'));
   if (mf.getFoldersByName(name).hasNext()) throw new Error('Такая группа уже есть');
   var g = mf.createFolder(name);
   if (o.kind === 'B2C') { g.createFolder('From Client'); g.createFolder('Personal'); }
   else { g.createFolder('From ' + who.replace(/\s+(bb|aka bb)$/i, function (s) { return /aka/i.test(s) ? ' aka' : ''; })); g.createFolder('Quotation');
     var h = g.createFolder('Personal').createFolder('Hotel'); h.createFolder('Directly from hotel'); h.createFolder('Modified'); }
-  CacheService.getScriptCache().remove('ops1');
+  try {
+    var nm0 = mon_(mf.getName()), ndd = datesFromName_(name, +yr || new Date().getFullYear(), nm0);
+    var rec = { id: g.getId(), name: name, kind: o.kind === 'B2C' ? 'B2C' : 'B2B', who: whoF.getName(), year: +yr || 0, month: mf.getName(), m0: nm0,
+      stage: 'ok', stageName: conf.getName(), stageId: conf.getId(), monthId: mf.getId(),
+      start: ndd ? ndd.start.getTime() : 0, end: ndd ? ndd.end.getTime() : 0, folder: g.getUrl(), upd: Date.now() };
+    opsCacheEdit_(function (a) { a.push(rec); });
+  } catch (e) { CacheService.getScriptCache().remove('ops1'); }
   return { ok: true, id: g.getId(), url: g.getUrl(), path: [o.kind === 'B2C' ? '2. b2c' : '1.b2b'].concat(o.kind === 'B2C' ? [yr, who] : [who, yr]).concat([conf.getName(), mf.getName(), name]).join(' / ') };
 }
 // Карточка группы в «Операционке»: руминг, питание, водитель — из бота (тем же расчётом, что в боте), расчёты — из таблицы бота
