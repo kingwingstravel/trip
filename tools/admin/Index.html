@@ -1335,8 +1335,8 @@ function invDraw(cv,m,sec,AS){const logo=AS&&AS.logo,seal=AS&&AS.seal;const S=cv
  ros(38,255,17,[[.88,.11,n2,9]],C.navy,.07,.9);ros(38,255,17,[[.62,.12,n1,8]],C.gold,.085,1);ros(38,255,17,[[.38,.09,n3+5,7]],C.navy,.07,.8);
  c.beginPath();c.arc(38*S,255*S,4.6*S,0,7);c.fillStyle='#fff';c.fill();c.strokeStyle=C.navy;c.lineWidth=.25*S;c.stroke();T('KW',38,256.5,F(11.6,'s',700),C.navy,{al:'c'});
  LAB('Control code',59,249.5);T(code,59,255.1,F(10,'m',700),C.navy,{ls:.06});T('Unique to this invoice: number,',59,259.4,F(7.2,'i'),C.mut);T('date and amount.',59,262.5,F(7.2,'i'),C.mut);
- line(118,259,192,259,C.ink,.25);T(INV_FROM[0],118,263.6,F(9.4,'i',600),C.ink);T('Authorised signature and seal',118,267.2,F(7.4,'i'),C.mut);
- if(m.seal&&seal){const R=19.5,a=(-10+rnd()*8)*Math.PI/180;c.save();c.translate(171*S,257*S);c.rotate(a);c.globalAlpha=.9;c.drawImage(seal,-R*S,-R*S,2*R*S,2*R*S);c.restore();c.globalAlpha=1}
+ if(m.seal){line(118,259,192,259,C.ink,.25);T(INV_FROM[0],118,263.6,F(9.4,'i',600),C.ink);T('Authorised signature and seal',118,267.2,F(7.4,'i'),C.mut)}
+ if(m.seal&&seal){const R=17.5,a=(-10+rnd()*8)*Math.PI/180;c.save();c.translate(174*S,256.5*S);c.rotate(a);c.globalAlpha=.9;c.drawImage(seal,-R*S,-R*S,2*R*S,2*R*S);c.restore();c.globalAlpha=1}
  // низ
  T('King Wings Travel',18,282.4,F(7.4,'i',600),C.navy);T(' · Central Asia DMC',18+W('King Wings Travel',F(7.4,'i',600))/S,282.4,F(7.4,'i'),C.mut);T('www.kingwingstravel-dmc.com',105,282.4,F(7.4,'i'),C.mut,{al:'c'});T('Page 1 of 1',192,282.4,F(7.4,'i'),C.mut,{al:'r'});
  line(18,287.6,192,287.6,C.navy,.2);c.save();c.beginPath();c.rect(18*S,287.8*S,174*S,3*S);c.clip();c.font=(1.25*S).toFixed(2)+'px Inter, Arial, sans-serif';c.fillStyle=C.navy;c.globalAlpha=.7;let bx=18*S;while(bx<192*S){for(const ch of mt){c.fillText(ch,bx,289.6*S);bx+=c.measureText(ch).width+.12*S}}c.restore();c.globalAlpha=1}
@@ -1377,7 +1377,7 @@ async function invDlg(o){const x=o.bk,g=o.g;if(!x)return toast('Сначала �
   <button class="btn" id="iv_add">＋ Своя строка</button>
   ${inp('iv_n','Не включено (Not included)',m.notIncl)}${inp('iv_p','Оплата (Payment)',m.payment)}
   <div class="kv" style="margin-top:10px"><label class="sw"><input type="checkbox" id="iv_l" ${m.logo?'checked':''}><span></span></label><b style="flex:1">Логотип King Wings</b></div>
-  <div class="kv"><label class="sw"><input type="checkbox" id="iv_se" ${m.seal?'checked':''}><span></span></label><b style="flex:1">Печать King Wings Travel LLC</b></div>
+  <div class="kv"><label class="sw"><input type="checkbox" id="iv_se" ${m.seal?'checked':''}><span></span></label><div style="flex:1;min-width:0"><b>Подпись и печать</b><br><small style="color:var(--muted)">выключить — исчезнет весь блок: печать, линия, «King Wings Travel LLC», «Authorised signature and seal»</small></div></div>
   <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="btn main" id="iv_s">💾 Сохранить PDF в папку группы</button><button class="btn" id="iv_dl">⬇ Скачать PDF</button><button class="btn ghost" id="iv_r">↺ Как в калькуляторе</button></div>
   <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Рисунок линий и контрольный код у каждого инвойса свои — они считаются из номера, даты и суммы.</p>
  </div></div>`);
