@@ -1,4 +1,4 @@
-name: Rooming clean (bot queue)
+name: Rooming clean + reels (bot queue)
 on:
   workflow_dispatch:
   schedule: [{ cron: '*/5 * * * *' }]
@@ -7,7 +7,7 @@ permissions: { contents: read }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

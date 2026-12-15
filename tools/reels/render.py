@@ -1,0 +1,223 @@
+"""Рилс с хуками из фото — без Claude (16.12.2026).
+Схема владельца (claude/reels-new-scheme-2026-12-14): первые 2 с — самый сильный кадр + крупный текст на бахаса;
+смена кадра каждые 1,2–1,3 с, лёгкий зум / панорама, белая вспышка на стыке; конец — «Mau bawa grup ke sini?» + жёлтая
+плашка «Tulis HARGA di DM». 1080×1920, 30 кадров/с, без музыки (тихая дорожка), текст в безопасной зоне y 300–1450.
+
+Вызов из tools/rooming/run_queue.py (очередь бота, ключ reels) или вручную:
+    python tools/reels/render.py job.json out.mp4
+job = {"hook": "...", "lines": ["...", ...], "photos": [{"n": "01.jpg", "b64": "..."} или {"path": "..."}]}
+"""
+import base64, io, json, os, re, shutil, subprocess, sys
+import cv2, numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+W, H, FPS = 1080, 1920, 30
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONT = os.path.join(HERE, 'Montserrat-ExtraBold.ttf')
+YELLOW = (255, 212, 0)
+HANDLE = '@king_wings_travel'
+END_Q = 'Mau bawa grup ke sini?'
+END_CTA = 'Tulis HARGA di DM'
+SAFE_TOP, SAFE_BOTTOM = 300, 1450
+
+
+def clean(t, n=60):
+    """Только буквы, которые есть в шрифте (без эмодзи), одна строка."""
+    t = re.sub(r'\s+', ' ', str(t or '')).strip()
+    t = ''.join(c for c in t if 31 < ord(c) < 0x250 or c in '–—’‘“”…')
+    return t[:n].strip()
+
+
+def font(size):
+    return ImageFont.truetype(FONT, size)
+
+
+def wrap(draw, text, fnt, maxw):
+    words, lines, cur = text.split(' '), [], ''
+    for w in words:
+        t = (cur + ' ' + w).strip()
+        if draw.textlength(t, font=fnt) <= maxw or not cur:
+            cur = t
+        else:
+            lines.append(cur); cur = w
+    if cur: lines.append(cur)
+    return lines
+
+
+def fit(text, size, maxw, maxlines, minsize=56):
+    d = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
+    while True:
+        f = font(size); ls = wrap(d, text, f, maxw)
+        if (len(ls) <= maxlines and all(d.textlength(l, font=f) <= maxw for l in ls)) or size <= minsize:
+            mw = maxw                         # выровнять строки по длине (без «висячего» слова)
+            while len(ls) > 1 and mw > 300:
+                t = wrap(d, text, f, mw - 30)
+                if len(t) != len(ls) or any(d.textlength(l, font=f) > mw - 30 for l in t): break
+                ls, mw = t, mw - 30
+            return f, ls
+        size -= 6
+
+
+def text_block(layer, text, cy, size, maxlines=3, fill=(255, 255, 255), stroke=9):
+    """Белый текст с чёрной обводкой, по центру, середина блока на высоте cy."""
+    d = ImageDraw.Draw(layer)
+    f, ls = fit(text, size, W - 150, maxlines)
+    lh = int(f.size * 1.14); y = int(cy - lh * len(ls) / 2)
+    y = max(SAFE_TOP, min(y, SAFE_BOTTOM - lh * len(ls)))
+    for l in ls:
+        w = d.textlength(l, font=f)
+        d.text(((W - w) / 2, y), l, font=f, fill=fill + (255,), stroke_width=stroke, stroke_fill=(0, 0, 0, 255))
+        y += lh
+    return layer
+
+
+def plate(layer, text, cy, size=84):
+    d = ImageDraw.Draw(layer)
+    f, ls = fit(text, size, W - 260, 1)
+    t = ls[0]; w = d.textlength(t, font=f); px, py = 52, 30
+    box = [(W - w) / 2 - px, cy - f.size / 2 - py, (W + w) / 2 + px, cy + f.size / 2 + py]
+    d.rounded_rectangle(box, radius=28, fill=YELLOW + (255,))
+    bb = d.textbbox((0, 0), t, font=f)
+    d.text(((W - w) / 2, cy - (bb[1] + bb[3]) / 2), t, font=f, fill=(17, 17, 17, 255))
+    return layer
+
+
+def new_layer(dark=0):
+    return Image.new('RGBA', (W, H), (0, 0, 0, int(255 * dark)))
+
+
+def handle(layer):
+    d = ImageDraw.Draw(layer); f = font(40); w = d.textlength(HANDLE, font=f)
+    d.text(((W - w) / 2, SAFE_TOP + 10), HANDLE, font=f, fill=(255, 255, 255, 235), stroke_width=4, stroke_fill=(0, 0, 0, 200))
+    return layer
+
+
+def prep(layer):
+    """RGBA-слой PIL → (BGR с умноженной альфой, 255-альфа ×3) для быстрого наложения в uint8."""
+    a = np.asarray(layer, dtype=np.uint8)
+    al = a[:, :, 3]
+    if not al.any(): return None
+    bgr = cv2.cvtColor(a[:, :, :3], cv2.COLOR_RGB2BGR)
+    al3 = cv2.merge([al, al, al])
+    pm = cv2.multiply(bgr, al3, scale=1 / 255.0)
+    return pm, cv2.bitwise_not(al3)
+
+
+def over(frame, ov, k=1.0):
+    if ov is None or k <= 0: return frame
+    pm, inv = ov
+    if k < 1:
+        pm = cv2.convertScaleAbs(pm, alpha=k)
+        inv = cv2.bitwise_not(cv2.convertScaleAbs(cv2.bitwise_not(inv), alpha=k))
+    return cv2.add(cv2.multiply(frame, inv, scale=1 / 255.0), pm)
+
+
+def load(p):
+    if p.get('b64'):
+        im = Image.open(io.BytesIO(base64.b64decode(p['b64'])))
+    else:
+        im = Image.open(p['path'])
+    im = ImageOps.exif_transpose(im).convert('RGB')
+    a = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
+    h, w = a.shape[:2]
+    CW, CH = round(W * 1.10), round(H * 1.10)   # запас на зум
+    s = max(CW / w, CH / h)
+    cov = cv2.resize(a, (max(CW, round(w * s)), max(CH, round(h * s))), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC)
+    if w / h < 0.80:                        # вертикальное фото — на весь экран (небольшая панорама, если шире 9:16)
+        return cov
+    # горизонтальное / квадратное: всё фото целиком по ширине, фон — оно же, размытое и затемнённое (люди по краям не обрезаются)
+    x0, y0 = (cov.shape[1] - CW) // 2, (cov.shape[0] - CH) // 2
+    bg = cov[y0:y0 + CH, x0:x0 + CW]
+    small = cv2.GaussianBlur(cv2.resize(bg, (CW // 4, CH // 4), interpolation=cv2.INTER_AREA), (0, 0), 9)
+    bg = cv2.convertScaleAbs(cv2.resize(small, (CW, CH), interpolation=cv2.INTER_LINEAR), alpha=0.55)
+    fh = round(h * CW / w)
+    fg = cv2.resize(a, (CW, fh), interpolation=cv2.INTER_AREA if CW < w else cv2.INTER_CUBIC)
+    y = max(0, min(CH - fh, round((CH - fh) * 0.46)))
+    bg[y:y + fh] = fg[:CH - y]
+    return bg
+
+
+def shot(img, t, i):
+    """Кадр в момент t∈[0,1]: вертикальное фото — медленный зум, горизонтальное — панорама."""
+    h, w = img.shape[:2]
+    e = t * t * (3 - 2 * t)                 # плавно
+    zin = i % 2 == 0
+    z = 1.0 + 0.085 * (e if zin else 1 - e)
+    cw, ch = W * 1.10 / z, H * 1.10 / z
+    cw, ch = min(cw, w), min(ch, h)
+    spare = w - cw
+    if spare > 40:                          # есть куда ехать по горизонтали
+        lo, hi = 0.5 - min(0.5, 0.30), 0.5 + min(0.5, 0.30)
+        f = lo + (hi - lo) * (e if i % 4 < 2 else 1 - e)
+        x0 = spare * f
+    else:
+        x0 = spare / 2
+    y0 = (h - ch) * 0.42
+    M = np.float32([[W / cw, 0, -x0 * W / cw], [0, H / ch, -y0 * H / ch]])
+    return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def ffmpeg_bin():
+    b = shutil.which('ffmpeg')
+    if b: return b
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def render(job, out, kbps=3300):
+    photos = [p for p in job.get('photos', []) if p.get('b64') or p.get('path')][:8]
+    if len(photos) < 3: raise ValueError('мало фото: %d' % len(photos))
+    hook = clean(job.get('hook')) or 'Sudah pernah ke Asia Tengah?'
+    lines = [clean(x, 40) for x in (job.get('lines') or [])]
+    lines = [x for x in lines if x][:3]
+    imgs = [load(p) for p in photos]
+    n = len(imgs)
+    mid = 1.2 if n >= 7 else 1.3
+    durs = [2.0] + [mid] * (n - 2) + [2.6]
+
+    ov_handle = prep(handle(new_layer()))
+    ov_hook = prep(text_block(new_layer(0.22), hook, 640, 124, maxlines=4, stroke=11))
+    ov_line = {}
+    for k, txt in enumerate(lines):
+        idx = 2 + 2 * k                      # фото 3, 5, 7
+        if idx < n - 1: ov_line[idx] = prep(text_block(new_layer(), txt, 520, 88, maxlines=2))
+    end = new_layer(0.45)
+    text_block(end, END_Q, 800, 104, maxlines=3, stroke=10)
+    plate(end, END_CTA, 1090, 84)
+    d = ImageDraw.Draw(end); f = font(40); t = 'KING WINGS TRAVEL · Asia Tengah'; w = d.textlength(t, font=f)
+    d.text(((W - w) / 2, 1330), t, font=f, fill=(255, 255, 255, 235), stroke_width=4, stroke_fill=(0, 0, 0, 200))
+    ov_end = prep(end)
+    white = np.full((H, W, 3), 255, np.uint8)
+
+    cmd = [ffmpeg_bin(), '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '%dx%d' % (W, H), '-r', str(FPS), '-i', '-',
+           '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100', '-shortest',
+           '-c:v', 'libx264', '-preset', 'medium', '-b:v', '%dk' % kbps, '-maxrate', '%dk' % int(kbps * 1.15), '-bufsize', '%dk' % (kbps * 2),
+           '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-c:a', 'aac', '-b:a', '48k', out]
+    ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    total = 0
+    for i, img in enumerate(imgs):
+        nf = round(durs[i] * FPS)
+        for k in range(nf):
+            fr = shot(img, k / max(1, nf - 1), i)
+            if i == 0:
+                fr = over(fr, ov_hook, min(1.0, (k + 1) / 5))
+            elif i == n - 1:
+                fr = over(fr, ov_end, min(1.0, (k + 1) / 8))
+            elif i in ov_line:
+                fr = over(fr, ov_line[i], min(1.0, (k + 1) / 4))
+            if i < n - 1: fr = over(fr, ov_handle)
+            if i > 0 and k < 3:              # белая вспышка на стыке
+                a = (0.6, 0.35, 0.15)[k]
+                fr = cv2.addWeighted(fr, 1 - a, white, a, 0)
+            ff.stdin.write(fr.tobytes()); total += 1
+    ff.stdin.close()
+    if ff.wait() != 0: raise RuntimeError('ffmpeg не собрал видео')
+    size = os.path.getsize(out)
+    if size > 6_800_000 and kbps > 1800:      # держим файл лёгким
+        return render(job, out, kbps=int(kbps * 6_300_000 / size))
+    return {'seconds': round(total / FPS, 1), 'bytes': size, 'photos': n, 'hook': hook, 'lines': lines}
+
+
+if __name__ == '__main__':
+    job = json.load(open(sys.argv[1], encoding='utf-8'))
+    print(render(job, sys.argv[2]))

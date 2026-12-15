@@ -2,7 +2,7 @@
 Связь — через «KW автопилот путеводителей» (секрет GUIDE_FEED, уже есть): op=rcq / op=rcr, он пересылает боту.
 Если не уверены (нет текста или нет заголовка ROOMING LIST) — ошибка, бот попросит владельца почистить вручную.
 Excel и перепечатка — никогда."""
-import base64, json, os, re, sys, tempfile, urllib.parse, requests, pymupdf
+import base64, json, os, re, subprocess, sys, tempfile, urllib.parse, requests, pymupdf
 sys.path.insert(0, os.path.dirname(__file__))
 from clean_rooming import clean
 
@@ -31,5 +31,23 @@ for job in j.get('jobs', []):
         print('ok', job['j'], job.get('name'))
     except Exception as e:
         res['err'] = str(e)[:200]; print('err', job['j'], e)
+    r = requests.post(BASE, data=json.dumps(res), headers={'Content-Type': 'application/json'}, timeout=300)
+    print(' ->', r.status_code, r.text[:120])
+
+# 16.12.2026 (бот 4.124): запасной робот рилсов. Бот в том же ответе rcq отдаёт ключ reels: фото + хук от Gemini.
+# Здесь собираем видео с хуками (tools/reels/render.py) и возвращаем тем же путём (rcr, j = reel:<папка>).
+# Не получилось — шлём err: бот сразу отдаст владельцу запасной вариант «рилс из фото».
+for rj in j.get('reels') or []:
+    res = {'op': 'rcr', 'k': K, 'j': rj.get('j', '')}
+    try:
+        subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'opencv-python-headless', 'numpy', 'pillow>=10', 'imageio-ffmpeg'])
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'reels'))
+        from render import render
+        out = os.path.join(tempfile.mkdtemp(), 'video.mp4')
+        info = render(rj, out)
+        res['b64'] = base64.b64encode(open(out, 'rb').read()).decode()
+        print('reel ok', rj.get('j'), info)
+    except Exception as e:
+        res['err'] = str(e)[:200]; print('reel err', rj.get('j'), e)
     r = requests.post(BASE, data=json.dumps(res), headers={'Content-Type': 'application/json'}, timeout=300)
     print(' ->', r.status_code, r.text[:120])
