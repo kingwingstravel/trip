@@ -896,16 +896,17 @@ function mealText(x,d,k){const r=d.meals[k],t=d.trip,w=r.kind==='dinner'?'ужи
   '• Напитки: вода и чай включены, алкоголь за счёт гостей','• Оплата: наличными','',
   'Пришлите, пожалуйста, варианты меню и подтвердите бронь. Спасибо!','_King Wings Travel_'].join('\n')}
 function reqDlg(x,d,kind,k){let mode='check';const team=kind==='guide'||kind==='driver';const it=kind==='hotel'?d.hotels[k]:kind==='meal'?d.meals[k]:(kind==='guide'?d.guide:d.transport);
- const name=()=>team?`Заявка ${kind==='guide'?'гиду':'водителю'} — ${x.title||x.agent}`:kind==='hotel'?`Заявка отель — ${it.city}${it.name?' ('+it.name+')':''} — ${x.title||x.agent}`:`${it.date?it.date.slice(8,10)+' '+MONE[+it.date.slice(5,7)-1]+' '+it.date.slice(0,4):'?'} (${it.kind==='dinner'?'Ужин':'Обед'})${cCode(d.trip.country)?' '+cCode(d.trip.country):''}`;
+ const name=()=>team?`Заявка ${kind==='guide'?'гиду':'водителю'} — ${x.title||x.agent}`:kind==='hotel'?`Заявка отель — ${it.city||it.name||''}${it.city&&it.name?' ('+it.name+')':''} — ${x.title||x.agent}`:`${it.date?it.date.slice(8,10)+' '+MONE[+it.date.slice(5,7)-1]+' '+it.date.slice(0,4):'?'} (${it.kind==='dinner'?'Ужин':'Обед'})${cCode(d.trip.country)?' '+cCode(d.trip.country):''}`;
  const txt=()=>team?teamText(x,d,kind):kind==='hotel'?hotelText(x,d,k,mode):mealText(x,d,k);
  const miss=[];if(team){if(!d.days.length)miss.push('дни программы (📅 Программа)')}else if(!people(d.trip).all)miss.push('гости (🧳 Тур)');if(kind==='hotel'&&!it.rooms)miss.push('номера');if(kind==='hotel'&&(!it.in||!it.out))miss.push('даты заезда/выезда');if(kind==='meal'&&!it.place)miss.push('ресторан');
- dlg(`<h2>📨 ${team?(kind==='guide'?'Заявка гиду':'Заявка водителю'):kind==='hotel'?'Заявка в отель — '+esc(it.city):'Заявка в ресторан — '+dd(it.date)}</h2>
+ dlg(`<h2>📨 ${team?(kind==='guide'?'Заявка гиду':'Заявка водителю'):kind==='hotel'?'Заявка в отель — '+esc(it.city||it.name||''):'Заявка в ресторан — '+dd(it.date)}</h2>
  ${kind==='hotel'?`<div class="tabs"><button class="tab on" data-m="check">Проверка наличия и цены</button><button class="tab" data-m="book">Бронь</button></div>`:''}
  ${miss.length?`<p class="hint" style="color:#8A5B00">Не заполнено: ${miss.join(', ')} — в тексте стоит «?».</p>`:''}
  <textarea class="t" id="qt" style="min-height:300px;font-size:15px">${esc(txt())}</textarea>
  <p style="color:var(--muted);font-size:14px;margin:6px 0 0">Можно поправить текст прямо здесь. Имя агента и цены в заявку не попадают.</p>
- <div class="row" style="margin-top:12px"><button class="btn main" id="qc">Скопировать</button>${d.src?'<button class="btn" id="qs">💾 Сохранить в папку группы</button>':''}<span class="sp"></span><button class="btn ghost" onclick="close_()">Закрыть</button></div>`);
+ <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn main" id="qc">Скопировать</button><a class="btn wa2" id="qw" target="_blank" rel="noopener">🟢 В WhatsApp</a>${d.src?'<button class="btn" id="qs">💾 Сохранить в папку группы</button>':''}<span class="sp"></span><button class="btn ghost" onclick="close_()">Закрыть</button></div>`);
  $('#dlg').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$('#dlg').querySelectorAll('[data-m]').forEach(z=>z.classList.toggle('on',z===b));$('#qt').value=txt()});
+ $('#qw').onclick=()=>{$('#qw').href='https:\/\/wa.me/?text='+encodeURIComponent($('#qt').value)};
  $('#qc').onclick=async()=>{try{await navigator.clipboard.writeText($('#qt').value)}catch(e){$('#qt').select();document.execCommand('copy')}toast('Скопировано ✓ Вставьте в WhatsApp или письмо')};
  if($('#qs'))$('#qs').onclick=async()=>{$('#qs').disabled=true;try{const r=await call('api_saveRequest',x.id,team?'team':kind==='hotel'?'hotel':'meal',name(),$('#qt').value);toast('Сохранено в Personal / '+(team?'Transport & Guides':kind==='hotel'?'Hotel':'Restaurant')+' ✓');$('#qs').outerHTML=`<a class="btn" href="${esc(r.folder)}" target="_blank">Открыть папку ↗</a>`}catch(e){err(e);$('#qs').disabled=false}}}
 
@@ -1099,6 +1100,9 @@ async function vOpsG(id){
  x.bk=await bkP;ogDraw(x)}
 function ogDraw(x){
  const g=x.g,b=x.bot||{},rm=b.rm||{},meals=b.meals||[],dr=b.dr||[],mo=x.money,T=Date.now();
+ // v43 (16.12.2026, владелец): нет путеводителя — карточка сама берёт отели, комнаты, «питания нет», «гид-водитель» из калькулятора группы
+ if(x.bk&&x.calc&&!x.calcDone){x.calcDone=1;const ch=calcApply(x.bk,x.calc);if(ch.length)call('api_bookingSave',x.bk,'Из калькулятора: '+ch.join(', ')).then(()=>{BK=null;toast('🧮 Из калькулятора: '+ch.join(', '))}).catch(e=>console.error(e))}
+ const d0=x.bk?bkD(x.bk):null,na0=(d0&&d0.na)||{};
  const tag=g.kind==='B2C'?'<span class="tg c" style="margin:0 8px 0 0">B2C</span>':'';
  const stLine=g.stage==='done'?['📦 Completed','#F1F3F7','var(--muted)']:g.now?['● В туре','#E3F5EC','var(--ok)']:g.over?['⏳ Тур закончился','#FFF4DA','#8A5B00']:['● Confirmed','#E7EEF9','var(--blue)'];
  let h=`<div class="card"><div class="row hdr" style="align-items:flex-start"><div style="flex:1;min-width:0"><h1 style="margin:0">${esc(g.name)}</h1><p style="margin:2px 0 0;color:var(--muted)">${tag}${esc(g.kind)} · ${esc(g.who)} · ${esc(g.stageName)} / ${esc(g.month)}${rng(g)?' · '+rng(g):''}</p></div>
@@ -1109,7 +1113,10 @@ function ogDraw(x){
  else if(!x.bot||!x.bot.ok)h+=`<div class="card" style="margin-top:14px;background:#FCE8E6;color:var(--bad)"><b>Бот не ответил.</b> ${esc(x.botErr||(x.bot&&x.bot.e)||'')} Откройте ещё раз через минуту.</div>`;
  // 🛏 Руминг
  RMF=[];let R='';
- if(rm.none||!rm.steps)R=`<div class="card bk"><h2>🛏 Руминг</h2><p style="color:var(--muted)">В боте руминга по этой группе ещё нет. Перешлите рум-лист партнёра в Ops-бот → «🛏 Руминг».</p></div>`;
+ if(rm.none||!rm.steps)R=`<div class="card bk"><h2>🛏 Руминг</h2>
+  ${d0&&d0.rooms?`<div class="kv"><div style="flex:none">Комнаты</div><div style="flex:1;min-width:0;text-align:right;overflow-wrap:anywhere"><b>${esc(d0.rooms)}</b><br><small style="color:var(--muted)">${d0.roomsSrc==='calc'?'из калькулятора':'вписано вручную'}</small></div></div>`:''}
+  ${d0?`<button class="btn${d0.rooms?'':' main'}" data-a="rooms" style="margin-top:10px">✎ ${d0.rooms?'Изменить комнаты':'Вписать комнаты'}</button>`:''}
+  <p style="color:var(--muted);font-size:14px;margin:10px 0 0">Партнёр сказал комнаты словами — впишите здесь. Список гостей по именам — только рум-лист партнёра (PDF): перешлите его в Ops-бот → «🛏 Руминг».</p></div>`;
  else R=`<div class="card bk"><div class="row"><h2 style="margin:0">🛏 Руминг</h2><span class="sp"></span><span class="pill ${rm.done===rm.steps.length?'ok':'warn'}">${rm.done} из ${rm.steps.length}</span></div>
   ${rm.next?`<div class="next"><small>👇 Следующий шаг</small><b>${esc(rm.next)}</b></div>`:'<div class="next" style="background:#E3F5EC;border-color:#A8DCC0"><b style="color:var(--ok)">🎉 Все шаги сделаны</b></div>'}
   ${rm.steps.map((s,i)=>`<details class="sd"><summary class="st"><span class="n ${s[0]?'y':'o'}">${i+1}</span><div>${esc(s[1])}</div><em>${esc(s[2])}</em><i class="chv">›</i></summary><div class="sdb">${rmDet(rm.det&&rm.det[i])}</div></details>`).join('')}
@@ -1118,8 +1125,8 @@ function ogDraw(x){
  // 🍽 Питание
  const tot=meals.reduce((s,y)=>s+(+y.tot||0),0);
  const P=`<div class="card bk"><div class="row"><h2 style="margin:0">🍽 Питание</h2><span class="sp"></span><span class="pill ${meals.length?'ok':'off'}">${meals.length} ${meals.length===1?'заказ':meals.length<5&&meals.length?'заказа':'заказов'}</span></div>
-  ${meals.length?meals.map((y,mi)=>{const d=new Date(y.date+'T00:00:00');return `<div class="ml${mi&&meals[mi-1].date!==y.date?' nd':''}"><div class="d"><b>${y.date.slice(8,10)}.${y.date.slice(5,7)}</b><br><small>${['вс','пн','вт','ср','чт','пт','сб'][d.getDay()]} · ${esc(y.meal.toLowerCase())}</small></div><div class="w">${esc(y.rest)}<br><small style="color:var(--muted)">${y.pax?esc(y.pax)+' гостей · ':''}${y.time?esc(y.time)+' · ':''}${y.tables>1?y.tables+' стола · ':''}${y.photos?'📷 меню от ресторана: '+y.photos.map((p,i)=>`<a href="${esc(p.u)}" target="_blank" rel="noopener">фото ${i+1}</a>`).join(', '):y.pdf?'PDF в папке':'без PDF'}</small></div><div class="s">${y.photos&&!y.tot?'📷':nmo(y.tot)+' ₸'}</div>${y.id&&!y.photos?`<div class="sv"><small>${y.gn?'<b>Группа '+y.gn+'</b> · ':''}Подача:</small>${SVB.map(z=>`<button data-sv="${esc(y.id)}|${z[0]}" class="${(y.serve||'arr')===z[0]?'on':''}">${z[1]}</button>`).join('')}</div>`:''}</div>`}).join('')+`<div class="tot"><span>Итого</span><span>${nmo(tot)} ₸</span></div>`:'<p style="color:var(--muted)">Заказов ещё нет.</p>'}
-  <div class="btns"><a class="btn dark" href="https:\/\/trip.kingwingstravel-dmc.com/menu/" target="_blank">✏️ Открыть сайт меню</a></div></div>`;
+  ${meals.length?meals.map((y,mi)=>{const d=new Date(y.date+'T00:00:00');return `<div class="ml${mi&&meals[mi-1].date!==y.date?' nd':''}"><div class="d"><b>${y.date.slice(8,10)}.${y.date.slice(5,7)}</b><br><small>${['вс','пн','вт','ср','чт','пт','сб'][d.getDay()]} · ${esc(y.meal.toLowerCase())}</small></div><div class="w">${esc(y.rest)}<br><small style="color:var(--muted)">${y.pax?esc(y.pax)+' гостей · ':''}${y.time?esc(y.time)+' · ':''}${y.tables>1?y.tables+' стола · ':''}${y.photos?'📷 меню от ресторана: '+y.photos.map((p,i)=>`<a href="${esc(p.u)}" target="_blank" rel="noopener">фото ${i+1}</a>`).join(', '):y.pdf?'PDF в папке':'без PDF'}</small></div><div class="s">${y.photos&&!y.tot?'📷':nmo(y.tot)+' ₸'}</div>${y.id&&!y.photos?`<div class="sv"><small>${y.gn?'<b>Группа '+y.gn+'</b> · ':''}Подача:</small>${SVB.map(z=>`<button data-sv="${esc(y.id)}|${z[0]}" class="${(y.serve||'arr')===z[0]?'on':''}">${z[1]}</button>`).join('')}</div>`:''}</div>`}).join('')+`<div class="tot"><span>Итого</span><span>${nmo(tot)} ₸</span></div>`:na0.meals?'<div class="next" style="background:#E3F5EC;border-color:#A8DCC0"><b style="color:var(--ok)">✓ Питания нет — не включено</b></div>':'<p style="color:var(--muted)">Заказов ещё нет.</p>'}
+  <div class="btns">${na0.meals&&!meals.length?'':'<a class="btn dark" href="https:\/\/trip.kingwingstravel-dmc.com/menu/" target="_blank">✏️ Открыть сайт меню</a>'}${d0&&!meals.length?`<button class="btn" data-nak="meals">${na0.meals?'↩ Питание нужно':'🚫 Питания нет'}</button>`:''}</div></div>`;
  // 🚌 Водителю
  const V=`<div class="card bk"><div class="row"><h2 style="margin:0">🚌 Водителю</h2><span class="sp"></span>${dr.length>1?`<select class="t" id="drs" style="width:auto;padding:6px 10px">${dr.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select>`:dr.length?`<span class="pill">${esc(dr[0].name)}</span>`:''}</div>
   ${dr.length?`<p style="margin:4px 0 10px;color:var(--muted)">Маршрут собирается сам из программы и отелей.</p><div class="wa" id="drt"></div><div class="btns"><button class="btn" id="drc">📋 Скопировать</button><a class="btn wa2" id="drw" target="_blank">🟢 В WhatsApp</a></div><p style="color:var(--muted);font-size:13px;margin:8px 0 0">Другие языки водителю — в боте «🚌 Водителю».</p>`:'<p style="color:var(--muted)">Маршрута нет — нет таблицы «Путеводитель».</p>'}</div>`;
@@ -1131,7 +1138,7 @@ function ogDraw(x){
   <div class="kv"><div>Ждут подтверждения</div><div>${mo&&mo.wait?`<span class="pill warn">${mo.wait}</span>`:'<span class="pill off">нет</span>'}</div></div>
   ${(x.quotes||[]).length?`<p style="margin:10px 0 0;font-size:14px">${x.quotes.map(q=>`<a href="${esc(q.url)}" target="_blank">${esc(q.name)}</a>`).join('<br>')}</p>`:''}
   <p style="margin:10px 0 0;color:var(--muted);font-size:14px">Записи вносятся только в боте — там их подтверждает партнёр.</p></div>`;
- b.itf=x.itf;const K=bkParts(x.bk,b,g);
+ b.itf=x.itf;b.calc=x.calc;const K=bkParts(x.bk,b,g);
  h+=K.ready+`<div class="ops">`+R+K.trip+K.prog+K.hotels+P+K.team+V+K.docs+K.guide+K.grp+`</div>`;
  $('#ogc').innerHTML=h;
  document.querySelectorAll('[data-sv]').forEach(bt=>bt.onclick=()=>svSet(x,bt));
@@ -1149,7 +1156,7 @@ function ogDraw(x){
 const RDY=[['itin','📋 Итинерари'],['rooming','🛏 Руминг'],['hotel','🏨 Отели'],['driver','🚌 Водитель'],['meals','🍽 Рестораны'],['guide','🧑 Гид'],['water','💧 Вода'],['docs','📄 Документы']];
 function rdyItems(x,bot){const d=bkD(x),na=d.na||{},rm=(bot&&bot.rm)||{},ml=(bot&&bot.meals)||[],itf=bot&&bot.itf,H=d.hotels,hk=H.filter(h=>h.ok).length,dk=['voucher','invoice'].filter(k=>d.docs[k]).length;
  const it={itin:[!!(itf&&!itf.none),itf?(itf.none?'нет файла от партнёра':'получен'):'не проверено'],
-  rooming:[!!(rm.steps&&rm.done===rm.steps.length),(rm.steps?rm.done+' из '+rm.steps.length+' шагов':'нет в боте')+' · EN '+(d.docs.rooming?'✓':'нет')],
+  rooming:!rm.steps&&d.rooms?[true,'комнаты: '+d.rooms]:[!!(rm.steps&&rm.done===rm.steps.length),(rm.steps?rm.done+' из '+rm.steps.length+' шагов':'нет в боте')+' · EN '+(d.docs.rooming?'✓':'нет')],
   hotel:[H.length>0&&hk===H.length,H.length?hk+' из '+H.length+' подтверждено':'не внесены'],
   driver:[!!d.transport.name,d.transport.name||'не назначен'],
   meals:[ml.length>0,ml.length?ml.length+' '+(ml.length===1?'заказ':ml.length<5?'заказа':'заказов'):'заказов нет'],
@@ -1169,7 +1176,7 @@ function bkParts(x,bot,g){
   <div class="rgrid">${R.map(i=>`<button class="ri ${i.ok?'y':i.nx?'nx':'w'}" data-rdy="${i.k}"><span class="rt"><i class="rn">${i.no}</i><b>${i.t}</b><em>${i.ok?'✓':i.nx?'▶':'⏳'}</em></span>${i.nx?'<span class="rnow">Сейчас</span>':''}<small>${esc(i.txt)}</small>${i.wt?`<small class="rwt">после: ${esc(i.wt)}</small>`:''}</button>`).join('')}</div>
   <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Идите по номерам: ▶ «Сейчас» — что делать дальше. Галочки ставятся сами. Нажмите на пункт, если его делает партнёр или он не нужен.</p></div>`;
  P.team=`<div class="card bk"><h2>👥 Гид и водитель</h2>
-  ${ln('🧑 Гид'+(d.guide.name?' · <b>'+esc(d.guide.name)+'</b><br><small>'+esc(d.guide.phone||'')+'</small>':''),d.guide.name?ok(1)+' <button class="btn ghost" data-a="guide">Изменить</button>':'<button class="btn main" data-a="guide">Назначить</button>')}
+  ${ln('🧑 Гид'+(d.guide.name?' · <b>'+esc(d.guide.name)+'</b><br><small>'+esc(d.guide.phone||'')+'</small>':(d.na||{}).guide?' · <b>не нужен</b>':''),d.guide.name||(d.na||{}).guide?ok(1)+' <button class="btn ghost" data-a="guide">Изменить</button>':'<button class="btn main" data-a="guide">Назначить</button>')}
   ${ln('🚌 Водитель'+(d.transport.name?' · <b>'+esc(d.transport.name)+'</b><br><small>'+esc([d.transport.car,d.transport.phone].filter(Boolean).join(' · '))+'</small>':''),d.transport.name?ok(1)+' <button class="btn ghost" data-a="transport">Изменить</button>':'<button class="btn main" data-a="transport">Назначить</button>')}
   <div class="row" style="margin-top:10px;gap:8px"><button class="btn" data-rq="g0">📨 Заявка гиду</button><button class="btn" data-rq="t0">📨 Заявка водителю</button></div>
   <p style="margin:8px 0 0;color:var(--muted);font-size:13px">Гид и водитель пишутся и в путеводитель группы — бот видит их же.</p></div>`;
@@ -1181,11 +1188,11 @@ function bkParts(x,bot,g){
   <button class="btn" data-a="trip" style="margin-top:10px">✎ Изменить</button></div>`;
  P.prog=`<div class="card bk"><h2>📅 Программа</h2>
   ${progSum(d)}
-  ${d.days.map((y,k)=>`<div class="kv" style="cursor:pointer;align-items:flex-start" data-de="${k}"><div style="flex:none;width:64px"><b>${dd(y.date)}</b><br><small>${DTN[y.type]||''}</small></div><div style="flex:1;min-width:0">${esc(y.what||'—')}${y.tickets?'<br><small>🎟 '+esc(y.tickets)+'</small>':''}</div></div>`).join('')||'<p style="color:var(--muted);margin:4px 0">Дни ещё не внесены.</p>'}
-  <div class="row" style="margin-top:10px;gap:8px"><button class="btn" data-a="day">＋ День</button>${!d.days.length&&d.trip.arr.date&&d.trip.dep.date?'<button class="btn" data-a="days">Создать дни по датам</button>':''}</div></div>`;
+  ${d.days.map((y,k)=>`<div class="kv" style="cursor:pointer;align-items:flex-start" data-de="${k}"><div style="flex:none;width:64px"><b>${dd(y.date)}</b><br><small>${DTN[y.type]||''}</small></div><div style="flex:1;min-width:0">${esc(y.what||'—')}${y.tickets?'<br><small>🎟 '+esc(y.tickets)+'</small>':''}</div></div>`).join('')||(bot&&bot.itf&&bot.itf.url?`<p style="margin:4px 0">Программа — в итинерари партнёра:</p><a class="btn main" href="${esc(bot.itf.url)}" target="_blank" rel="noopener">📋 Открыть итинерари ↗</a><p style="color:var(--muted);font-size:13px;margin:8px 0 0">Дни по датам появятся здесь сами, когда будет готов путеводитель. Вписывать руками не нужно.</p>`:'<p style="color:var(--muted);margin:4px 0">Дни ещё не внесены.</p>')}
+  <div class="row" style="margin-top:10px;gap:8px"><button class="btn${!d.days.length&&bot&&bot.itf&&bot.itf.url?' ghost':''}" data-a="day">＋ День</button>${!d.days.length&&d.trip.arr.date&&d.trip.dep.date?'<button class="btn" data-a="days">Создать дни по датам</button>':''}</div></div>`;
  P.hotels=`<div class="card bk"><h2>🏨 Отели</h2>
-  ${d.hotels.map((h,k)=>`<div class="kv"><label class="sw" title="Подтверждён"><input type="checkbox" data-h="${k}" ${h.ok?'checked':''}><span></span></label><div style="flex:1;min-width:0;cursor:pointer" data-he="${k}"><b>${esc(h.city)}</b> · ${+h.nights||0} ноч.${h.in?' · '+dd(h.in)+' → '+dd(h.out):''}<br><small>${esc(h.name||'отель не выбран')}${h.rooms?' · '+esc(h.rooms):''}${h.ok?' · <span style="color:var(--ok)">подтверждён'+(h.auto?' по файлу отеля':'')+'</span>':' · <span style="color:var(--bad)">не подтверждён</span>'}${h.doc?' · <a href="'+esc(h.doc)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 файл отеля</a>':''}</small></div><button class="btn" data-rq="h${k}" title="Заявка в отель">📨</button><button class="x2" data-hd="${k}" aria-label="Удалить">✕</button></div>`).join('')||'<p style="color:var(--muted);margin:4px 0">Отели ещё не внесены.</p>'}
-  <button class="btn" data-a="hotel" style="margin-top:10px">＋ Отель</button></div>`;
+  ${d.hotels.map((h,k)=>`<div class="kv"><label class="sw" title="Подтверждён"><input type="checkbox" data-h="${k}" ${h.ok?'checked':''}><span></span></label><div style="flex:1;min-width:0;cursor:pointer" data-he="${k}"><b>${esc(h.city||h.name||'')}</b> · ${+h.nights||0} ноч.${h.in?' · '+dd(h.in)+' → '+dd(h.out):''}<br><small>${h.city?esc(h.name||'отель не выбран'):h.name?'':'отель не выбран'}${h.rooms?(h.city||!h.name?' · ':'')+esc(h.rooms):''}${h.src==='calc'?' · 🧮 из калькулятора':''}${h.ok?' · <span style="color:var(--ok)">подтверждён'+(h.auto?' по файлу отеля':'')+'</span>':' · <span style="color:var(--bad)">не подтверждён</span>'}${h.doc?' · <a href="'+esc(h.doc)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 файл отеля</a>':''}</small></div><button class="btn main" data-rq="h${k}" title="Заявка в отель">📨 Заявка</button><button class="x2" data-hd="${k}" aria-label="Удалить">✕</button></div>`).join('')||'<p style="color:var(--muted);margin:4px 0">Отели ещё не внесены.</p>'}
+  <div class="row" style="margin-top:10px;gap:8px"><button class="btn" data-a="hotel">＋ Отель</button>${bot&&bot.calc&&bot.calc.url?`<a class="btn ghost" href="${esc(bot.calc.url)}" target="_blank" rel="noopener">🧮 Калькулятор ↗</a>`:''}</div></div>`;
  P.docs=`<div class="card bk"><h2>📄 Документы</h2>
   ${[['rooming','Rooming list (English)'],['voucher','Ваучер получен'],['invoice','Инвойс отправлен']].map(([k,t])=>`<div class="kv"><label class="sw"><input type="checkbox" data-doc="${k}" ${d.docs[k]?'checked':''}><span></span></label><b style="flex:1">${t}</b></div>`).join('')}</div>`;
  P.guide=d.src?'<div class="card bk" id="gcard"><h2>📲 Путеводитель</h2><div class="skel" style="height:60px"></div></div>':'';
@@ -1205,6 +1212,7 @@ function bkBind(o,root){const x=o.bk;
   <button class="btn ghost" style="width:100%" onclick="close_()">Закрыть</button>`);
   $('#dlg').querySelectorAll('[data-w]').forEach(z=>z.onclick=()=>{d.water=z.dataset.w==='1';delete na.water;close_();sv('Вода: '+(d.water?'куплена':'не куплена'))});
   $('#dlg').querySelectorAll('[data-n]').forEach(z=>z.onclick=()=>{if(z.dataset.n==='1')na[k]=1;else delete na[k];close_();sv('Готовность: '+t+(na[k]?' — не нужно':' — нужно'))})});
+ root.querySelectorAll('[data-nak]').forEach(b=>b.onclick=()=>{const k=b.dataset.nak,na=d.na=d.na||{},t=RDY.find(z=>z[0]===k)[1];if(na[k])delete na[k];else na[k]=1;sv('Готовность: '+t+(na[k]?' — не нужно':' — нужно'))});
  root.querySelectorAll('[data-h]').forEach(i=>i.onchange=()=>{const h=d.hotels[i.dataset.h];h.ok=i.checked;delete h.auto;if(i.checked)delete h.okManual;else h.okManual=false;sv('Отель '+h.city+(h.ok?' подтверждён':' — снято подтверждение'))});
  root.querySelectorAll('[data-hd]').forEach(b=>b.onclick=()=>{const h=d.hotels[b.dataset.hd];if(!confirm('Убрать отель «'+h.city+'»?'))return;d.hotels.splice(b.dataset.hd,1);sv('Убран отель '+h.city)});
  root.querySelectorAll('[data-he]').forEach(b=>b.onclick=()=>hotelDlg(x,d,+b.dataset.he,sv));
@@ -1219,9 +1227,20 @@ function bkBind(o,root){const x=o.bk;
   if(a==='day')return dayDlg(x,d,-1,sv);
   if(a==='days')return makeDays(x,d,sv);
   if(a==='intro')return introDlg(x,d);
+  if(a==='rooms'){dlg(`<h2>🛏 Комнаты</h2><label class="f">Как сказал партнёр <small>например: 2 DBL или 1 TWN + 1 SGL</small></label><input class="t" id="rm1" value="${esc(d.rooms||'')}"><p style="color:var(--muted);font-size:13px;margin:8px 0 0">Имена гостей сюда не пишем — для этого рум-лист партнёра (PDF) в Ops-боте.</p><div class="row" style="margin-top:14px"><button class="btn main" id="rms">Сохранить</button><span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button></div>`);
+   $('#rms').onclick=()=>{d.rooms=$('#rm1').value.trim();if(d.rooms)d.roomsSrc='hand';else{delete d.rooms;delete d.roomsSrc}close_();sv('Комнаты: '+(d.rooms||'убрано'))};return}
   const g=d[a],T=a==='guide'?'Гид':'Транспорт';
-  dlg(`<h2>${a==='guide'?'🧑 Гид':'🚌 Водитель'}</h2><label class="f">${a==='guide'?'Имя гида':'Водитель или компания'}</label><input class="t" id="g1" value="${esc(g.name||'')}">${a==='transport'?`<label class="f">Машина <small>например, автобус 30 мест</small></label><input class="t" id="g3" value="${esc(g.car||'')}">`:''}<label class="f">Телефон</label><input class="t" id="g2" type="tel" value="${esc(g.phone||'')}"><div class="row" style="margin-top:14px"><button class="btn main" id="gs">Сохранить</button><span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button></div>`);
-  $('#gs').onclick=()=>{g.name=$('#g1').value.trim();g.phone=$('#g2').value.trim();if(a==='transport')g.car=$('#g3').value.trim();close_();sv(T+': '+(g.name||'снят'))}})}
+  dlg(`<h2>${a==='guide'?'🧑 Гид':'🚌 Водитель'}</h2><label class="f">${a==='guide'?'Имя гида':'Водитель или компания'}</label><input class="t" id="g1" value="${esc(g.name||'')}">${a==='transport'?`<label class="f">Машина <small>например, автобус 30 мест</small></label><input class="t" id="g3" value="${esc(g.car||'')}">`:''}<label class="f">Телефон</label><input class="t" id="g2" type="tel" value="${esc(g.phone||'')}"><div class="row" style="margin-top:14px"><button class="btn main" id="gs">Сохранить</button><span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button></div>${a==='guide'?`<button class="btn" id="gn" style="width:100%;margin-top:12px">${(d.na||{}).guide?'↩ Гид нужен':'🚫 Гид не нужен (гид-водитель)'}</button>`:''}`);
+  const gn=$('#gn');if(gn)gn.onclick=()=>{const na=d.na=d.na||{};if(na.guide)delete na.guide;else{na.guide=1;g.name='';g.phone=''}close_();sv('Готовность: 🧑 Гид'+(na.guide?' — не нужно':' — нужно'))};
+  $('#gs').onclick=()=>{g.name=$('#g1').value.trim();g.phone=$('#g2').value.trim();if(a==='transport')g.car=$('#g3').value.trim();if(a==='guide'&&g.name&&d.na)delete d.na.guide;close_();sv(T+': '+(g.name||'снят'))}})}
+// v43: что карточка берёт из калькулятора (один раз на каждую версию файла; своё, вписанное руками, не трогает)
+function calcApply(x,c){const d=bkD(x),ch=[];if(!c||!c.upd||d.calcIn===c.upd)return ch;const na=d.na=d.na||{},first=d.calcIn==null,lc=v=>String(v||'').toLowerCase().trim();
+ (c.hotels||[]).forEach(h=>{const n=lc(h.name);if(!n||d.hotels.some(q=>{const m=lc(q.name);return m&&(m.includes(n)||n.includes(m))}))return;
+  d.hotels.push({city:'',name:h.name,in:h.in||'',out:h.out||'',nights:+h.nights||0,rooms:h.rooms||'',ok:false,meal:'BB',src:'calc'});ch.push('отель '+h.name)});
+ const r0=((c.hotels||[])[0]||{}).rooms;if(r0&&(!d.rooms||d.roomsSrc==='calc')&&d.rooms!==r0){d.rooms=r0;d.roomsSrc='calc';ch.push('комнаты '+r0)}
+ if(first&&c.mealsNone&&!na.meals){na.meals=1;ch.push('питания нет')}
+ if(first&&c.guideNone&&!na.guide&&!d.guide.name){na.guide=1;ch.push('гид не нужен (гид-водитель)')}
+ d.calcIn=c.upd;return ch}
 /* ---------- 🧮 Расчёт (v31, 10.12.2026, владелец) ---------- */
 let CALC=null,CG=null,cSide=localStorage.getItem('kwSide')||'it',cSideOff=false;
 const CST={draft:['🗑 Отказ','#EEF1F6','#4A5568'],quoted:['📤 Quoted','#EAF1FD','var(--blue)'],ok:['✅ Confirmed','#E3F5EC','var(--ok)']};

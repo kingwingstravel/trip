@@ -1144,6 +1144,61 @@ function opsBotGet_(u) {
   }
   throw new Error('бот ответил не данными (' + log.join(', ') + ')');
 }
+/* ===== v43: чтение калькулятора группы (лист «Calculator»). xlsx читается прямо из файла (zip + XML), Google-таблица — как таблица. ===== */
+function calcCells_(f) {
+  var o = {};
+  if (f.mime === MimeType.GOOGLE_SHEETS) {
+    var sh = SpreadsheetApp.openById(f.id).getSheetByName('Calculator'); if (!sh) return null;
+    sh.getRange('A1:M20').getValues().forEach(function (r, i) { r.forEach(function (c, j) { if (c !== '' && c != null) o[String.fromCharCode(65 + j) + (i + 1)] = c instanceof Date ? Utilities.formatDate(c, 'Asia/Almaty', 'yyyy-MM-dd') : c; }); });
+    return o;
+  }
+  var by = {};
+  Utilities.unzip(DriveApp.getFileById(f.id).getBlob().setContentType('application/zip')).forEach(function (b) { by[b.getName()] = b; });
+  var txt = function (n) { return by[n] ? by[n].getDataAsString('UTF-8') : ''; };
+  var un = function (t) { return String(t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&amp;/g, '&'); };
+  var at = function (tag, name) { var m = tag.match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"')); return m ? m[1] : ''; };
+  var sheetTag = (txt('xl/workbook.xml').match(/<sheet\b[^>]*>/g) || []).filter(function (t) { return un(at(t, 'name')).toLowerCase() === 'calculator'; })[0]; if (!sheetTag) return null;
+  var rid = at(sheetTag, 'r:id'), relTag = (txt('xl/_rels/workbook.xml.rels').match(/<Relationship\b[^>]*>/g) || []).filter(function (t) { return at(t, 'Id') === rid; })[0]; if (!relTag) return null;
+  var tg = at(relTag, 'Target'), xml = txt(tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg); if (!xml) return null;
+  var texts = function (frag) { var out = '', re = /<t\b[^>]*>([\s\S]*?)<\/t>/g, m; while ((m = re.exec(frag))) out += m[1]; return un(out); };
+  var ss = (txt('xl/sharedStrings.xml').match(/<si\b[^>]*>[\s\S]*?<\/si>|<si\b[^>]*\/>/g) || []).map(texts);
+  var re = /<c\b([^>]*?)(\/>|>([\s\S]*?)<\/c>)/g, m;
+  while ((m = re.exec(xml))) {
+    var a = m[1], ref = at(a, 'r'), mm = ref.match(/^([A-Z]+)(\d+)$/); if (!mm || +mm[2] > 20 || mm[1].length > 1 || mm[1] > 'M') continue;
+    var t = at(a, 't'), body = m[3] || '', v = (body.match(/<v\b[^>]*>([\s\S]*?)<\/v>/) || [])[1];
+    var val = t === 's' ? ss[+v] : t === 'inlineStr' ? texts(body) : t === 'str' || t === 'e' ? un(v || '') : t === 'b' ? v === '1' : (v == null || v === '' ? '' : +v);
+    if (val !== '' && val != null) o[ref] = val;
+  }
+  return o;
+}
+function opsCalcInfo_(f) {
+  if (!f) return null;
+  var c = CacheService.getScriptCache(), ck = 'oci1_' + f.id + '_' + f.upd, h = c.get(ck); if (h) return JSON.parse(h);
+  var v = calcCells_(f); if (!v) return null;
+  var p2 = function (n) { return ('0' + n).slice(-2); };
+  var day = function (x) { if (typeof x === 'number' && x > 30000 && x < 80000) { var d = new Date(Math.round((x - 25569) * 864e5)); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); } return (String(x || '').match(/^\d{4}-\d\d-\d\d/) || [''])[0]; };
+  var plus = function (iso, n) { if (!iso) return ''; var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); };
+  var out = { name: f.name, url: f.url, upd: f.upd, arr: day(v.B4), dep: day(v.B5), pax: +v.K2 || 0, remark: String(v.D3 || ''), comment: String(v.G2 || '').trim(), hotels: [] };
+  var cur = out.arr, yr = +(out.arr || '').slice(0, 4) || new Date().getFullYear();
+  ['B', 'C', 'D', 'E'].forEach(function (col) {
+    var raw = String(v[col + 9] == null ? '' : v[col + 9]).trim(), n = +v[col + 11] || 0, q = [+v[col + 12] || 0, +v[col + 13] || 0, +v[col + 14] || 0, +v[col + 15] || 0], type = String(v[col + 10] || '');
+    if (!raw || /^hotel\s*\d*$/i.test(raw) || (!n && !(q[0] + q[1] + q[2] + q[3]))) return;
+    var dm = raw.match(/\s*(\d{1,2})\s*[-–—]\s*(\d{1,2})[.\/](\d{1,2})(?:[.\/]\d{2,4})?\s*$/), name = (dm ? raw.slice(0, dm.index) : raw).replace(/[\s,·(-]+$/, '').trim() || raw, hin, hout;
+    if (dm && +dm[3] >= 1 && +dm[3] <= 12) { var mo = +dm[3], y2 = yr + (out.arr && mo < +out.arr.slice(5, 7) ? 1 : 0), d1 = +dm[1], d2 = +dm[2];
+      if (d2 > d1) { hin = y2 + '-' + p2(mo) + '-' + p2(d1); hout = y2 + '-' + p2(mo) + '-' + p2(d2); } else { hout = y2 + '-' + p2(mo) + '-' + p2(d2); hin = n ? plus(hout, -n) : ''; }
+      if (!n && hin && hout) n = Math.round((new Date(hout + 'T00:00:00Z') - new Date(hin + 'T00:00:00Z')) / 864e5);
+    } else { hin = cur; hout = cur && n ? plus(cur, n) : ''; }
+    if (hout) cur = hout;
+    var dbl = /twin/i.test(type) && !/doub|dbl/i.test(type) ? 'TWN' : 'DBL';
+    var rooms = [q[0] ? q[0] + ' SGL' : '', q[1] ? q[1] + ' ' + dbl : '', q[2] ? q[2] + ' TRP' : '', q[3] ? q[3] + ' FAM' : ''].filter(String).join(' + ');
+    out.hotels.push({ name: name, type: type, nights: n, 'in': hin || '', out: hout || '', rooms: rooms });
+  });
+  var meals = ['J9', 'J10', 'J11', 'J12', 'J13'].reduce(function (s, k) { return s + (+v[k] || 0); }, 0);
+  out.mealsNone = meals === 0 && /(lunch|dinner|meal|food)[^.]*\bnot included|без питани|питани[ея] не включ|питани[ея] нет/i.test(out.comment);
+  out.guideNone = /guide[\s-]*driver|гид[\s-]*водител|no guide|without (a )?guide|без гида/i.test(out.remark);
+  try { c.put(ck, JSON.stringify(out), 21600); } catch (e) {}
+  return out;
+}
 function api_opsGroup(id) {
   var g = scanOps_().filter(function (x) { return x.id === id; })[0] || scanOps_(true).filter(function (x) { return x.id === id; })[0];
   if (!g) throw new Error('Группа не найдена в Confirmed / Completed');
@@ -1152,6 +1207,8 @@ function api_opsGroup(id) {
   try { res.quotes = opsQuotes_(id); } catch (e) {}
   // v32 (10.12.2026): итинерари — первый шаг «Готовности» (файл в «From <партнёр>» или «Itinerary EN»)
   try { var cf = calcFiles_(id), it0 = cf.itin[0] || cf.en; res.itf = it0 ? { name: it0.name, url: it0.url, n: cf.itin.length + (cf.en ? 1 : 0) } : { none: true }; } catch (e) { res.itf = null; }
+  // v43 (16.12.2026, владелец): калькулятор группы — тоже источник для карточки (отели, комнаты, «питание не включено», «гид-водитель»)
+  try { res.calc = cf ? opsCalcInfo_(cf.calc[0]) : null; } catch (e) { res.calc = null; console.error('calc info: ' + e); }
   if (res.sid) {
     try {
       var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
