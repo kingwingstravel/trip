@@ -4,7 +4,7 @@
 из Google (веб-приложение tools/autopilot/KW_Guide_Feed.gs, секрет GUIDE_FEED = …/exec?k=КЛЮЧ),
 собирает страницы групп тем же build_guide.py + publish.py и публикует их, плюс live.json для сайта агентов.
 
-Каждый запуск (06:15, 13:15, 20:15) пересобирает группы, у которых таблица поменялась после последней публикации (04.12.2026).
+Каждый запуск (каждый час, в :37) пересобирает группы, у которых таблица поменялась после последней публикации (04.12.2026).
 Автозаполнение (Gemini) и live.json — только если утренняя задача Claude молчит 2+ дня (live.json Claude старше вчерашнего дня) или --force.
 
 Запуск вручную:  GUIDE_FEED='https://script.google.com/macros/s/…/exec?k=…' python3 tools/autopilot/autoguide.py [--force] [--dry]
@@ -512,6 +512,7 @@ def main():
     # 04.12.2026 (владелец): автопилот каждый раз пересобирает группы, у которых таблица поменялась после последней публикации
     # (например, бот записал ресторан) — неважно, работает Claude или нет. Если Claude работает, автозаполнение (Gemini)
     # и живые цифры (live.json) оставляем Claude — их автопилот делает, только когда Claude молчит 2+ дня.
+    # Исключение (16.12.2026): новую группу без таблицы автопилот заполняет сразу, в любом случае.
     active = (not FORCE and not ONLY and (not LOCAL or os.environ.get('TEST_ACTIVE')) and claude_active())
     if active: log('Утренняя задача Claude работает — автопилот обновит только группы с изменениями в таблице.')
     if LOCAL: feed = json.load(open(LOCAL))
@@ -519,7 +520,14 @@ def main():
         if not FEED: log('Нет секрета GUIDE_FEED — автопилот не настроен (см. ИНСТРУКЦИЯ.md).'); return 0
         # 1) автозаполнение таблиц из файлов партнёров (Gemini, в Google-скрипте) — только пустые клетки
         try:
-            todo = [] if (ONLY or active) else (post({'op': 'filllist'}).get('list') or [])
+            todo = [] if ONLY else (post({'op': 'filllist'}).get('list') or [])
+            if active and todo:
+                # 16.12.2026 (владелец): таблица «Путеводитель» должна появляться, как только в папке группы появился итинерари, —
+                # не дожидаясь утренней задачи Claude. Поэтому НОВЫЕ группы (таблицы ещё нет) автопилот заполняет всегда;
+                # группы, у которых таблица уже есть, при работающем Claude по-прежнему оставляем Claude.
+                have = {str(x.get('folder') or '').strip() for x in (get_feed().get('groups') or [])}
+                todo = [it for it in todo if str(it.get('name') or '').strip() not in have]
+                if todo: log('Новые группы без таблицы «Путеводитель»:', len(todo))
             for it in todo[:15]:
                 r = post({'op': 'fill', 'folder': it['folder'], 'partner': it.get('partner', '')})
                 log('Автозаполнение', it.get('name'), ':', r.get('ok') or r.get('error'))
