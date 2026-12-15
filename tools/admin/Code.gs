@@ -1145,11 +1145,11 @@ function opsBotGet_(u) {
   throw new Error('бот ответил не данными (' + log.join(', ') + ')');
 }
 /* ===== v43: чтение калькулятора группы (лист «Calculator»). xlsx читается прямо из файла (zip + XML), Google-таблица — как таблица. ===== */
-function calcCells_(f) {
-  var o = {};
+function calcCells_(f, sheet, maxRow, maxCol) {
+  var o = {}; sheet = sheet || 'Calculator'; maxRow = maxRow || 20; maxCol = maxCol || 'M';
   if (f.mime === MimeType.GOOGLE_SHEETS) {
-    var sh = SpreadsheetApp.openById(f.id).getSheetByName('Calculator'); if (!sh) return null;
-    sh.getRange('A1:M20').getValues().forEach(function (r, i) { r.forEach(function (c, j) { if (c !== '' && c != null) o[String.fromCharCode(65 + j) + (i + 1)] = c instanceof Date ? Utilities.formatDate(c, 'Asia/Almaty', 'yyyy-MM-dd') : c; }); });
+    var sh = SpreadsheetApp.openById(f.id).getSheetByName(sheet); if (!sh) return null;
+    sh.getRange('A1:' + maxCol + maxRow).getValues().forEach(function (r, i) { r.forEach(function (c, j) { if (c !== '' && c != null) o[String.fromCharCode(65 + j) + (i + 1)] = c instanceof Date ? Utilities.formatDate(c, 'Asia/Almaty', 'yyyy-MM-dd') : c; }); });
     return o;
   }
   var by = {};
@@ -1157,14 +1157,14 @@ function calcCells_(f) {
   var txt = function (n) { return by[n] ? by[n].getDataAsString('UTF-8') : ''; };
   var un = function (t) { return String(t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&amp;/g, '&'); };
   var at = function (tag, name) { var m = tag.match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"')); return m ? m[1] : ''; };
-  var sheetTag = (txt('xl/workbook.xml').match(/<sheet\b[^>]*>/g) || []).filter(function (t) { return un(at(t, 'name')).toLowerCase() === 'calculator'; })[0]; if (!sheetTag) return null;
+  var sheetTag = (txt('xl/workbook.xml').match(/<sheet\b[^>]*>/g) || []).filter(function (t) { return un(at(t, 'name')).toLowerCase() === sheet.toLowerCase(); })[0]; if (!sheetTag) return null;
   var rid = at(sheetTag, 'r:id'), relTag = (txt('xl/_rels/workbook.xml.rels').match(/<Relationship\b[^>]*>/g) || []).filter(function (t) { return at(t, 'Id') === rid; })[0]; if (!relTag) return null;
   var tg = at(relTag, 'Target'), xml = txt(tg.charAt(0) === '/' ? tg.slice(1) : 'xl/' + tg); if (!xml) return null;
   var texts = function (frag) { var out = '', re = /<t\b[^>]*>([\s\S]*?)<\/t>/g, m; while ((m = re.exec(frag))) out += m[1]; return un(out); };
   var ss = (txt('xl/sharedStrings.xml').match(/<si\b[^>]*>[\s\S]*?<\/si>|<si\b[^>]*\/>/g) || []).map(texts);
   var re = /<c\b([^>]*?)(\/>|>([\s\S]*?)<\/c>)/g, m;
   while ((m = re.exec(xml))) {
-    var a = m[1], ref = at(a, 'r'), mm = ref.match(/^([A-Z]+)(\d+)$/); if (!mm || +mm[2] > 20 || mm[1].length > 1 || mm[1] > 'M') continue;
+    var a = m[1], ref = at(a, 'r'), mm = ref.match(/^([A-Z]+)(\d+)$/); if (!mm || +mm[2] > maxRow || mm[1].length > 1 || mm[1] > maxCol) continue;
     var t = at(a, 't'), body = m[3] || '', v = (body.match(/<v\b[^>]*>([\s\S]*?)<\/v>/) || [])[1];
     var val = t === 's' ? ss[+v] : t === 'inlineStr' ? texts(body) : t === 'str' || t === 'e' ? un(v || '') : t === 'b' ? v === '1' : (v == null || v === '' ? '' : +v);
     if (val !== '' && val != null) o[ref] = val;
@@ -1198,6 +1198,56 @@ function opsCalcInfo_(f) {
   out.guideNone = /guide[\s-]*driver|гид[\s-]*водител|no guide|without (a )?guide|без гида/i.test(out.remark);
   try { c.put(ck, JSON.stringify(out), 21600); } catch (e) {}
   return out;
+}
+/* ===== v45 (16.12.2026, владелец): ИНВОЙС из Partner Summary калькулятора. Рисует браузер (canvas), сервер даёт данные, номер, код и кладёт PDF в папку группы. ===== */
+function invDay_(x) { var p2 = function (n) { return ('0' + n).slice(-2); };
+  if (typeof x === 'number' && x > 30000 && x < 80000) { var d = new Date(Math.round((x - 25569) * 864e5)); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); }
+  return (String(x || '').match(/^\d{4}-\d\d-\d\d/) || [''])[0]; }
+function invData_(f) {
+  var c = CacheService.getScriptCache(), ck = 'inv1_' + f.id + '_' + f.upd, h = c.get(ck); if (h) return JSON.parse(h);
+  var v = calcCells_(f, 'Calculator', 70, 'M'), dt = calcCells_(f, '_data', 90, 'J'); if (!v || !dt) return null;
+  var cur = /kzt|тенге|₸/i.test(String(v.E5 || '')) ? 'KZT' : 'USD', num = function (x) { return typeof x === 'number' ? x : +String(x || '').replace(/[^\d.\-]/g, '') || 0; };
+  var out = { file: { name: f.name, url: f.url, upd: f.upd }, groupId: String(v.B2 || '').trim(), partner: String(v.B3 || '').trim(), issue: invDay_(v.D2), arr: invDay_(v.B4), dep: invDay_(v.B5),
+    pax: num(v.K2), remark: String(v.D3 || '').trim(), notes: String(v.D4 || '').trim(), comment: String(v.G2 || '').trim(), cur: cur,
+    totalKZT: Math.round(num(v.B64)), totalUSD: Math.round(num(v.C64) * 100) / 100, sections: [] };
+  out.total = cur === 'KZT' ? out.totalKZT : out.totalUSD;
+  var sec = null, S = function (x) { return x == null ? '' : String(typeof x === 'number' ? Math.round(x * 100) / 100 : x).trim(); };
+  for (var r = 2; r <= 90; r++) {
+    var t = S(dt['A' + r]), inc = num(dt['I' + r]) === 1; if (!t) continue;
+    if (t === 'SEC') { sec = inc ? { title: S(dt['B' + r]), head: {}, items: [], none: '' } : null; if (sec) out.sections.push(sec); continue; }
+    if (!sec || !inc) continue;
+    var row = {}; ['B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(function (k) { var x = S(dt[k + r]); if (x) row[k] = x; });
+    if (t === 'HDR') sec.head = row; else if (t === 'ITEM' && row.B) sec.items.push(row); else if (t === 'NONE') sec.none = row.B || '';
+  }
+  try { c.put(ck, JSON.stringify(out), 21600); } catch (e) {}
+  return out;
+}
+/** Данные для инвойса группы: свежие из калькулятора при каждом открытии (кэш — по дате файла). */
+function api_invoiceData(gid) {
+  var cf = calcFiles_(gid), f = cf.calc[0]; if (!f) return { none: true };
+  var d = invData_(f); if (!d) return { none: true, why: 'В калькуляторе нет листов «Calculator» и «_data» (Partner Summary).' };
+  return d;
+}
+function invKey_() { var P = PropertiesService.getScriptProperties(), k = P.getProperty('INV_KEY'); if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); P.setProperty('INV_KEY', k); } return k; }
+/** Контрольный код: подпись номера, редакции, даты, суммы секретным ключом админки. Подделать без ключа нельзя; проверить — api_invoiceCode с теми же данными. */
+function api_invoiceCode(no, rev, date, total, cur) {
+  var msg = [String(no).trim().toUpperCase(), +rev || 1, String(date).trim(), (+total || 0).toFixed(2), String(cur).trim().toUpperCase()].join('|');
+  var b = Utilities.computeHmacSha256Signature(msg, invKey_()), hex = b.map(function (x) { return ('0' + (x & 255).toString(16)).slice(-2); }).join('').toUpperCase();
+  return { code: hex.slice(0, 4) + '-' + hex.slice(4, 8) + '-' + hex.slice(8, 12), seed: hex.slice(12, 28) };
+}
+/** Следующий номер: KW-26-001, KW-26-002… (счётчик на год, в свойствах скрипта). */
+function api_invoiceNo() {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try { var yy = Utilities.formatDate(new Date(), 'Asia/Almaty', 'yy'), P = PropertiesService.getScriptProperties(), k = 'invSeq_' + yy, n = (+P.getProperty(k) || 0) + 1; P.setProperty(k, String(n));
+    return 'KW-' + yy + '-' + ('00' + n).slice(-3); } finally { lock.releaseLock(); }
+}
+/** PDF инвойса — прямо в папку группы (без подпапок, без «$» в имени: бот считает «…$.pdf» как quotation). */
+function api_invoiceSave(gid, name, b64) {
+  name = String(name || 'Invoice').replace(/[\\\/:*?"<>|$]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150); if (!/\.pdf$/i.test(name)) name += '.pdf';
+  var bytes = Utilities.base64Decode(String(b64 || '')); if (bytes.length < 1000 || bytes.length > 12e6) throw new Error('Файл инвойса не получился — попробуйте ещё раз');
+  var g = DriveApp.getFolderById(gid), old = g.getFilesByName(name); while (old.hasNext()) old.next().setTrashed(true);
+  var f = g.createFile(Utilities.newBlob(bytes, 'application/pdf', name));
+  return { id: f.getId(), url: f.getUrl(), name: f.getName() };
 }
 function api_opsGroup(id) {
   var g = scanOps_().filter(function (x) { return x.id === id; })[0] || scanOps_(true).filter(function (x) { return x.id === id; })[0];

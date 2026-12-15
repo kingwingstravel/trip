@@ -224,7 +224,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function call(fn,...a){return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e))[fn](...a))}
 function toast(t,bad){const e=$('#toast');e.textContent=t;e.className='toast on'+(bad?' bad':'');clearTimeout(e._t);e._t=setTimeout(()=>e.className='toast',bad?6000:2800)}
 function err(e){const s=String(e&&e.message||e);if(s.indexOf('NO_TOKEN')>=0){go('key');return}toast(s,1)}
-function dlg(html){$('#dlg').style.maxWidth='';$('#dlg').innerHTML=html;$('#ov').classList.add('on')}function close_(){$('#ov').classList.remove('on')}
+function dlg(html){$('#dlg').style.maxWidth='';$('#dlg').style.maxHeight='';$('#dlg').style.overflowY='';$('#dlg').innerHTML=html;$('#ov').classList.add('on')}function close_(){$('#ov').classList.remove('on')}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close_()});
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.v));
 function go(v){if(dirty&&!confirm('Есть несохранённые изменения. Уйти без сохранения?'))return;dirty=false;view=v;cur=null;close_();
@@ -1195,7 +1195,8 @@ function bkParts(x,bot,g){
   <div class="row" style="margin-top:10px;gap:8px"><button class="btn" data-a="hotel">＋ Отель</button>${bot&&bot.calc&&bot.calc.url?`<a class="btn ghost" href="${esc(bot.calc.url)}" target="_blank" rel="noopener">🧮 Калькулятор ↗</a>`:''}</div></div>`;
  P.docs=`<div class="card bk"><h2>📄 Документы</h2>
   <p style="margin:0 0 6px;color:var(--muted);font-size:13px">Ваши отметки — включайте сами, когда сделано.</p>
-  ${[['rooming','Rooming list (English)','рум-лист на английском готов и отправлен в отель'],['voucher','Ваучер получен','отель прислал подтверждение брони'],['invoice','Инвойс отправлен','счёт отправлен партнёру']].map(([k,t,h])=>`<div class="kv"><label class="sw"><input type="checkbox" data-doc="${k}" ${d.docs[k]?'checked':''}><span></span></label><div style="flex:1;min-width:0"><b>${t}</b><br><small style="color:var(--muted)">${h}</small></div></div>`).join('')}</div>`;
+  ${[['rooming','Rooming list (English)','рум-лист на английском готов и отправлен в отель'],['voucher','Ваучер получен','отель прислал подтверждение брони'],['invoice','Инвойс отправлен','счёт отправлен партнёру']].map(([k,t,h])=>`<div class="kv"><label class="sw"><input type="checkbox" data-doc="${k}" ${d.docs[k]?'checked':''}><span></span></label><div style="flex:1;min-width:0"><b>${t}</b><br><small style="color:var(--muted)">${h}</small></div></div>`).join('')}
+  <div class="kv" style="align-items:flex-start;border-bottom:0"><div style="flex:1;min-width:0" id="ivlink">${invLink(d)}</div><button class="btn main" data-a="inv" style="flex:none">📄 ${d.inv&&d.inv.issued?'Открыть инвойс':'Сделать инвойс'}</button></div></div>`;
  P.guide=d.src?'<div class="card bk" id="gcard"><h2>📲 Путеводитель</h2><div class="skel" style="height:60px"></div></div>':'';
  P.grp=`<div class="card bk"><h2>📝 Группа</h2>
   ${ln('Агент',esc(x.agent)+(x.pin?' · PIN '+esc(x.pin):''),'grp')}
@@ -1228,6 +1229,7 @@ function bkBind(o,root){const x=o.bk;
   if(a==='day')return dayDlg(x,d,-1,sv);
   if(a==='days')return makeDays(x,d,sv);
   if(a==='intro')return introDlg(x,d);
+  if(a==='inv')return invDlg(o);
   if(a==='rooms'){dlg(`<h2>🛏 Комнаты</h2><label class="f">Как сказал партнёр <small>например: 2 DBL или 1 TWN + 1 SGL</small></label><input class="t" id="rm1" value="${esc(d.rooms||'')}"><p style="color:var(--muted);font-size:13px;margin:8px 0 0">Имена гостей сюда не пишем — для этого рум-лист партнёра (PDF) в Ops-боте.</p><div class="row" style="margin-top:14px"><button class="btn main" id="rms">Сохранить</button><span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button></div>`);
    $('#rms').onclick=()=>{d.rooms=$('#rm1').value.trim();if(d.rooms)d.roomsSrc='hand';else{delete d.rooms;delete d.roomsSrc}close_();sv('Комнаты: '+(d.rooms||'убрано'))};return}
   const g=d[a],T=a==='guide'?'Гид':'Транспорт';
@@ -1242,6 +1244,161 @@ function calcApply(x,c){const d=bkD(x),ch=[];if(!c||!c.upd||d.calcIn===c.upd)ret
  if(first&&c.mealsNone&&!na.meals){na.meals=1;ch.push('питания нет')}
  if(first&&c.guideNone&&!na.guide&&!d.guide.name){na.guide=1;d.gd=1;ch.push('гид не нужен (гид-водитель)')}
  d.calcIn=c.upd;return ch}
+/* ---------- 📄 Инвойс (v45, 16.12.2026, владелец): из Partner Summary калькулятора; своя геометрия у каждого номера; PDF в папку группы ---------- */
+const INV_FROM=['King Wings Travel LLC','Destination Management Company','Almaty, Republic of Kazakhstan','partnerships@kingwingstravel-dmc.com','WhatsApp +7 778 313 8201'];
+const INV_C={navy:'#1A1F47',gold:'#E9B13F',teal:'#2F8FA8',ink:'#1b1f33',mut:'#6a7086',txt:'#3a4057',line:'#d9dde7',line2:'#c3c8d6'};
+const INV_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function invDate(iso,short){const m=String(iso||'').match(/^(\d{4})-(\d\d)-(\d\d)/);if(!m)return String(iso||'');return +m[3]+' '+(short?INV_MON[+m[2]-1].slice(0,3):INV_MON[+m[2]-1])+' '+m[1]}
+function invRange(a,b){const x=String(a||'').match(/^(\d{4})-(\d\d)-(\d\d)/),y=String(b||'').match(/^(\d{4})-(\d\d)-(\d\d)/);if(!x||!y)return invDate(a)+(b?' – '+invDate(b):'');
+ if(x[1]===y[1]&&x[2]===y[2])return +x[3]+' – '+ +y[3]+' '+INV_MON[+y[2]-1]+' '+y[1];if(x[1]===y[1])return +x[3]+' '+INV_MON[+x[2]-1].slice(0,3)+' – '+ +y[3]+' '+INV_MON[+y[2]-1].slice(0,3)+' '+y[1];return invDate(a,1)+' – '+invDate(b,1)}
+function invNights(a,b){const d=Math.round((new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/864e5);return d>0&&d<400?d:0}
+function invMoney(n,cur){const v=cur==='KZT'?Math.round(+n||0):Math.round((+n||0)*100)/100,p=(cur==='KZT'?String(v):v.toFixed(2)).split('.');return cur+' '+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,',')+(p[1]?'.'+p[1]:'')}
+function invWords(n,cur){const a=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],t=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+ const h=x=>x<20?a[x]:x<100?t[Math.floor(x/10)]+(x%10?'-'+a[x%10]:''):a[Math.floor(x/100)]+' hundred'+(x%100?' '+h(x%100):'');
+ const w=x=>{if(x===0)return'zero';let s=[];[[1e9,'billion'],[1e6,'million'],[1e3,'thousand']].forEach(([d,nm])=>{if(x>=d){s.push(h(Math.floor(x/d))+' '+nm);x%=d}});if(x)s.push(h(x));return s.join(' ')};
+ const v=Math.round((+n||0)*100),int=Math.floor(v/100),c=v%100,s=w(int);
+ return s.charAt(0).toUpperCase()+s.slice(1)+(cur==='KZT'?' tenge':' US dollar'+(int===1?'':'s')+' '+('0'+c).slice(-2)+' cent'+(c===1?'':'s'))}
+function invHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)}
+function invRnd(seed){let a=parseInt(String(seed||'1').slice(0,8),16)>>>0||1;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+// Строки инвойса из Partner Summary (лист _data калькулятора): по одной строке на раздел, без цен — как видит партнёр
+function invBase(D,g){const rows=[],notI=[],gd=/guide[\s-]*driver|гид[\s-]*водител/i.test(D.remark||''),strip=s=>String(s||'').replace(/\s*\d{1,2}\s*[-–—]\s*\d{1,2}[.\/]\d{1,2}(?:[.\/]\d{2,4})?\s*$/,'').trim();
+ (D.sections||[]).forEach(s=>{const T=s.title.toUpperCase(),it=s.items||[];
+  if(/ACCOMM/.test(T)){it.forEach((r,i)=>{const n=['E','F','G','H'].reduce((q,k)=>q+(+r[k]||0),0),nt=+r.D||0;rows.push({k:'acc'+i,t:'Accommodation',d:strip(r.B)+(r.C?' · '+r.C+' room':''),q:(n?n+' room'+(n>1?'s':''):'')+(n&&nt?' × ':'')+(nt?nt+' night'+(nt>1?'s':''):'')})});if(!it.length&&s.none)notI.push('Accommodation')}
+  else if(/MEAL|WATER|FOOD/.test(T)){const w=it.filter(r=>/water/i.test(r.B)),m=it.filter(r=>!/water/i.test(r.B));
+   if(m.length)rows.push({k:'meal',t:'Meals',d:m.map(r=>r.B+(r.F?' × '+r.F:'')).join(', '),q:'As per programme'});else notI.push(/lunch|dinner/i.test(D.comment||'')&&!/breakfast/i.test(D.comment||'')?'Lunches and dinners':'Meals');
+   if(w.length)rows.push({k:'water',t:'Drinking water',d:'During the programme',q:'Included'})}
+  else if(/TICKET|ACTIVIT/.test(T)){if(it.length)rows.push({k:'tix',t:'Entrance tickets and activities',d:it.map(r=>r.B).join(', '),q:D.pax?D.pax+' guest'+(D.pax>1?'s':''):''});else if(s.none)notI.push('Entrance tickets')}
+  else if(/GUIDE/.test(T)){if(it.length)rows.push({k:'guide',t:'Guide services',d:it.map(r=>r.B).join(', '),q:it.filter(r=>r.G).map(r=>r.G+' '+(r.H||'')).join(' · ')});else if(s.none&&!gd)notI.push('Guide services')}
+  else if(/TRANSP/.test(T)){if(it.length)rows.push({k:'tr',t:'Transportation'+(gd?' with guide-driver':''),d:it.map(r=>r.B).join(', '),q:it.filter(r=>r.G).map(r=>r.G+' '+(+r.G===1?String(r.H||'').replace(/s$/,''):r.H||'')).join(' · ')});else if(s.none)notI.push('Transportation')}
+  else if(it.length)rows.push({k:'s'+rows.length,t:s.title.charAt(0)+s.title.slice(1).toLowerCase(),d:it.map(r=>r.B).join(', '),q:''})});
+ const nt=invNights(D.arr,D.dep);
+ return{group:D.groupId||g.name,dates:invRange(D.arr,D.dep),pax:D.pax?String(D.pax):'',dur:nt?(nt+1)+' days / '+nt+' night'+(nt>1?'s':''):'',ref:'Tour Services Summary'+(D.issue?', '+invDate(D.issue,1):''),
+  billTo:D.partner||g.who||'',billTo2:g.kind==='B2C'?'Client':'Partner',rows,notIncl:notI.join(' · '),payment:'As agreed between the parties.',total:D.total,cur:D.cur}}
+// Итог = калькулятор + ваши правки сверху (правки хранятся в карточке группы и калькулятором не стираются)
+function invModel(base,inv){const e=inv.edits||{},er=e.rows||{},m=Object.assign({},base,{no:inv.no,date:inv.date,logo:e.logo!==false});
+ ['billTo','billTo2','notIncl','payment'].forEach(k=>{if(e[k]!=null)m[k]=e[k]});if(e.total!=null&&e.total!==''){m.total=+e.total||0;m.totalHand=true}
+ m.rows=base.rows.map(r=>{const o=er[r.k]||{};return{k:r.k,off:!!o.off,t:o.t!=null?o.t:r.t,d:o.d!=null?o.d:r.d,q:o.q!=null?o.q:r.q}}).concat((e.extra||[]).map((r,i)=>({k:'x'+i,x:i,off:false,t:r.t||'',d:r.d||'',q:r.q||''})));
+ m.hash=invHash(JSON.stringify([m.no,m.date,m.logo,m.billTo,m.billTo2,m.notIncl,m.payment,m.total,m.cur,m.group,m.dates,m.pax,m.dur,m.ref,m.rows.filter(r=>!r.off).map(r=>[r.t,r.d,r.q])]));return m}
+let INV_LOGO=null,INV_FONTS=null;
+function invAssets(){if(!INV_FONTS){if(!document.getElementById('invf')){const l=document.createElement('link');l.id='invf';l.rel='stylesheet';l.href='https:\/\/fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600&display=swap';document.head.appendChild(l)}
+  INV_FONTS=Promise.race([new Promise(r=>setTimeout(r,700)).then(()=>Promise.all(['400 20px Cardo','700 20px Cardo','italic 400 20px Cardo','400 20px Inter','600 20px Inter'].map(f=>document.fonts.load(f).catch(()=>0)))),new Promise(r=>setTimeout(r,5000))])}
+ if(!INV_LOGO)INV_LOGO=new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+    for(let i=0;i<p.length;i+=4){const mn=Math.min(p[i],p[i+1],p[i+2]);if(mn>236)p[i+3]=Math.max(0,Math.round((255-mn)*13.4))}x.putImageData(d,0,0);ok(c)}catch(e){ok(null)}};im.onerror=()=>ok(null);im.src='https:\/\/trip.kingwingstravel-dmc.com/logo.png'});
+ return Promise.all([INV_FONTS,INV_LOGO]).then(a=>a[1])}
+// Рисунок инвойса. Гильош, «горная гряда» и микротекст строятся из контрольного кода — у каждого инвойса свои.
+function invDraw(cv,m,sec,logo){const S=cv.width/210,c=cv.getContext('2d'),C=INV_C,code=(sec&&sec.code)||'····-····-····',rnd=invRnd((sec&&sec.seed)||'A1B2C3D4'),K=.4;
+ const F=(pt,fam,w,it)=>(it?'italic ':'')+(w||400)+' '+(pt*.3528*S).toFixed(2)+'px '+(fam==='s'?'Cardo, Georgia, serif':fam==='m'?'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace':'Inter, "IBM Plex Sans", Arial, sans-serif');
+ const W=(s,font,ls)=>{c.font=font;const em=parseFloat(font.match(/([\d.]+)px/)[1]);return c.measureText(s).width+(ls?ls*em*s.length:0)};
+ const T=(s,x,y,font,col,o)=>{o=o||{};s=String(s==null?'':s);c.font=font;c.fillStyle=col;c.textBaseline='alphabetic';const em=parseFloat(font.match(/([\d.]+)px/)[1]),ls=(o.ls||0)*em;let px=x*S,w=c.measureText(s).width+ls*s.length;
+  if(o.max&&w>o.max*S){while(s.length>3&&c.measureText(s+'…').width+ls*(s.length+1)>o.max*S)s=s.slice(0,-1);s=s.replace(/[\s,·]+$/,'')+'…';w=c.measureText(s).width+ls*s.length}
+  if(o.al==='r')px-=w-ls;else if(o.al==='c')px-=(w-ls)/2;if(!ls){c.textAlign='left';c.fillText(s,px,y*S);return w/S}for(const ch of s){c.fillText(ch,px,y*S);px+=c.measureText(ch).width+ls}return w/S};
+ const LAB=(s,x,y,col,o)=>T(String(s).toUpperCase(),x,y,F(6.6,'i',600),col||C.mut,Object.assign({ls:.17},o||{}));
+ const poly=(pts,fill,al)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0]*S,p[1]*S):c.moveTo(p[0]*S,p[1]*S));c.closePath();c.globalAlpha=al==null?1:al;c.fillStyle=fill;c.fill();c.globalAlpha=1};
+ const line=(x1,y1,x2,y2,col,w)=>{c.beginPath();c.moveTo(x1*S,y1*S);c.lineTo(x2*S,y2*S);c.strokeStyle=col;c.lineWidth=w*S;c.stroke()};
+ const ros=(cx,cy,R,bands,col,sw,al)=>{c.strokeStyle=col;c.lineWidth=sw*S;c.globalAlpha=al;bands.forEach(b=>{for(let k=0;k<b[3];k++){c.beginPath();for(let i=0;i<=720;i++){const t=i/2*Math.PI/180,r=R*(b[0]+b[1]*Math.sin(b[2]*t+2*Math.PI*k/b[3])),x=(cx+r*Math.cos(t))*S,y=(cy+r*Math.sin(t))*S;i?c.lineTo(x,y):c.moveTo(x,y)}c.closePath();c.stroke()}});c.globalAlpha=1};
+ const pick=a=>a[Math.floor(rnd()*a.length)],n1=pick([10,12,14,16]),n2=pick([18,20,22,24]),n3=pick([7,9,11]);
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.lineJoin='miter';
+ // «крыло»: наклонная панель и три пера
+ const P=[[112,0],[210,0],[210,56],[89.6,56]];poly(P,C.navy);
+ c.save();c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0]*S,p[1]*S):c.moveTo(p[0]*S,p[1]*S));c.closePath();c.clip();ros(214,-6,58,[[.9,.085,n2,10],[.66,.1,n1,9],[.4,.09,n3+5,8]],C.gold,.075,.42);c.restore();
+ [[104.2,3.1,56,C.gold,1],[99.4,1.9,44,C.teal,1],[95.8,1.1,32,C.navy,.55]].forEach(f=>poly([[f[0],0],[f[0]+f[1],0],[f[0]+f[1]-K*f[2],f[2]],[f[0]-K*f[2],f[2]]],f[3],f[4]));
+ poly([[89.6,56],[210,56],[210,57.1],[89.16,57.1]],C.gold);
+ // левый край с микротекстом
+ c.fillStyle=C.navy;c.fillRect(0,0,9.2*S,297*S);c.fillStyle=C.gold;c.fillRect(9.2*S,0,.8*S,297*S);
+ const mt=('KING WINGS TRAVEL · INVOICE '+m.no+(m.rev>1?' REV '+m.rev:'')+' · '+invMoney(m.total,m.cur)+' · '+code+' · ').toUpperCase();
+ c.save();c.translate(5.2*S,292*S);c.rotate(-Math.PI/2);c.font=(1.55*S).toFixed(2)+'px Inter, Arial, sans-serif';c.fillStyle=C.gold;c.globalAlpha=.95;let mx=0;const mw=c.measureText(mt).width+.18*S*mt.length;
+ while(mx<287*S){let px=mx;for(const ch of mt){if(px>287*S)break;c.fillText(ch,px,0);px+=c.measureText(ch).width+.18*S}mx+=mw}c.restore();c.globalAlpha=1;
+ // шапка
+ if(m.logo&&logo){const lw=48,lh=lw*logo.height/logo.width;c.drawImage(logo,16*S,12*S,lw*S,lh*S)}
+ T('INVOICE',192,25.6,F(30,'s',400),'#fff',{al:'r',ls:.22});
+ [['Invoice No.',m.no+(m.rev>1?' · Rev. '+m.rev:'')],['Date of issue',invDate(m.date)],['Reference',m.ref]].forEach((r,i)=>{const y=35.4+i*5.6,w=T(r[1],192,y,F(9.4,'i',600),'#fff',{al:'r',max:62});LAB(r[0],192-w-5,y,C.gold,{al:'r'})});
+ // стороны
+ LAB('From',18,66.4);T(INV_FROM[0],18,73.2,F(13,'s',700),C.navy);INV_FROM.slice(1).forEach((s,i)=>T(s,18,78.3+i*4.35,F(8.8,'i'),C.txt));
+ LAB('Bill to',112,66.4);T(m.billTo,112,73.2,F(13,'s',700),C.navy,{max:80});String(m.billTo2||'').split('\n').slice(0,4).forEach((s,i)=>T(s,112,78.3+i*4.35,F(8.8,'i'),C.txt,{max:80}));
+ // горная гряда
+ const ridge=(amp,col,w,al)=>{let x=18;c.beginPath();c.moveTo(18*S,103.5*S);while(x<186){x+=5+rnd()*8;c.lineTo(Math.min(x,189)*S,(103.5-(.25+rnd()*.75)*amp)*S);x+=3+rnd()*6;c.lineTo(Math.min(x,191)*S,(103.5-rnd()*.35*amp)*S)}c.lineTo(192*S,103.5*S);c.strokeStyle=col;c.lineWidth=w*S;c.globalAlpha=al;c.stroke();c.globalAlpha=1};
+ ridge(5.6,C.navy,.32,1);ridge(3.6,C.gold,.28,1);ridge(2.1,C.teal,.22,.8);line(18,103.5,192,103.5,C.navy,.32);
+ // полоса группы
+ [['Group',m.group,18,48],['Travel dates',m.dates,75,46],['Guests',m.pax,127,20],['Duration',m.dur,153,39]].forEach(a=>{LAB(a[0],a[2],108.9);T(a[1],a[2],114,F(9.8,'i',600),C.ink,{max:a[3]})});
+ [72.6,124.6,150.6].forEach(x=>line(x,105,x-4,115,C.line2,.25));line(18,116.5,192,116.5,C.line2,.25);
+ // услуги
+ const rows=m.rows.filter(r=>!r.off&&(r.t||r.d)),top=124.5,avail=66.5,rh=Math.min(15.6,avail/Math.max(rows.length,1)),small=rh<11.5;
+ LAB('No.',21,top);LAB('Service',36,top);LAB('Quantity',189,top,null,{al:'r'});line(18,top+2.6,192,top+2.6,C.navy,.45);
+ rows.forEach((r,i)=>{const y=top+2.6+i*rh,by=y+(small?rh*.5-1:5.9);poly([[22.4,by-3.6],[30.6,by-3.6],[28.8,by+1.5],[20.6,by+1.5]],C.navy);T(('0'+(i+1)).slice(-2),25.6,by,F(10.2,'s'),'#fff',{al:'c'});
+  const qw=r.q?T(r.q,189,by,F(9.4,'i'),C.ink,{al:'r',max:70}):0;T(r.t,36,by,F(9.4,'i',600),C.navy,{max:150-qw});if(r.d&&rh>=9.4)T(r.d,36,by+(small?3.9:4.6),F(small?8.2:8.8,'i'),'#4a5068',{max:153});line(18,y+rh,192,y+rh,C.line,.25)});
+ // примечания и итог
+ let ny=202;[['Not included',m.notIncl],['Payment',m.payment]].forEach(a=>{if(!a[1])return;LAB(a[0],18,ny);T(a[1],18,ny+5.2,F(9.4,'i'),C.txt,{max:76});ny+=11.6});
+ poly([[108,197],[210,197],[210,222],[98,222]],C.navy);poly([[98,222],[210,222],[210,223.1],[97.56,223.1]],C.gold);
+ LAB('Total due',114,211,C.gold);T(invMoney(m.total,m.cur),192,212.6,F(21,'s',700),'#fff',{al:'r',max:58});T(invWords(m.total,m.cur),192,229.6,F(9.6,'s',400,1),C.txt,{al:'r',max:112});
+ // печать-гильош и контрольный код
+ ros(38,255,17,[[.88,.11,n2,9]],C.navy,.07,.9);ros(38,255,17,[[.62,.12,n1,8]],C.gold,.085,1);ros(38,255,17,[[.38,.09,n3+5,7]],C.navy,.07,.8);
+ c.beginPath();c.arc(38*S,255*S,4.6*S,0,7);c.fillStyle='#fff';c.fill();c.strokeStyle=C.navy;c.lineWidth=.25*S;c.stroke();T('KW',38,256.5,F(11.6,'s',700),C.navy,{al:'c'});
+ LAB('Control code',59,249.5);T(code,59,255.1,F(10,'m',700),C.navy,{ls:.06});T('Unique to this invoice: number,',59,259.4,F(7.2,'i'),C.mut);T('date and amount.',59,262.5,F(7.2,'i'),C.mut);
+ line(118,259,192,259,C.ink,.25);T(INV_FROM[0],118,263.6,F(9.4,'i',600),C.ink);T('Authorised signature and seal',118,267.2,F(7.4,'i'),C.mut);
+ // низ
+ T('King Wings Travel',18,282.4,F(7.4,'i',600),C.navy);T(' · Central Asia DMC',18+W('King Wings Travel',F(7.4,'i',600))/S,282.4,F(7.4,'i'),C.mut);T('www.kingwingstravel-dmc.com',105,282.4,F(7.4,'i'),C.mut,{al:'c'});T('Page 1 of 1',192,282.4,F(7.4,'i'),C.mut,{al:'r'});
+ line(18,287.6,192,287.6,C.navy,.2);c.save();c.beginPath();c.rect(18*S,287.8*S,174*S,3*S);c.clip();c.font=(1.25*S).toFixed(2)+'px Inter, Arial, sans-serif';c.fillStyle=C.navy;c.globalAlpha=.7;let bx=18*S;while(bx<192*S){for(const ch of mt){c.fillText(ch,bx,289.6*S);bx+=c.measureText(ch).width+.12*S}}c.restore();c.globalAlpha=1}
+// PDF из одной картинки (A4). Текст в нём не выделяется и не правится — так и задумано.
+function invPdf(cv){const jpg=atob(cv.toDataURL('image/jpeg',.93).split(',')[1]),o=[];let s='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const add=b=>{o.push(s.length);s+=b};
+ add('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');add('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+ add('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /I 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+ add('4 0 obj\n<< /Type /XObject /Subtype /Image /Width '+cv.width+' /Height '+cv.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpg.length+' >>\nstream\n'+jpg+'\nendstream\nendobj\n');
+ const ct='q 595.28 0 0 841.89 0 0 cm /I Do Q';add('5 0 obj\n<< /Length '+ct.length+' >>\nstream\n'+ct+'\nendstream\nendobj\n');
+ const xr=s.length;s+='xref\n0 6\n0000000000 65535 f \n'+o.map(n=>('0000000000'+n).slice(-10)+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';return s}
+async function invDlg(o){const x=o.bk,g=o.g;if(!x)return toast('Сначала «Подтянуть из Диска» — карточки группы ещё нет',1);const d=bkD(x);
+ dlg('<h2>📄 Инвойс</h2><div class="skel" style="height:220px"></div>');const big=()=>{const s=$('#dlg').style;s.maxWidth='1120px';s.maxHeight='calc(100vh - 32px)';s.overflowY='auto'};big();
+ let D,logo;try{[D,logo]=await Promise.all([call('api_invoiceData',g.id),invAssets()])}catch(e){close_();return err(e)}
+ if(D.none){dlg(`<h2>📄 Инвойс</h2><p>${esc(D.why||'В папке группы нет калькулятора. Инвойс делается из Partner Summary калькулятора — сначала нужен расчёт.')}</p><div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn ghost" onclick="close_()">Закрыть</button></div>`);return}
+ const inv=d.inv=d.inv||{};inv.edits=inv.edits||{};let fresh=false;
+ if(!inv.no){try{inv.no=await call('api_invoiceNo')}catch(e){close_();return err(e)}inv.date=new Date(Date.now()+5*3600e3).toISOString().slice(0,10);fresh=true}
+ const base=invBase(D,g),E=inv.edits,cv=document.createElement('canvas');cv.width=2100;cv.height=2970;cv.style.cssText='width:100%;height:auto;display:block;border:1px solid #d9dde7;border-radius:6px;background:#fff';
+ let m,sec=null,secKey='',tmr=0,busy=false;
+ const calcM=()=>{m=invModel(base,inv);const is=inv.issued;m.rev=is?(is.hash===m.hash?is.rev:is.rev+1):1;return m};
+ const getSec=async()=>{const k=[m.no,m.rev,m.date,m.total,m.cur].join('|');if(k===secKey&&sec)return sec;secKey=k;sec=await call('api_invoiceCode',m.no,m.rev,m.date,m.total,m.cur);return sec};
+ const paint=async()=>{calcM();invDraw(cv,m,secKey===[m.no,m.rev,m.date,m.total,m.cur].join('|')?sec:null,logo);state();try{await getSec();invDraw(cv,m,sec,logo)}catch(e){}};
+ const later=()=>{clearTimeout(tmr);tmr=setTimeout(paint,350)};
+ const fname=()=>'Invoice '+m.no+(m.rev>1?' Rev.'+m.rev:'')+' — '+g.name;
+ const state=()=>{const is=inv.issued,el=$('#ivs');if(!el)return;
+  el.innerHTML=!is?'<span class="pill warn">Ещё не выпущен</span> Всё берётся из калькулятора — поменяете калькулятор, инвойс изменится сам.':is.hash===m.hash?`<span class="pill ok">Выпущен ${esc(is.at||'')}${is.rev>1?' · Rev. '+is.rev:''}</span> <a href="${esc(is.url)}" target="_blank" rel="noopener">${esc(is.name)} ↗</a>`:`<span class="pill warn">Изменился после выпуска</span> Калькулятор или ваши правки уже другие. Сохраните — выйдет <b>Rev. ${is.rev+1}</b>, прежний файл останется.`;
+  const tw=$('#ivtw');if(tw)tw.textContent=m.totalHand?'Сумма вписана вручную. В калькуляторе: '+invMoney(base.total,base.cur):'Сумма из калькулятора.'};
+ const inp=(id,lab,val,ph)=>`<label class="f">${lab}</label><input class="t" id="${id}" value="${esc(val==null?'':val)}" placeholder="${esc(ph||'')}">`;
+ calcM();
+ dlg(`<div class="row" style="align-items:center"><h2 style="margin:0">📄 Инвойс ${esc(inv.no)}</h2><span class="sp"></span><button class="btn ghost" onclick="close_()">Закрыть</button></div>
+ <p id="ivs" style="margin:8px 0 12px;font-size:14px"></p>
+ <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start"><div id="ivc" style="flex:1 1 380px;min-width:280px;max-width:540px;position:sticky;top:0"></div>
+ <div style="flex:1 1 340px;min-width:280px">
+  <div class="row" style="gap:10px"><div style="flex:1">${inp('iv_b','Кому (Bill to)',m.billTo)}</div><div style="flex:1">${inp('iv_b2','Строка под именем',m.billTo2)}</div></div>
+  <div class="row" style="gap:10px"><div style="flex:1"><label class="f">Дата инвойса</label><input class="t" id="iv_d" type="date" value="${esc(m.date)}"></div><div style="flex:1">${inp('iv_t','Сумма, '+esc(m.cur),E.total!=null?E.total:'',String(base.total))}</div></div>
+  <p id="ivtw" style="margin:4px 0 0;color:var(--muted);font-size:13px"></p>
+  <label class="f" style="margin-top:12px">Строки услуг <small>галочка — показывать; текст можно править</small></label>
+  <div id="ivr">${m.rows.map((r,i)=>`<div style="border:1px solid var(--line,#e3e7ef);border-radius:10px;padding:8px;margin-bottom:8px"><div class="row" style="gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-ro="${i}" ${r.off?'':'checked'}><span></span></label><input class="t" data-rt="${i}" value="${esc(r.t)}" style="flex:1;font-weight:600"></div><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><input class="t" data-rd="${i}" value="${esc(r.d)}" placeholder="что входит" style="flex:2 1 180px"><input class="t" data-rq="${i}" value="${esc(r.q)}" placeholder="количество" style="flex:1 1 120px"></div></div>`).join('')}</div>
+  <button class="btn" id="iv_add">＋ Своя строка</button>
+  ${inp('iv_n','Не включено (Not included)',m.notIncl)}${inp('iv_p','Оплата (Payment)',m.payment)}
+  <div class="kv" style="margin-top:10px"><label class="sw"><input type="checkbox" id="iv_l" ${m.logo?'checked':''}><span></span></label><b style="flex:1">Логотип King Wings</b></div>
+  <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="btn main" id="iv_s">💾 Сохранить PDF в папку группы</button><button class="btn" id="iv_dl">⬇ Скачать PDF</button><button class="btn ghost" id="iv_r">↺ Как в калькуляторе</button></div>
+  <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Рисунок линий и контрольный код у каждого инвойса свои — они считаются из номера, даты и суммы.</p>
+ </div></div>`);
+ big();$('#ivc').appendChild(cv);
+ const persist=async(what)=>{try{await call('api_bookingSave',x,what||'');BK=null}catch(e){err(e)}};
+ const bindRows=()=>{const R=E.rows=E.rows||{},cur=()=>calcM().rows;
+  $('#dlg').querySelectorAll('[data-ro],[data-rt],[data-rd],[data-rq]').forEach(el=>{const i=+(el.dataset.ro||el.dataset.rt||el.dataset.rd||el.dataset.rq),f=el.dataset.ro!=null?'off':el.dataset.rt!=null?'t':el.dataset.rd!=null?'d':'q';
+   el[f==='off'?'onchange':'oninput']=()=>{const r=cur()[i];if(!r)return;if(r.x!=null){if(f==='off'){E.extra.splice(r.x,1);return redoRows()}E.extra[r.x][f]=el.value}else{const b=base.rows.find(z=>z.k===r.k)||{},o=R[r.k]=R[r.k]||{};if(f==='off'){if(el.checked)delete o.off;else o.off=1}else if(el.value===b[f])delete o[f];else o[f]=el.value;if(!Object.keys(o).length)delete R[r.k]}later()}})};
+ const redoRows=()=>{calcM();$('#ivr').innerHTML=m.rows.map((r,i)=>`<div style="border:1px solid var(--line,#e3e7ef);border-radius:10px;padding:8px;margin-bottom:8px"><div class="row" style="gap:8px;align-items:center"><label class="sw"><input type="checkbox" data-ro="${i}" ${r.off?'':'checked'}><span></span></label><input class="t" data-rt="${i}" value="${esc(r.t)}" style="flex:1;font-weight:600"></div><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><input class="t" data-rd="${i}" value="${esc(r.d)}" placeholder="что входит" style="flex:2 1 180px"><input class="t" data-rq="${i}" value="${esc(r.q)}" placeholder="количество" style="flex:1 1 120px"></div></div>`).join('');bindRows();later()};
+ bindRows();
+ const fld=(id,k)=>{$('#'+id).oninput=()=>{const v=$('#'+id).value;if(v===String(base[k]==null?'':base[k]))delete E[k];else E[k]=v;later()}};fld('iv_b','billTo');fld('iv_b2','billTo2');fld('iv_n','notIncl');fld('iv_p','payment');
+ $('#iv_t').oninput=()=>{const v=$('#iv_t').value.replace(',','.').replace(/[^\d.]/g,'');if(v===''||+v===+base.total)delete E.total;else E.total=+v;later()};
+ $('#iv_d').onchange=()=>{if($('#iv_d').value){inv.date=$('#iv_d').value;later()}};
+ $('#iv_l').onchange=()=>{if($('#iv_l').checked)delete E.logo;else E.logo=false;later()};
+ $('#iv_add').onclick=()=>{(E.extra=E.extra||[]).push({t:'',d:'',q:''});redoRows()};
+ $('#iv_r').onclick=()=>{if(!confirm('Убрать все ваши правки и взять всё из калькулятора?'))return;inv.edits={};close_();persist('Инвойс '+inv.no+': правки сброшены').then(()=>invDlg(o))};
+ const make=async()=>{clearTimeout(tmr);calcM();await getSec();invDraw(cv,m,sec,logo);return invPdf(cv)};
+ $('#iv_dl').onclick=async()=>{try{const p=await make(),u=new Uint8Array(p.length);for(let i=0;i<p.length;i++)u[i]=p.charCodeAt(i)&255;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));a.download=fname().replace(/[\\\/:*?"<>|]/g,' ')+'.pdf';document.body.appendChild(a);a.click();a.remove();persist('')}catch(e){err(e)}};
+ $('#iv_s').onclick=async()=>{if(busy)return;busy=true;const b=$('#iv_s');b.disabled=true;b.textContent='Сохраняю…';
+  try{const is=inv.issued;if(is&&is.hash===calcM().hash){toast('Этот инвойс уже лежит в папке группы ✓');return}
+   const p=await make(),r=await call('api_invoiceSave',g.id,fname(),btoa(p));inv.issued={rev:m.rev,hash:m.hash,url:r.url,name:r.name,total:m.total,cur:m.cur,code:sec.code,upd:D.file.upd,at:new Date(Date.now()+5*3600e3).toISOString().slice(0,10).split('-').reverse().join('.')};
+   await persist('Инвойс '+m.no+(m.rev>1?' Rev.'+m.rev:'')+' — '+invMoney(m.total,m.cur)+' — сохранён в папку группы');toast('Инвойс сохранён в папку группы ✓');state();o.bk=x;const dc=document.querySelector('#ivlink');if(dc)dc.innerHTML=invLink(d)}catch(e){err(e)}finally{busy=false;b.disabled=false;b.textContent='💾 Сохранить PDF в папку группы'}};
+ await paint();if(fresh)persist('Инвойсу присвоен номер '+inv.no)}
+function invLink(d){const is=d.inv&&d.inv.issued;return is?`<a href="${esc(is.url)}" target="_blank" rel="noopener">${esc(is.name)} ↗</a><br><small style="color:var(--muted)">${esc(invMoney(is.total,is.cur))} · код ${esc(is.code||'')} · ${esc(is.at||'')}</small>`:'<small style="color:var(--muted)">Собирается из Partner Summary калькулятора. Можно поправить перед сохранением.</small>'}
 /* ---------- 🧮 Расчёт (v31, 10.12.2026, владелец) ---------- */
 let CALC=null,CG=null,cSide=localStorage.getItem('kwSide')||'it',cSideOff=false;
 const CST={draft:['🗑 Отказ','#EEF1F6','#4A5568'],quoted:['📤 Quoted','#EAF1FD','var(--blue)'],ok:['✅ Confirmed','#E3F5EC','var(--ok)']};
