@@ -1275,18 +1275,19 @@ function invBase(D,g){const rows=[],notI=[],gd=/guide[\s-]*driver|гид[\s-]*в
  return{group:D.groupId||g.name,dates:invRange(D.arr,D.dep),pax:D.pax?String(D.pax):'',dur:nt?(nt+1)+' days / '+nt+' night'+(nt>1?'s':''):'',ref:'Tour Services Summary'+(D.issue?', '+invDate(D.issue,1):''),
   billTo:D.partner||g.who||'',billTo2:g.kind==='B2C'?'Client':'Partner',rows,notIncl:notI.join(' · '),payment:'As agreed between the parties.',total:D.total,cur:D.cur}}
 // Итог = калькулятор + ваши правки сверху (правки хранятся в карточке группы и калькулятором не стираются)
-function invModel(base,inv){const e=inv.edits||{},er=e.rows||{},m=Object.assign({},base,{no:inv.no,date:inv.date,logo:e.logo!==false});
+function invModel(base,inv){const e=inv.edits||{},er=e.rows||{},m=Object.assign({},base,{no:inv.no,date:inv.date,logo:e.logo!==false,seal:e.seal!==false});
  ['billTo','billTo2','notIncl','payment'].forEach(k=>{if(e[k]!=null)m[k]=e[k]});if(e.total!=null&&e.total!==''){m.total=+e.total||0;m.totalHand=true}
  m.rows=base.rows.map(r=>{const o=er[r.k]||{};return{k:r.k,off:!!o.off,t:o.t!=null?o.t:r.t,d:o.d!=null?o.d:r.d,q:o.q!=null?o.q:r.q}}).concat((e.extra||[]).map((r,i)=>({k:'x'+i,x:i,off:false,t:r.t||'',d:r.d||'',q:r.q||''})));
- m.hash=invHash(JSON.stringify([m.no,m.date,m.logo,m.billTo,m.billTo2,m.notIncl,m.payment,m.total,m.cur,m.group,m.dates,m.pax,m.dur,m.ref,m.rows.filter(r=>!r.off).map(r=>[r.t,r.d,r.q])]));return m}
+ m.hash=invHash(JSON.stringify([m.no,m.date,m.logo,m.seal,m.billTo,m.billTo2,m.notIncl,m.payment,m.total,m.cur,m.group,m.dates,m.pax,m.dur,m.ref,m.rows.filter(r=>!r.off).map(r=>[r.t,r.d,r.q])]));return m}
 let INV_LOGO=null,INV_FONTS=null;
 function invAssets(){if(!INV_FONTS){if(!document.getElementById('invf')){const l=document.createElement('link');l.id='invf';l.rel='stylesheet';l.href='https:\/\/fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;600&display=swap';document.head.appendChild(l)}
   INV_FONTS=Promise.race([new Promise(r=>setTimeout(r,700)).then(()=>Promise.all(['400 20px Cardo','700 20px Cardo','italic 400 20px Cardo','400 20px Inter','600 20px Inter'].map(f=>document.fonts.load(f).catch(()=>0)))),new Promise(r=>setTimeout(r,5000))])}
- if(!INV_LOGO)INV_LOGO=new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height),p=d.data;
-    for(let i=0;i<p.length;i+=4){const mn=Math.min(p[i],p[i+1],p[i+2]);if(mn>236)p[i+3]=Math.max(0,Math.round((255-mn)*13.4))}x.putImageData(d,0,0);ok(c)}catch(e){ok(null)}};im.onerror=()=>ok(null);im.src='https:\/\/trip.kingwingstravel-dmc.com/logo.png'});
+ const img=(src,key)=>new Promise(ok=>{if(!src)return ok(null);const im=new Image();if(!/^data:/.test(src))im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);
+    if(key){const d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const mn=Math.min(p[i],p[i+1],p[i+2]);if(mn>236)p[i+3]=Math.max(0,Math.round((255-mn)*13.4))}x.putImageData(d,0,0)}ok(c)}catch(e){ok(null)}};im.onerror=()=>ok(null);im.src=src});
+ if(!INV_LOGO)INV_LOGO=call('api_invoiceAssets').catch(()=>({})).then(async a=>{a=a||{};const logo=await img(a.logo,1)||await img('https:\/\/trip.kingwingstravel-dmc.com/logo.png',1);return{logo,seal:await img(a.seal,0)}});
  return Promise.all([INV_FONTS,INV_LOGO]).then(a=>a[1])}
 // Рисунок инвойса. Гильош, «горная гряда» и микротекст строятся из контрольного кода — у каждого инвойса свои.
-function invDraw(cv,m,sec,logo){const S=cv.width/210,c=cv.getContext('2d'),C=INV_C,code=(sec&&sec.code)||'····-····-····',rnd=invRnd((sec&&sec.seed)||'A1B2C3D4'),K=.4;
+function invDraw(cv,m,sec,AS){const logo=AS&&AS.logo,seal=AS&&AS.seal;const S=cv.width/210,c=cv.getContext('2d'),C=INV_C,code=(sec&&sec.code)||'····-····-····',rnd=invRnd((sec&&sec.seed)||'A1B2C3D4'),K=.4;
  const F=(pt,fam,w,it)=>(it?'italic ':'')+(w||400)+' '+(pt*.3528*S).toFixed(2)+'px '+(fam==='s'?'Cardo, Georgia, serif':fam==='m'?'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace':'Inter, "IBM Plex Sans", Arial, sans-serif');
  const W=(s,font,ls)=>{c.font=font;const em=parseFloat(font.match(/([\d.]+)px/)[1]);return c.measureText(s).width+(ls?ls*em*s.length:0)};
  const T=(s,x,y,font,col,o)=>{o=o||{};s=String(s==null?'':s);c.font=font;c.fillStyle=col;c.textBaseline='alphabetic';const em=parseFloat(font.match(/([\d.]+)px/)[1]),ls=(o.ls||0)*em;let px=x*S,w=c.measureText(s).width+ls*s.length;
@@ -1335,6 +1336,7 @@ function invDraw(cv,m,sec,logo){const S=cv.width/210,c=cv.getContext('2d'),C=INV
  c.beginPath();c.arc(38*S,255*S,4.6*S,0,7);c.fillStyle='#fff';c.fill();c.strokeStyle=C.navy;c.lineWidth=.25*S;c.stroke();T('KW',38,256.5,F(11.6,'s',700),C.navy,{al:'c'});
  LAB('Control code',59,249.5);T(code,59,255.1,F(10,'m',700),C.navy,{ls:.06});T('Unique to this invoice: number,',59,259.4,F(7.2,'i'),C.mut);T('date and amount.',59,262.5,F(7.2,'i'),C.mut);
  line(118,259,192,259,C.ink,.25);T(INV_FROM[0],118,263.6,F(9.4,'i',600),C.ink);T('Authorised signature and seal',118,267.2,F(7.4,'i'),C.mut);
+ if(m.seal&&seal){const R=19.5,a=(-10+rnd()*8)*Math.PI/180;c.save();c.translate(171*S,257*S);c.rotate(a);c.globalAlpha=.9;c.drawImage(seal,-R*S,-R*S,2*R*S,2*R*S);c.restore();c.globalAlpha=1}
  // низ
  T('King Wings Travel',18,282.4,F(7.4,'i',600),C.navy);T(' · Central Asia DMC',18+W('King Wings Travel',F(7.4,'i',600))/S,282.4,F(7.4,'i'),C.mut);T('www.kingwingstravel-dmc.com',105,282.4,F(7.4,'i'),C.mut,{al:'c'});T('Page 1 of 1',192,282.4,F(7.4,'i'),C.mut,{al:'r'});
  line(18,287.6,192,287.6,C.navy,.2);c.save();c.beginPath();c.rect(18*S,287.8*S,174*S,3*S);c.clip();c.font=(1.25*S).toFixed(2)+'px Inter, Arial, sans-serif';c.fillStyle=C.navy;c.globalAlpha=.7;let bx=18*S;while(bx<192*S){for(const ch of mt){c.fillText(ch,bx,289.6*S);bx+=c.measureText(ch).width+.12*S}}c.restore();c.globalAlpha=1}
@@ -1375,6 +1377,7 @@ async function invDlg(o){const x=o.bk,g=o.g;if(!x)return toast('Сначала �
   <button class="btn" id="iv_add">＋ Своя строка</button>
   ${inp('iv_n','Не включено (Not included)',m.notIncl)}${inp('iv_p','Оплата (Payment)',m.payment)}
   <div class="kv" style="margin-top:10px"><label class="sw"><input type="checkbox" id="iv_l" ${m.logo?'checked':''}><span></span></label><b style="flex:1">Логотип King Wings</b></div>
+  <div class="kv"><label class="sw"><input type="checkbox" id="iv_se" ${m.seal?'checked':''}><span></span></label><b style="flex:1">Печать King Wings Travel LLC</b></div>
   <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="btn main" id="iv_s">💾 Сохранить PDF в папку группы</button><button class="btn" id="iv_dl">⬇ Скачать PDF</button><button class="btn ghost" id="iv_r">↺ Как в калькуляторе</button></div>
   <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Рисунок линий и контрольный код у каждого инвойса свои — они считаются из номера, даты и суммы.</p>
  </div></div>`);
@@ -1389,6 +1392,7 @@ async function invDlg(o){const x=o.bk,g=o.g;if(!x)return toast('Сначала �
  $('#iv_t').oninput=()=>{const v=$('#iv_t').value.replace(',','.').replace(/[^\d.]/g,'');if(v===''||+v===+base.total)delete E.total;else E.total=+v;later()};
  $('#iv_d').onchange=()=>{if($('#iv_d').value){inv.date=$('#iv_d').value;later()}};
  $('#iv_l').onchange=()=>{if($('#iv_l').checked)delete E.logo;else E.logo=false;later()};
+ $('#iv_se').onchange=()=>{if($('#iv_se').checked)delete E.seal;else E.seal=false;later()};
  $('#iv_add').onclick=()=>{(E.extra=E.extra||[]).push({t:'',d:'',q:''});redoRows()};
  $('#iv_r').onclick=()=>{if(!confirm('Убрать все ваши правки и взять всё из калькулятора?'))return;inv.edits={};close_();persist('Инвойс '+inv.no+': правки сброшены').then(()=>invDlg(o))};
  const make=async()=>{clearTimeout(tmr);calcM();await getSec();invDraw(cv,m,sec,logo);return invPdf(cv)};

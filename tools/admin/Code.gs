@@ -1241,6 +1241,12 @@ function api_invoiceNo() {
   try { var yy = Utilities.formatDate(new Date(), 'Asia/Almaty', 'yy'), P = PropertiesService.getScriptProperties(), k = 'invSeq_' + yy, n = (+P.getProperty(k) || 0) + 1; P.setProperty(k, String(n));
     return 'KW-' + yy + '-' + ('00' + n).slice(-3); } finally { lock.releaseLock(); }
 }
+/** v46: печать ТОО и крупный логотип — с Диска владельца, отдаются только вошедшему в админку (в открытый доступ не выкладываются). */
+var INV_SEAL_ID = '1MldUkzMvsCoLmBAZ1FSlx54poApG8lbB', INV_LOGO_ID = '18CULKI-x3vBuemdYA_MUfyXdKIaR3V78';
+function api_invoiceAssets() {
+  var one = function (id) { try { var b = DriveApp.getFileById(id).getBlob(); return 'data:' + (b.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(b.getBytes()); } catch (e) { console.error('invoice asset ' + id + ': ' + e); return ''; } };
+  return { seal: one(INV_SEAL_ID), logo: one(INV_LOGO_ID) };
+}
 /** PDF инвойса — прямо в папку группы (без подпапок, без «$» в имени: бот считает «…$.pdf» как quotation). */
 function api_invoiceSave(gid, name, b64) {
   name = String(name || 'Invoice').replace(/[\\\/:*?"<>|$]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150); if (!/\.pdf$/i.test(name)) name += '.pdf';
