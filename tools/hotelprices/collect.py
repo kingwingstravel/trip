@@ -17,7 +17,7 @@ def num(s):
 JS_BOOKING = """()=>{const t=document.querySelector('#hprt-table');if(!t)return null;let room='';const out=[];
  t.querySelectorAll('tbody tr').forEach(tr=>{if(tr.children.length<3)return;
   const f=tr.querySelector('.hprt-roomtype-icon-link, .hprt-roomtype-link');if(f)room=f.innerText.replace(/\\s+/g,' ').trim();
-  out.push({room:room,text:tr.innerText.replace(/\\s+/g,' ').trim().slice(0,1200),partner:/tpi_/.test(tr.className)})});return out}"""
+  out.push({room:room,text:tr.innerText.replace(/\\s+/g,' ').trim().slice(0,6000),partner:/tpi_/.test(tr.className)})});return out}"""
 
 def booking(pg, url):
     pg.goto(url, wait_until='domcontentloaded', timeout=60000); pg.wait_for_timeout(9000)
@@ -27,24 +27,30 @@ def booking(pg, url):
         if BLOCK.search(t[:4000]): return {'err': 'не пустил'}
         if re.search(r'no availability|not available on our site|sold out|fully booked', t, re.I): return {'err': 'нет мест'}
         return {'err': 'страница изменилась — цены не нашёл'}
+    return parse_booking(rows)
+
+def parse_booking(rows):
+    """Booking показывает таблицу в двух видах: каждая цена отдельной строкой — или все цены номера в одной строке.
+    Поэтому режем текст строки на куски «KZT … per night» и смотрим каждый кусок отдельно. Завтрак считаем включённым,
+    только если в куске есть «breakfast included» и нет платного завтрака («breakfast KZT …»)."""
     best = {}
-    # Booking показывает таблицу в двух видах (то с отдельной строкой «с завтраком», то без неё, столбцы стоят по-разному),
-    # поэтому читаем всю строку целиком, а не по столбцам.
     for r in rows:
-        if DEBUG: print('  B|', r['partner'], '|', r['room'][:40], '|', r['text'][:260])
+        t = r['text']
+        if DEBUG: print('  B|', r['partner'], '|', r['room'][:40], '|', t[:260])
         if r.get('partner'): continue                      # предложение партнёра Booking — без изменений и возврата, не сравниваем
-        m = re.search(r'KZT\s*([\d,]+)\s*per night', r['text'])
-        if not m: continue
-        p = num(m.group(1))
-        if re.search(r'Excluded:\s*16\s*%\s*VAT', r['text']): p = round(p * 1.16)
-        if not LO <= p <= HI: continue
-        o = re.search(r'Max persons:\s*(\d+)', r['text']); occ = int(o.group(1)) if o else 2
-        bf = bool(re.search(r'breakfast included', r['text'], re.I))
-        k = ('sgl' if occ == 1 else 'dbl' if occ == 2 else None)
-        if not k: continue
-        cur = best.get(k)
-        cand = {'p': p, 'room': r['room'][:60], 'bf': bf}
-        if cur is None or (bf, -p) > (cur['bf'], -cur['p']): best[k] = cand   # сначала с завтраком, потом дешевле
+        ms = list(re.finditer(r'KZT\s*([\d,]+)\s*per night', t))
+        for n, m in enumerate(ms):
+            seg = t[m.start(): ms[n + 1].start() if n + 1 < len(ms) else len(t)]
+            p = num(m.group(1))
+            if re.search(r'Excluded:\s*16\s*%\s*VAT', seg): p = round(p * 1.16)
+            if not LO <= p <= HI: continue
+            o = re.search(r'Max persons:\s*(\d+)', seg) or (re.findall(r'Max persons:\s*(\d+)', t[:m.start()]) or [None])[-1]
+            occ = int(o.group(1) if hasattr(o, 'group') else o) if o else 2
+            bf = bool(re.search(r'breakfast included', seg, re.I)) and not re.search(r'breakfast KZT', seg, re.I)
+            k = ('sgl' if occ == 1 else 'dbl' if occ == 2 else None)
+            if not k: continue
+            cur = best.get(k); cand = {'p': p, 'room': r['room'][:60], 'bf': bf}
+            if cur is None or (bf, -p) > (cur['bf'], -cur['p']): best[k] = cand   # сначала с завтраком, потом дешевле
     return best or {'err': 'нет мест'}
 
 JS_AGODA = """()=>{const out=[];document.querySelectorAll('[data-element-name="mob-room-group"]').forEach(g=>{
