@@ -481,7 +481,7 @@ function bkFromDrive_(s, force) {
   if (!force && c.get('gsync')) return 0;
   c.put('gsync', '1', 1800);
   var G = scanGroups_(force), v = s.b.getDataRange().getValues(), have = {}, n = 0, tz = 'Asia/Almaty', guides = null, today = new Date(); today.setHours(0, 0, 0, 0);
-  for (var i = 1; i < v.length; i++) { try { var d0 = JSON.parse(v[i][15] || '{}'); if (d0.src) have[d0.src] = { row: i + 1, st: String(v[i][2]), id: String(v[i][0]), d: d0 }; } catch (e) {} }
+  for (var i = 1; i < v.length; i++) { try { var d0 = JSON.parse(v[i][15] || '{}'); if (d0.src) have[d0.src] = { row: i + 1, st: String(v[i][2]), id: String(v[i][0]), d: d0, raw: String(v[i][15] || '') }; } catch (e) {} }
   G.forEach(function (g) { try {
     var old = have[g.folder];
     if (g.stage === 'ok' && !guides) { guides = {}; try { api_groups().forEach(function (x) { guides[x.folder] = x; }); } catch (e) {} }
@@ -494,7 +494,7 @@ function bkFromDrive_(s, force) {
       }
       var sh0 = old.d.sheet || gd.sheet;   // пустые разделы карточки — из путеводителя группы
       if (sh0) { old.d.sheet = sh0; var what = fromGuide_(old.d, sh0); if (what) { ch = true; n++; bkLog_(s.h, old.id, 'Из путеводителя: ' + what, 'Система'); } }
-      if (ch) s.b.getRange(old.row, 16).setValue(JSON.stringify(old.d));
+      if (ch) bkWriteD_(s, old.row, old.raw, old.d);
       return;
     }
     var a = g.start ? new Date(g.start) : gd.start ? new Date(gd.start) : null, b = g.end ? new Date(g.end) : gd.end ? new Date(gd.end) : null;
@@ -514,11 +514,21 @@ function api_bookingsSync() { var s = bkSheets_(); var n = bkFromDrive_(s, true)
 /* v63 (18.12.2026, владелец): робот каждые 10 минут сам сверяет ВСЕ карточки групп с их папками на Диске
    (гости, рейсы, программа, отели, питание, гид, водитель — из путеводителя группы). Работает в Google владельца, без Claude.
    Когда прошла последняя сверка и чем кончилась — в свойстве bkSync; карточка группы показывает это строкой. */
+/* v67 (18.12.2026, владелец: «сохраняю — красное поле, тайм-аут»): робот больше НЕ держит общий замок админки всё время обхода
+   (10–20 с) — из-за этого падали «Сохранить» в карточке и в «Финансах». Замок берётся на долю секунды только при записи
+   одной карточки (bkWriteD_), и запись идёт, только если карточку за это время никто не сохранил. */
 function bkRobot() {
-  var lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return;
+  var c = CacheService.getScriptCache(); if (c.get('bkRobotRun')) return; c.put('bkRobotRun', '1', 300);
   try { var n = bkFromDrive_(bkSheets_(), true); bkSyncMark_(n, ''); }
   catch (e) { bkSyncMark_(0, String(e && e.message || e).slice(0, 200)); console.error('bkRobot: ' + e); }
-  finally { lock.releaseLock(); }
+  finally { c.remove('bkRobotRun'); }
+}
+function bkWriteD_(s, row, raw, d) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return false;
+  try {
+    if (String(s.b.getRange(row, 16).getValue() || '') !== String(raw || '')) return false;   // человек успел сохранить — его правка важнее, робот придёт через 10 минут
+    s.b.getRange(row, 16).setValue(JSON.stringify(d)); return true;
+  } finally { lock.releaseLock(); }
 }
 function bkSyncMark_(n, err) { PropertiesService.getScriptProperties().setProperty('bkSync', JSON.stringify({ at: new Date().toISOString(), n: n || 0, err: err || '' })); }
 function bkSyncInfo_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('bkSync') || 'null'); } catch (e) { return null; } }
@@ -842,12 +852,12 @@ function bkRefill_(id, fid) {
   var s = bkSheets_(), v = s.b.getDataRange().getValues();
   for (var i = 1; i < v.length; i++) {
     if (String(v[i][0]) !== String(id)) continue;
-    var d = {}; try { d = JSON.parse(v[i][15] || '{}'); } catch (e) { return ''; }
+    var raw = String(v[i][15] || ''), d = {}; try { d = JSON.parse(raw || '{}'); } catch (e) { return ''; }
     var c = CacheService.getScriptCache(), key = 'rf_' + id; if (c.get(key)) return ''; c.put(key, '1', 120);   // v63: при каждом открытии, не чаще раза в 2 минуты
     if (!d.sheet && fid) { var sid = opsGuideId_(fid); if (sid) d.sheet = 'https://docs.google.com/spreadsheets/d/' + sid + '/edit'; }
     if (!d.sheet) return '';
     var what = fromGuide_(d, d.sheet);
-    if (what) { s.b.getRange(i + 1, 16).setValue(JSON.stringify(d)); bkLog_(s.h, id, 'Из путеводителя: ' + what, 'Система'); }
+    if (what && bkWriteD_(s, i + 1, raw, d)) bkLog_(s.h, id, 'Из путеводителя: ' + what, 'Система');
     return what;
   }
   return '';
@@ -865,7 +875,7 @@ function bkTeamToGuide_(d) {
 }
 // o: {id?, st, agent, pin, slug, title, n, start, end, total, dep, depPaid, balPaid, owner, d}; what — текст для истории
 function api_bookingSave(o, what) {
-  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     var s = bkSheets_(), v = s.b.getDataRange().getValues(), row = -1, old = null;
     if (o.id) for (var i = 1; i < v.length; i++) if (String(v[i][0]) === o.id) { row = i + 1; old = bkRow_(v[i], i); break; }
