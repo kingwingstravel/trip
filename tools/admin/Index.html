@@ -182,6 +182,17 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .pbk .r{border-color:#F2B8B5;background:#FFF6F5}.pbk .g{border-color:#A8DCC0;background:#F0FAF4}.pbk .w{border-color:#F1D48A;background:#FFF8E6}.pill.bad{background:#FCE8E6;color:var(--bad)}.pbr{align-items:flex-start}
 @media (max-width:820px){.pbk{grid-template-columns:1fr}.pbm .btn{min-width:0}}
 @media (max-width:820px){.ops{grid-template-columns:1fr}.gr{flex-wrap:wrap}.chs{justify-content:flex-start;flex-basis:100%}.arr{display:none}.ops-top .btn{width:100%;justify-content:center}.hdr{flex-wrap:wrap}.hdr>div{flex:1 1 100%!important}}
+/* v48: Финансы */
+.ftabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.ftab{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;text-align:left;color:var(--navy)}.ftab small{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:2px}.ftab.on{background:var(--navy);color:#fff;border-color:var(--navy)}.ftab.on small{color:#FFD166}.ftab.add{border-style:dashed}
+.fhero{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--navy);color:#fff;border-radius:20px;padding:20px 24px;margin-bottom:6px}.fhero small{color:#C9D4EE;font-size:14px}.fhero b{display:block;font-size:42px;line-height:1.1;color:#FFD166;margin:2px 0 4px}.fhero span{color:#C9D4EE;font-size:14px}.fact{display:flex;gap:8px;flex-wrap:wrap}.fact .btn.ghost{color:#fff;border-color:rgba(255,255,255,.3)}
+.fh{margin:20px 4px 10px;font-size:13px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.fcard{background:var(--card);border-radius:18px;padding:16px;border:1px solid rgba(211,223,238,.6);box-shadow:var(--sh)}.fnm{font-size:16px;font-weight:800}.fsub{font-size:12px;color:var(--muted);margin:2px 0 8px}.fl{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:4px 0}.fl span{color:#5A6478}.fl b{white-space:nowrap}.fl.fs{border-top:1px solid var(--line);margin-top:4px;padding-top:8px;font-weight:700}.fl.fg b{color:#14713B}.fl.fm b{color:#B4540A}
+.fbar{height:7px;background:#E8ECF3;border-radius:4px;margin-top:8px;overflow:hidden}.fbar i{display:block;height:100%;background:#22A559}.frest{display:flex;justify-content:space-between;align-items:center;background:#FFF6E0;border-radius:12px;padding:9px 12px;font-weight:700;margin-top:8px}.frest b{color:#B4540A;font-size:19px}.fcard.ok .frest{background:#DDF6E6}.fcard.ok .frest b{color:#14713B}.fhist{font-size:12px;color:var(--muted);margin-top:6px}
+.fbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.frow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid rgba(211,223,238,.6);border-radius:14px;padding:10px 14px;margin-bottom:8px;font-size:14px}.frow .fd{font-weight:700;white-space:nowrap}.frow .fnn{flex:1;color:#5A6478;min-width:0}.frow b{color:#14713B;white-space:nowrap;font-size:16px}.frow select{max-width:240px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);font:inherit;font-size:13px}
+.fmini{border:0;background:#E7EEF9;color:var(--deep);border-radius:7px;font:inherit;font-size:11px;font-weight:700;padding:2px 7px;cursor:pointer;margin-left:4px}.fmini.x{background:#FBE6E3;color:#A1271B}
+.fdlg{position:fixed;inset:0;background:rgba(20,26,43,.55);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px}.fbox{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:460px;max-height:92vh;overflow:auto}.fbox h3{margin:0 0 12px;font-size:19px}.fbox label{display:block;font-size:13px;font-weight:700;color:#5A6478;margin-bottom:10px}.fbox input:not([type=checkbox]),.fbox select,.fbox textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;font:inherit;font-size:15px;box-sizing:border-box}.fbox .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fbox .fchk{display:flex;align-items:center;gap:8px;font-weight:600}.fbox .fp{font-size:13px;color:#5A6478;margin:0 0 10px}.fend{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+@media(max-width:700px){.frow{flex-wrap:wrap}.frow select{max-width:100%;flex:1 1 100%}.fhero b{font-size:34px}}
 </style>
 </head>
 <body>
@@ -191,7 +202,8 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
     <button class="nav on" data-v="hub"><i>⌂</i><span>Главная</span></button>
     <button class="nav" data-v="calc"><i>🧮</i><span>Калькулятор групп</span></button>
     <button class="nav" data-v="pbot"><i>💰</i><span>Partner Bot</span></button>
-    <button class="nav" data-v="ops"><i>⚙️</i><span>Ops Bot - Операционка</span></button>
+    <button class="nav" data-v="fin"><i>💵</i><span>Финансы</span></button>
+    <button class="nav" data-v="ops"><i>⚙️</i><span>Операционка - Ops Bot</span></button>
     <button class="nav" data-v="meals"><i>🍽</i><span>Рестораны групп</span></button>
     <button class="nav" data-v="ana"><i>📊</i><span>Аналитика</span></button>
     <div class="sec">🧭 Сайт программ</div>
@@ -243,6 +255,7 @@ async function render(){
  if(view==='pins')return vPins();
  if(view==='calc')return vCalc();
  if(view==='pbot')return vPbot();
+ if(view==='fin')return vFin();
  if(view.indexOf('cg:')===0)return vCalcG(view.slice(3));
  if(view==='ops')return vOps();
  if(view==='meals')return vMeals();
@@ -1021,7 +1034,7 @@ async function vMeals(){
  load();$('#mrf').onclick=load;
 }
 async function vOps(fresh){
- m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>⚙️ Ops Bot - Операционка</h1><p>Только папки <b>Confirmed</b> и <b>Completed</b> — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="orf">↻ Обновить</button><button class="btn main" id="onew">＋ Новая группа</button></div><div id="ob"><div class="skel"></div></div></div>`;
+ m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>⚙️ Операционка - Ops Bot</h1><p>Только папки <b>Confirmed</b> и <b>Completed</b> — как у вас на компьютере</p></div><span class="sp"></span><button class="btn ghost" id="orf">↻ Обновить</button><button class="btn main" id="onew">＋ Новая группа</button></div><div id="ob"><div class="skel"></div></div></div>`;
  $('#onew').onclick=opsNew;$('#orf').onclick=()=>{OPS=null;vOps(true)};
  try{if(!OPS||fresh){OPS=await call('api_ops',!!fresh);if(OPS.moved&&OPS.moved.length)toast('📦 Тур закончился — перенесено в Completed: '+OPS.moved.length)}}catch(e){return err(e)}
  const work=OPS.work.filter(g=>!g.over),over=OPS.work.filter(g=>g.over),now=work.filter(g=>g.now);
@@ -1508,6 +1521,99 @@ const RUM=['Январь','Февраль','Март','Апрель','Май','�
 const ymName=ym=>ym?RUM[+ym.slice(5,7)-1]+' '+ym.slice(0,4):'без даты';
 const usd=v=>(Math.round((+v||0)*100)/100).toLocaleString('ru')+' $';
 const pbSt=s=>/подтвержд/i.test(s)?['✅','ok','подтверждено']:/спор/i.test(s)?['⚠️','bad','спор']:/отмен/i.test(s)?['✕','off','отменено']:['⏳','warn','ждёт подтверждения'];
+/* v48 (17.12.2026, владелец): «💵 Финансы» — то же, что личный бот King Wings Finance, с полным редактированием. Расчёты делает сервер (FIN_CORE — логика бота). */
+let FIN=null,finP=null,finTab='p';
+const fUsd=n=>{n=Math.round((+n||0)*100)/100;const a=Math.abs(n);return(n<0?'−':'')+(a%1?a.toFixed(2):String(a)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' $'};
+const fKzt=n=>String(Math.round(+n||0)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₸';
+const fDm=s=>{const x=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(s||''));return x?x[3]+'.'+x[2]+'.'+x[1]:String(s||'')};
+async function vFin(fresh){
+ m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>💵 Финансы</h1><p>Только для вас. То же, что в боте <b>King Wings Finance</b>: можно и смотреть, и вносить.</p></div><span class="sp"></span><button class="btn ghost" id="finr">↻ Обновить</button></div><div id="finb"><div class="skel"></div><div class="skel" style="margin-top:12px"></div></div></div>`;
+ $('#finr').onclick=()=>vFin(true);
+ if(!FIN||fresh){try{FIN=await call('api_fin')}catch(e){const b=$('#finb');if(b)b.innerHTML=`<div class="card">${esc(String(e&&e.message||e).replace(/^Error:\s*/,''))}</div>`;return}}
+ finDraw();
+}
+async function finRun(fn,...a){try{FIN=await call(fn,...a);finDraw();toast('Записано ✓');return true}catch(e){toast(String(e&&e.message||e).replace(/^Error:\s*/,''),true);return false}}
+const finFiles=r=>(r.files||[]).map((f,k)=>`${f.id?`<a href="https://drive.google.com/file/d/${esc(f.id)}/view" target="_blank" rel="noopener">📎</a>`:'📎'}<button class="fmini" data-fsh="${r.n}:${k}" title="Нажмите, чтобы поменять">${f.show?'можно показать':'только для меня'}</button>`).join(' ');
+const finNote=r=>[r.how?r.how.toLowerCase():'',r.note,r.cur==='KZT'?fKzt(r.orig)+(r.rate?' · МИГ '+r.rate:''):''].filter(Boolean).map(esc).join(' · ');
+function finPartnerHtml(p){
+ if(!p)return`<div class="card">Партнёров пока нет. Нажмите «＋ Партнёр».</div>`;
+ const a=p.acc,F=FIN;
+ let h=`<div class="fhero"><div><small>${a.rest<0?'Аванс у вас':'Должен вам сейчас'}</small><b>${fUsd(Math.abs(a.rest))}</b><span>Договорились ${fUsd(a.agreed)} · получено ${fUsd(a.got)}${a.free?' · в общем счёте '+fUsd(a.free):''}${a.zero?' · закрыто по договорённости '+fUsd(a.zero):''}</span></div><div class="fact"><button class="btn main" data-fa="in">💵 Получил</button><button class="btn" data-fa="rs" title="Листок для партнёра: цена, что отдал, сколько осталось">🧾 Statement</button><button class="btn ghost" data-fa="zero" title="Закрыли долг устно — одна запись на весь остаток">🧹 Обнулить долг</button><button class="btn ghost" data-fa="open">🕰 Старый остаток</button><button class="btn ghost" data-fa="lang" title="Нажмите, чтобы поменять язык">🌐 Язык Statement: ${p.lang==='uz'?'узбекский':p.lang==='en'?'английский':'русский'}</button></div></div><h3 class="fh">По группам</h3><div class="fgrid">`;
+ a.groups.slice().reverse().forEach(g=>{
+  const paid=g.got+g.gen,pc=g.agreed>0?Math.max(0,Math.min(100,Math.round(paid/g.agreed*100))):0,G=F.groups.find(x=>x.id===g.id)||{};
+  h+=`<div class="fcard${g.rest<=0&&g.agreed>0?' ok':''}"><div class="fnm">${g.old?'Старый остаток':'Группа '+esc(g.name)}</div><div class="fsub">${g.old?'за прошлые группы':esc(fDm(g.d1))+' – '+esc(fDm(g.d2))}</div>
+   <div class="fl"><span>${g.old?'Было':'Quotation'}${G.hand!==''&&G.hand!=null?' · вписана вручную':''}</span><b>${g.noPrice?'нет цены':fUsd(g.base)}</b></div>`+
+   g.adj.map(x=>`<div class="fl fm"><span>${x.usd<0?'Скидка':'Доплата'} · ${esc(fDm(x.date))}${x.note?' · '+esc(x.note):''} ${finFiles(x)}<button class="fmini x" data-fx="${x.n}" title="Отменить">отменить</button></span><b>${fUsd(x.usd)}</b></div>`).join('')+
+   `<div class="fl fs"><span>Договорились</span><b>${fUsd(g.agreed)}</b></div><div class="fl fg"><span>Получено за эту группу</span><b>${fUsd(g.got)}</b></div>${g.gen?`<div class="fl fg"><span>Из общего счёта</span><b>${fUsd(g.gen)}</b></div>`:''}${g.zr?`<div class="fl fg"><span>Закрыто по договорённости</span><b>${fUsd(g.zr)}</b></div>`:''}
+   <div class="fbar"><i style="width:${pc}%"></i></div><div class="frest"><span>${g.rest<0?'Переплата':'Остаток по группе'}</span><b>${fUsd(Math.abs(g.rest))}</b></div>${g.hist?`<div class="fhist">Цена в калькуляторе: ${esc(g.hist)}</div>`:''}`+
+   (g.old?'':`<div class="fbtns"><button class="btn sm" data-ga="in" data-g="${esc(g.id)}">💵 Оплата</button><button class="btn sm ghost" data-ga="disc" data-g="${esc(g.id)}">➖ Скидка</button><button class="btn sm ghost" data-ga="plus" data-g="${esc(g.id)}">➕ Доплата</button><button class="btn sm ghost" data-ga="price" data-g="${esc(g.id)}">🟰 Задать цену группы</button><button class="btn sm ghost" data-ga="move" data-g="${esc(g.id)}">⇄ Перенести группу</button></div>`)+`</div>`});
+ if(!a.groups.length)h+=`<div class="card">Групп пока нет. Они появляются сами из папок Confirmed.</div>`;
+ const opts=n=>`<option value="">В общий счёт</option>`+a.groups.filter(g=>!g.old).map(g=>`<option value="${esc(g.id)}"${g.id===n?' selected':''}>Группа ${esc(g.name)}</option>`).join('');
+ h+=`</div><h3 class="fh">Что он отдал</h3>`+(p.pays.length?p.pays.map(r=>`<div class="frow"><span class="fd">${esc(fDm(r.date))}</span><span class="fnn">${finNote(r)} ${finFiles(r)}</span><select data-fsel="${r.n}" title="К какой группе относится">${opts(r.group)}</select><b>${fUsd(r.usd)}</b><button class="fmini x" data-fx="${r.n}" title="Отменить запись">✕</button></div>`).join(''):`<div class="card">Пока ничего. Нажмите «💵 Получил».</div>`);
+ if((p.zeros||[]).length)h+=`<h3 class="fh">Закрыто по договорённости</h3>`+p.zeros.map(r=>`<div class="frow"><span class="fd">${esc(fDm(r.date))}</span><span class="fnn">${esc(r.note||'')} · это не полученные деньги</span><b>${fUsd(r.usd)}</b><button class="fmini x" data-fx="${r.n}" title="Отменить — долг вернётся">✕</button></div>`).join('');
+ return h;
+}
+function finGroupsHtml(){
+ const F=FIN;let h=`<div class="fhero"><div><small>Расходы по факту</small><b>${fUsd(F.profit.reduce((s,g)=>s+g.spent,0)+F.loose.reduce((s,r)=>s+r.usd,0))}</b><span>По каждой группе: договорились − расходы = остаётся вам</span></div><div class="fact"><button class="btn main" data-fa="out">💸 Заплатил</button></div></div><div class="fgrid">`;
+ F.profit.forEach(g=>{h+=`<div class="fcard"><div class="fnm">Группа ${esc(g.name)}</div><div class="fsub">${esc(g.partner||'партнёр не указан')} · ${esc(fDm(g.d1))}</div><div class="fl"><span>Договорились</span><b>${fUsd(g.agreed)}</b></div><div class="fl fg"><span>Получено</span><b>${fUsd(g.got)}</b></div>`+
+  g.outs.map(r=>`<div class="fl fm"><span>${esc(fDm(r.date))} · ${finNote(r)} ${finFiles(r)}<button class="fmini x" data-fx="${r.n}">отменить</button></span><b>${fUsd(r.usd)}</b></div>`).join('')+
+  `<div class="fl fs"><span>Расходы по факту (${g.outs.length})</span><b>${fUsd(g.spent)}</b></div><div class="frest"><span>Остаётся вам</span><b>${fUsd(g.profit)}</b></div>${g.outs.length?'':'<div class="fhist">Расходы ещё не записаны — цифра без них.</div>'}<div class="fbtns"><button class="btn sm" data-ga="out" data-g="${esc(g.id)}">💸 Расход</button></div></div>`});
+ if(!F.profit.length)h+=`<div class="card">Групп пока нет.</div>`;
+ const opts=`<option value="">Без группы</option>`+F.groups.map(g=>`<option value="${esc(g.id)}">Группа ${esc(g.name)}</option>`).join('');
+ h+=`</div>`+(F.loose.length?`<h3 class="fh">Расходы без группы</h3>`+F.loose.map(r=>`<div class="frow"><span class="fd">${esc(fDm(r.date))}</span><span class="fnn">${finNote(r)} ${finFiles(r)}</span><select data-fsel="${r.n}">${opts}</select><b>${fUsd(r.usd)}</b><button class="fmini x" data-fx="${r.n}">✕</button></div>`).join(''):'');
+ return h;
+}
+function finDraw(){
+ const b=$('#finb');if(!b||!FIN)return;const ps=FIN.partners;if(finP==null||!ps.some(p=>p.name===finP))finP=ps[0]?ps[0].name:'';
+ b.innerHTML=`<div class="ftabs">`+ps.map(p=>`<button class="ftab${finTab==='p'&&p.name===finP?' on':''}" data-fp="${esc(p.name)}">${esc(p.name)}<small>${p.acc.rest<0?'аванс '+fUsd(-p.acc.rest):fUsd(p.acc.rest)}</small></button>`).join('')+`<button class="ftab${finTab==='g'?' on':''}" data-fg="1">📊 Группы и расходы<small>сколько остаётся вам</small></button><button class="ftab add" data-fnp="1">＋ Партнёр<small>новый</small></button></div>`+(finTab==='g'?finGroupsHtml():finPartnerHtml(ps.find(p=>p.name===finP)));
+ b.querySelectorAll('[data-fp]').forEach(x=>x.onclick=()=>{finTab='p';finP=x.dataset.fp;finDraw()});
+ b.querySelectorAll('[data-fg]').forEach(x=>x.onclick=()=>{finTab='g';finDraw()});
+ b.querySelectorAll('[data-fnp]').forEach(x=>x.onclick=()=>finDlg('partner'));
+ b.querySelectorAll('[data-fa]').forEach(x=>x.onclick=()=>{const k=x.dataset.fa;if(k==='zero'){const p=ps.find(q=>q.name===finP);if(!(p.acc.rest>0)){toast('У '+finP+' долга нет — обнулять нечего',true);return}if(confirm('Обнулить долг '+finP+' — '+fUsd(p.acc.rest)+'?\n\nЗапишется отдельной строкой «закрыто по договорённости». Это не полученные деньги. Запись можно отменить.'))finRun('api_finAdd',{kind:'zero',partner:finP})}else if(k==='lang'){const p=ps.find(q=>q.name===finP);finRun('api_finPartner',finP,p.lang==='uz'?'ru':p.lang==='ru'?'en':'uz')}else finDlg(k)});
+ b.querySelectorAll('[data-ga]').forEach(x=>x.onclick=()=>finDlg(x.dataset.ga,x.dataset.g));
+ b.querySelectorAll('[data-fx]').forEach(x=>x.onclick=()=>{if(confirm('Отменить запись №'+x.dataset.fx+'? Она останется в таблице зачёркнутой.'))finRun('api_finSet',+x.dataset.fx,'cancel')});
+ b.querySelectorAll('[data-fsh]').forEach(x=>x.onclick=()=>{const q=x.dataset.fsh.split(':');finRun('api_finSet',+q[0],'show',+q[1])});
+ b.querySelectorAll('[data-fsel]').forEach(x=>x.onchange=()=>finRun('api_finSet',+x.dataset.fsel,'group',x.value));
+}
+/* Окно ввода. kind: in | out | disc | plus | open | price | move | partner | rs */
+function finDlg(kind,gid){
+ const F=FIN,p=F.partners.find(q=>q.name===finP),G=F.groups.find(g=>g.id===gid),today=new Date(Date.now()+5*3600e3).toISOString().slice(0,10);
+ const T={in:'💵 Получил'+(p?' — '+p.name:''),out:'💸 Заплатил',disc:'➖ Скидка',plus:'➕ Доплата',open:'🕰 Старый остаток'+(p?' — '+p.name:''),price:'🟰 Задать цену группы',move:'⇄ Перенести группу',partner:'＋ Партнёр',rs:'🧾 Statement'+(p?' — '+p.name:'')}[kind];
+ const grp=(list,first)=>`<label>Группа<select id="fq_g"><option value="">${first}</option>`+list.map(g=>`<option value="${esc(g.id)}"${g.id===gid?' selected':''}>Группа ${esc(g.name)}</option>`).join('')+`</select></label>`;
+ const mine=F.groups.filter(g=>p&&(g.partner===p.name||!g.partner));
+ const money=`<div class="f2"><label>Сумма<input id="fq_a" inputmode="decimal" placeholder="например 2000" autofocus></label><label>Валюта<select id="fq_c"><option value="USD">$ доллары</option><option value="KZT">₸ тенге</option></select></label></div><label id="fq_ul" style="display:none">Это в долларах (курс МИГ ${F.rate||'не получен'})<input id="fq_u" inputmode="decimal" placeholder="посчитается само"></label>`;
+ const how=`<label>Как<select id="fq_h"><option value="">—</option><option>Нал</option><option>Каспи</option><option>Перевод</option></select></label>`;
+ const file=`<label>Файл или скриншот (по желанию)<input id="fq_f" type="file" accept="image/*,application/pdf"></label><label class="fchk"><input id="fq_s" type="checkbox"> можно показать партнёру</label>`;
+ let body='';
+ if(kind==='in')body=money+`<div class="f2">${how}<label>Дата<input id="fq_d" type="date" value="${today}"></label></div>`+grp(mine,'В общий счёт')+`<label>Комментарий (кто передал и т. п.)<input id="fq_n"></label>`+file;
+ else if(kind==='out')body=money+`<label>Кому или за что<input id="fq_n" placeholder="ресторан, водитель, отель…"></label><div class="f2">${how}<label>Дата<input id="fq_d" type="date" value="${today}"></label></div>`+grp(F.groups,'Без группы')+file;
+ else if(kind==='disc'||kind==='plus')body=`<label>${kind==='disc'?'Скидка':'Доплата'}, в $<input id="fq_a" inputmode="decimal" autofocus></label>`+grp(mine.filter(g=>g.id===gid||!gid),'— выберите —')+`<label>Почему<input id="fq_n" placeholder="попросил скидку, добавили ночь…"></label>`+file;
+ else if(kind==='open')body=`<label>Сколько ${p?esc(p.name):''} должен вам за старые группы, в $<input id="fq_a" inputmode="decimal" autofocus placeholder="с минусом, если у вас его аванс"></label><label>Комментарий<input id="fq_n"></label>`;
+ else if(kind==='price')body=`<p class="fp">Группа ${esc(G?G.name:'')}. В калькуляторе: ${G&&G.price?fUsd(G.price):'цены нет'}.</p><label>Цена вручную, в $<input id="fq_a" inputmode="decimal" autofocus value="${G&&G.hand!==''&&G.hand!=null?G.hand:''}" placeholder="пусто — брать из калькулятора"></label>`;
+ else if(kind==='move')body=`<p class="fp">Группа ${esc(G?G.name:'')}</p><label>К какому партнёру<select id="fq_p">${F.partners.map(q=>`<option${G&&q.name===G.partner?' selected':''}>${esc(q.name)}</option>`).join('')}</select></label><label>Пометка в скобках<input id="fq_t" value="${esc(G?G.tag:'')}" placeholder="например: от Мансур ака"></label>`;
+ else if(kind==='partner')body=`<label>Имя партнёра (одно слово)<input id="fq_n" autofocus></label><label>Statement для него писать на<select id="fq_l"><option value="uz">узбекском (Hisob-kitob)</option><option value="ru">русском (Расчёт)</option><option value="en">английском (Statement of Account)</option></select></label>`;
+ else if(kind==='rs')body=`<label>Что включить<select id="fq_g"><option value="">Весь счёт</option>${p.acc.groups.filter(g=>!g.old).map(g=>`<option value="${esc(g.id)}">Группа ${esc(g.name)}</option>`).join('')}</select></label><div id="fq_out"></div>`;
+ const o=document.createElement('div');o.className='fdlg';o.innerHTML=`<div class="fbox"><h3>${esc(T)}</h3>${body}<div class="fend"><button class="btn ghost" id="fq_no">Закрыть</button><button class="btn main" id="fq_ok">${kind==='rs'?'Показать':'Записать'}</button></div></div>`;
+ document.body.appendChild(o);const q=s=>o.querySelector(s),close=()=>o.remove();q('#fq_no').onclick=close;o.onclick=e=>{if(e.target===o)close()};
+ const num=s=>{const v=parseFloat(String(s||'').replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:0};
+ if(q('#fq_c')){const upd=()=>{const kz=q('#fq_c').value==='KZT';q('#fq_ul').style.display=kz?'':'none';if(kz&&F.rate&&!q('#fq_u').dataset.hand)q('#fq_u').value=num(q('#fq_a').value)?(Math.round(num(q('#fq_a').value)/F.rate*100)/100):''};q('#fq_c').onchange=upd;q('#fq_a').oninput=upd;q('#fq_u').oninput=()=>{q('#fq_u').dataset.hand='1'};q('#fq_h').onchange=()=>{if(q('#fq_h').value==='Каспи'&&!num(q('#fq_a').value)){q('#fq_c').value='KZT';upd()}}}
+ if(q('#fq_f'))q('#fq_f').onchange=()=>{const f=q('#fq_f').files[0];q('#fq_s').checked=!!f&&/^image\//.test(f.type)};
+ const readFile=()=>new Promise(ok=>{const f=q('#fq_f')&&q('#fq_f').files[0];if(!f)return ok(null);if(f.size>8e6){toast('Файл больше 8 МБ — не прикреплён',true);return ok(null)}const r=new FileReader();r.onload=()=>ok({name:f.name,mime:f.type,b64:String(r.result).split(',')[1],show:q('#fq_s').checked});r.onerror=()=>ok(null);r.readAsDataURL(f)});
+ q('#fq_ok').onclick=async()=>{
+  const btn=q('#fq_ok');btn.disabled=true;btn.textContent='…';let ok=false;
+  try{
+   if(kind==='in'||kind==='out'){const a=num(q('#fq_a').value);if(!a){toast('Впишите сумму',true)}else ok=await finRun('api_finAdd',{kind,amount:a,cur:q('#fq_c').value,usd:q('#fq_c').value==='KZT'?num(q('#fq_u').value):0,partner:kind==='in'?finP:'',group:q('#fq_g').value,how:q('#fq_h').value,note:q('#fq_n').value,date:q('#fq_d').value,file:await readFile()})}
+   else if(kind==='disc'||kind==='plus'){const a=Math.abs(num(q('#fq_a').value));if(!a||!q('#fq_g').value){toast('Нужны сумма и группа',true)}else ok=await finRun('api_finAdd',{kind:'adj',amount:kind==='disc'?-a:a,cur:'USD',partner:finP,group:q('#fq_g').value,note:q('#fq_n').value,file:await readFile()})}
+   else if(kind==='open'){const a=num(q('#fq_a').value);if(!a){toast('Впишите сумму',true)}else ok=await finRun('api_finAdd',{kind:'open',amount:a,cur:'USD',partner:finP,note:q('#fq_n').value})}
+   else if(kind==='price'){const s=q('#fq_a').value.trim();ok=await finRun('api_finGroup',gid,{hand:s===''?'':num(s)})}
+   else if(kind==='move')ok=await finRun('api_finGroup',gid,{partner:q('#fq_p').value,tag:q('#fq_t').value.trim()});
+   else if(kind==='partner'){const n=q('#fq_n').value.trim().split(/\s+/)[0];if(!n){toast('Впишите имя',true)}else{ok=await finRun('api_finPartner',n,q('#fq_l').value);if(ok){finTab='p';finP=n;finDraw()}}}
+   else if(kind==='rs'){const r=await call('api_finRaschet',finP,q('#fq_g').value);q('#fq_out').innerHTML=`<textarea id="fq_tx" readonly rows="${Math.min(12,r.text.split('\n').length+1)}"></textarea><div class="fbtns"><button class="btn sm" id="fq_cp">📋 Скопировать текст</button><a class="btn sm ghost" download="${esc(r.name)}" href="data:application/pdf;base64,${r.pdf}">⬇ Скачать PDF</a></div>`+(r.files.length?`<p class="fp">Файлы «можно показать»: ${r.files.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">№${f.n} 📎</a>`).join(' ')}</p>`:'')+`<p class="fp">Расходов, прибыли и файлов «только для меня» здесь нет.</p>`;q('#fq_tx').value=r.text;q('#fq_cp').onclick=()=>{q('#fq_tx').select();try{navigator.clipboard.writeText(r.text)}catch(e){document.execCommand('copy')}toast('Текст скопирован ✓')}}
+  }catch(e){toast(String(e&&e.message||e).replace(/^Error:\s*/,''),true)}
+  if(ok)close();else{btn.disabled=false;btn.textContent=kind==='rs'?'Показать':'Записать'}
+ };
+ const first=o.querySelector('input,select');if(first)setTimeout(()=>first.focus(),50);
+}
 async function vPbot(fresh){
  m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>💰 Partner Bot</h1><p>Окно в King Wings Partner Bot — <b>только смотреть</b>. Записи вносятся и подтверждаются в боте.</p></div><span class="sp"></span><button class="btn ghost" id="pbr">↻ Обновить</button></div><div id="pbb"><div class="skel"></div><div class="skel" style="margin-top:12px"></div></div></div>`;
  $('#pbr').onclick=()=>{PB=null;vPbot(true)};

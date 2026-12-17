@@ -1591,6 +1591,115 @@ function calcEnsureTrigger_() {
  * Записи «Отдал / Получил» вносятся и подтверждаются ТОЛЬКО в боте — админка ничего не пишет.
  * Деньги: лист «Журнал» таблицы «Взаиморасчёты King Wings». Quotations: PDF «… _ 2755$.pdf» в папке Quotation групп партнёра.
  */
+/* ===== v48 (17.12.2026, владелец): раздел «💵 Финансы» — то же, что личный бот King Wings Finance, с полным редактированием. Только владельцу.
+   Данные — таблица бота «Финансы King Wings (личное)» (её id бот пишет в «Настройки бота», строка «Таблица личного бота…»).
+   Расчёты — FIN_CORE (копия логики бота, см. конец файла). Запись — в тот же лист «Записи», теми же колонками, что пишет бот. ===== */
+var FIN_RATES_ = 'https://raw.githubusercontent.com/kingwingstravel/trip/main/menu/rates.js';
+function finOwner_() {
+  var me = '', own = '';
+  try { me = String(Session.getActiveUser().getEmail() || '').toLowerCase(); own = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+  if (!me || !own || me !== own) throw new Error('Раздел «Финансы» открыт только владельцу.');
+}
+function finBook_() {
+  var v = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота').getRange('A1:B12').getValues(), fid = '';
+  v.forEach(function (r) { if (/^Таблица личного бота/.test(String(r[0]))) fid = String(r[1] || ''); });
+  if (!fid) throw new Error('Личный бот «Финансы» ещё не передал адрес своей таблицы. Он делает это сам, обычно за 5 минут после подключения.');
+  return SpreadsheetApp.openById(fid);
+}
+function finLoad_(ss) {
+  var rows = function (name, w) { var sh = ss.getSheetByName(name), n = sh.getLastRow(); return n > 1 ? sh.getRange(2, 1, n - 1, w).getValues() : []; };
+  var iso = function (x) { return x instanceof Date ? Utilities.formatDate(x, 'Asia/Almaty', 'yyyy-MM-dd') : String(x || '').slice(0, 10); };
+  return {
+    recs: rows('Записи', 14).map(function (r, i) { var f = []; try { f = JSON.parse(r[11] || '[]'); } catch (e) {} return { row: i + 2, n: +r[0], date: iso(r[1]), kind: String(r[2]), partner: String(r[3]), group: String(r[4]), usd: +r[5] || 0, orig: +r[6] || 0, cur: String(r[7]), rate: +r[8] || 0, how: String(r[9]), note: String(r[10]), files: f, st: String(r[12]) }; }).filter(function (r) { return r.n; }),
+    partners: rows('Партнёры', 3).map(function (r, i) { return { row: i + 2, name: String(r[0]), lang: String(r[1] || 'ru') }; }).filter(function (p) { return p.name; }),
+    groups: rows('Группы', 11).map(function (r, i) { var tag = String(r[10] || '').trim(); return { row: i + 2, id: String(r[0]), partner: String(r[1]), raw: String(r[2]), tag: tag, name: String(r[2]) + (tag ? ' (' + tag + ')' : ''), d1: iso(r[3]), d2: iso(r[4]), price: +r[5] || 0, hand: r[6] === '' ? '' : +r[6], file: String(r[7]), hist: String(r[9] || '') }; }).filter(function (g) { return g.id; })
+  };
+}
+function finRate_() {   // курс МИГ, продажа — тот же файл, что у меню и бота
+  var c = CacheService.getScriptCache(), h = c.get('fin_rate'); if (h) return +h;
+  try { var m = /"usds"\s*:\s*([\d.]+)/.exec(UrlFetchApp.fetch(FIN_RATES_, { muteHttpExceptions: true }).getContentText()), v = m ? +m[1] : 0; if (v > 300 && v < 900) { c.put('fin_rate', String(v), 10800); return v; } } catch (e) {}
+  return 0;
+}
+function finView_(ss) {
+  var D = finLoad_(ss), ok = function (r) { return r.st === 'ok'; };
+  return { at: Date.now(), rate: finRate_(), url: ss.getUrl(),
+    partners: D.partners.map(function (p) { return { name: p.name, lang: p.lang, acc: FIN_CORE.account_(D, p.name), pays: D.recs.filter(function (r) { return ok(r) && r.partner === p.name && r.kind === 'in'; }).reverse(), zeros: D.recs.filter(function (r) { return ok(r) && r.partner === p.name && r.kind === 'zero'; }).reverse() }; }),
+    profit: FIN_CORE.profit_(D).sort(function (a, b) { return a.d1 < b.d1 ? 1 : -1; }),
+    groups: D.groups.map(function (g) { return { id: g.id, name: g.name, raw: g.raw, tag: g.tag, partner: g.partner, d1: g.d1, d2: g.d2, price: g.price, hand: g.hand, hist: g.hist }; }),
+    loose: D.recs.filter(function (r) { return ok(r) && r.kind === 'out' && !r.group; }).reverse() };
+}
+function api_fin() { finOwner_(); return finView_(finBook_()); }
+/** Новая запись: o = {kind in|out|adj|open, amount, cur USD|KZT, usd (если ₸ и вписали руками), partner, group, how, note, date, file:{name,b64,mime,show}}. */
+function api_finAdd(o) {
+  finOwner_(); o = o || {};
+  if (['in', 'out', 'adj', 'open', 'zero'].indexOf(o.kind) < 0) throw new Error('Не понял, что записать.');
+  if (o.kind === 'zero') {   // обнулить долг: сумму берём сами — весь остаток на эту минуту
+    if (!o.partner) throw new Error('Выберите партнёра.');
+    var z = FIN_CORE.account_(finLoad_(finBook_()), String(o.partner)).rest; if (!(z > 0)) throw new Error('У партнёра долга нет — обнулять нечего.');
+    o = { kind: 'zero', partner: o.partner, amount: z, cur: 'USD', group: '', note: 'закрыто по договорённости' };
+  }
+  var amount = +o.amount || 0; if (!amount) throw new Error('Впишите сумму.');
+  if ((o.kind === 'in' || o.kind === 'adj' || o.kind === 'open' || o.kind === 'zero') && !o.partner) throw new Error('Выберите партнёра.');
+  if (o.kind === 'adj' && !o.group) throw new Error('Для скидки или доплаты выберите группу.');
+  var cur = o.cur === 'KZT' ? 'KZT' : 'USD', rate = '', usd = amount;
+  if (cur === 'KZT') { if (+o.usd) { usd = Math.abs(+o.usd) * (amount < 0 ? -1 : 1); rate = Math.round(Math.abs(amount / o.usd) * 100) / 100; } else { rate = finRate_(); if (!rate) throw new Error('Курс МИГ не получен — впишите сумму в $ сами.'); usd = amount / rate; } }
+  usd = Math.round(usd * 100) / 100;
+  var ss = finBook_(), lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = ss.getSheetByName('Записи'), n = 0, last = sh.getLastRow();
+    if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r) { n = Math.max(n, +r[0] || 0); });
+    n++;
+    var files = [];
+    if (o.file && o.file.b64) {
+      var dir = DriveApp.getFileById(ss.getId()).getParents().next(), it = dir.getFoldersByName('Файлы'), fd = it.hasNext() ? it.next() : dir.createFolder('Файлы');
+      var ext = (String(o.file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
+      var f = fd.createFile(Utilities.newBlob(Utilities.base64Decode(o.file.b64), o.file.mime || 'application/octet-stream', '№' + n + '_' + Utilities.formatDate(new Date(), 'Asia/Almaty', 'yyyy-MM-dd') + '.' + ext));
+      files.push({ tg: '', show: o.file.show ? 1 : 0, id: f.getId() });
+    }
+    var date = /^\d{4}-\d\d-\d\d$/.test(String(o.date || '')) ? o.date : Utilities.formatDate(new Date(), 'Asia/Almaty', 'yyyy-MM-dd');
+    sh.appendRow([n, date, o.kind, o.kind === 'out' ? '' : String(o.partner || ''), String(o.group || ''), usd, Math.abs(amount), cur, rate, String(o.how || ''), String(o.note || '').slice(0, 200), JSON.stringify(files), 'ok', Utilities.formatDate(new Date(), 'Asia/Almaty', 'yyyy-MM-dd HH:mm') + ' · админка']);
+    if (o.group && o.partner && o.kind !== 'out') { var G = ss.getSheetByName('Группы'), gl = G.getLastRow(), gv = gl > 1 ? G.getRange(2, 1, gl - 1, 2).getValues() : []; gv.forEach(function (r, i) { if (String(r[0]) === String(o.group) && !r[1]) G.getRange(i + 2, 2).setValue(o.partner); }); }
+  } finally { lock.releaseLock(); }
+  return finView_(ss);
+}
+/** Правка записи: what = cancel | restore | group (val = id группы или '') | show (val = номер файла). */
+function api_finSet(n, what, val) {
+  finOwner_(); var ss = finBook_(), sh = ss.getSheetByName('Записи'), last = sh.getLastRow(), row = 0;
+  if (last > 1) sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) { if (+r[0] === +n) row = i + 2; });
+  if (!row) throw new Error('Запись №' + n + ' не найдена.');
+  if (what === 'cancel') sh.getRange(row, 13).setValue('x');
+  else if (what === 'restore') sh.getRange(row, 13).setValue('ok');
+  else if (what === 'group') sh.getRange(row, 5).setValue(String(val || ''));
+  else if (what === 'show') { var c = sh.getRange(row, 12), f = []; try { f = JSON.parse(c.getValue() || '[]'); } catch (e) {} if (f[+val]) { f[+val].show = f[+val].show ? 0 : 1; c.setValue(JSON.stringify(f)); } }
+  else throw new Error('Не понял правку.');
+  return finView_(ss);
+}
+/** Группа: o.hand — цена вручную ($; '' — вернуть цену из калькулятора); o.partner — перенести к партнёру; o.tag — пометка в скобках. */
+function api_finGroup(gid, o) {
+  finOwner_(); o = o || {}; var ss = finBook_(), G = ss.getSheetByName('Группы'), last = G.getLastRow(), row = 0;
+  if (last > 1) G.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) { if (String(r[0]) === String(gid)) row = i + 2; });
+  if (!row) throw new Error('Группа не найдена.');
+  if (o.hand !== undefined) G.getRange(row, 7).setValue(o.hand === '' || o.hand === null ? '' : +o.hand);
+  if (o.partner !== undefined) G.getRange(row, 2).setValue(String(o.partner));
+  if (o.tag !== undefined) { if (G.getRange(1, 11).getValue() === '') G.getRange(1, 11).setValue('Пометка').setFontWeight('bold'); G.getRange(row, 11).setValue(String(o.tag).slice(0, 60)); }
+  return finView_(ss);
+}
+function api_finPartner(name, lang) {
+  finOwner_(); name = String(name || '').trim().slice(0, 30); if (!name) throw new Error('Впишите имя партнёра.');
+  var ss = finBook_(), P = ss.getSheetByName('Партнёры'), last = P.getLastRow(), row = 0;
+  if (last > 1) P.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) { if (String(r[0]).toLowerCase() === name.toLowerCase()) row = i + 2; });
+  var L = ['uz', 'ru', 'en'].indexOf(lang) >= 0 ? lang : 'ru';
+  if (row) { if (lang) P.getRange(row, 2).setValue(L); } else P.appendRow([name, L, '']);
+  return finView_(ss);
+}
+/** «Расчёт» для партнёра: текст + PDF (base64). Файлы «только для меня» и расходы сюда не попадают. */
+function api_finRaschet(partner, only) {
+  finOwner_(); var ss = finBook_(), D = finLoad_(ss), p = D.partners.filter(function (x) { return x.name === partner; })[0]; if (!p) throw new Error('Партнёр не найден.');
+  var acc = FIN_CORE.account_(D, p.name), day = Utilities.formatDate(new Date(), 'Asia/Almaty', 'yyyy-MM-dd'), files = [];
+  D.recs.forEach(function (r) { if (r.st === 'ok' && r.partner === p.name && (r.kind === 'in' || r.kind === 'adj') && (!only || r.group === only)) r.files.forEach(function (f) { if (f.show && f.id) files.push({ n: r.n, url: 'https://drive.google.com/file/d/' + f.id + '/view' }); }); });
+  var pdf = HtmlService.createHtmlOutput(FIN_CORE.raschetHtml_(acc, p.lang, only || '', day)).getBlob().getAs('application/pdf');
+  return { text: FIN_CORE.raschet_(acc, p.lang, only || '', day), name: (FIN_CORE.W[p.lang] || FIN_CORE.W.ru).title + ' ' + FIN_CORE.dm_(day) + ' — ' + p.name + '.pdf', pdf: Utilities.base64Encode(pdf.getBytes()), files: files };
+}
 function api_pbot(fresh) {
   var c = CacheService.getScriptCache();
   if (!fresh) { var h = c.get('pbot1'); if (h) return JSON.parse(h); }
@@ -1619,3 +1728,122 @@ function api_pbot(fresh) {
   try { c.put('pbot1', JSON.stringify(out), 600); } catch (e) {}
   return out;
 }
+
+/* FIN-CORE:BEGIN — копия логики из бота (bot/modules/patch08/32_finance-bot.js). НЕ ПРАВИТЬ ЗДЕСЬ: править в боте и запустить bot/sync_fin_core.py */
+var FIN_CORE = (function () {
+  const esc_ = function (s) { return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  const dm_ = function (iso) { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? m[3] + '.' + m[2] + '.' + m[1] : String(iso || ''); };
+  const r2 = function (n) { return Math.round((+n || 0) * 100) / 100; };
+  const usd_ = function (n) { n = r2(n); const neg = n < 0, a = Math.abs(n), s = (a % 1 ? a.toFixed(2) : String(a)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return (neg ? '−' : '') + s + ' $'; };
+  const kzt_ = function (n) { return String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸'; };
+  // ---------- чистая логика (проверяется тестами) ----------
+  /** Строка владельца → {kind in|out, amount, cur USD|KZT, partner, how, note}. amount = 0 — суммы нет. */
+  function parse_(text, partners) {
+    let t = ' ' + String(text || '').replace(/\s+/g, ' ').trim() + ' ';
+    const out = { kind: '', amount: 0, cur: '', partner: '', how: '', note: '' };
+    if (/\sкаспи|\skaspi/i.test(t)) out.how = 'Каспи'; else if (/\sнал/i.test(t) || /\scash/i.test(t)) out.how = 'Нал'; else if (/\sперевод|\stransfer/i.test(t)) out.how = 'Перевод';
+    (partners || []).forEach(function (p) {
+      if (out.partner) return;
+      [p.name].concat(p.alias || []).forEach(function (a) {
+        a = String(a || '').trim(); if (a.length < 3 || out.partner) return;
+        const i = t.toLowerCase().indexOf(' ' + a.toLowerCase().slice(0, Math.max(4, a.length - 1)));
+        if (i >= 0) { out.partner = p.name; const j = t.indexOf(' ', i + 1); t = t.slice(0, i) + t.slice(j < 0 ? t.length : j); }
+      });
+    });
+    const re = /(?:^|[\s:$])(\d{1,3}(?:[ \u00a0]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s*(k|к|тыс\.?)?(?=[\s$₸a-zа-я]|$)/ig;
+    let m = null, x;
+    while ((x = re.exec(t))) { const date = x[2] && x[2].length === 2 && +x[1] >= 1 && +x[1] <= 31 && +x[2] >= 1 && +x[2] <= 12 && !x[3]; if (!date) { m = x; break; } re.lastIndex = x.index + x[0].length - 1; }
+    if (m) {
+      out.amount = +(m[1].replace(/[ \u00a0]/g, '') + (m[2] ? '.' + m[2] : '')) * (m[3] ? 1000 : 1);
+      const tail = t.slice(m.index + m[0].length, m.index + m[0].length + 12);
+      if (/^\s*(\$|usd|дол)/i.test(tail) || /\$\s*$/.test(t.slice(0, m.index + 1))) out.cur = 'USD';
+      else if (/^\s*(₸|тг|тенге|kzt)/i.test(tail)) out.cur = 'KZT';
+      else out.cur = out.how === 'Каспи' || out.amount >= 20000 ? 'KZT' : 'USD';
+      t = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length).replace(/^\s*(\$|usd|доллар\S*|дол\.?|₸|тг\.?|тенге|kzt)/i, '');
+    }
+    if (/заплатил|оплатил|потратил|расход/i.test(t)) out.kind = 'out'; else if (/получил|пришл|принял/i.test(t)) out.kind = 'in'; else out.kind = out.partner ? 'in' : 'out';
+    out.note = t.replace(/каспи|kaspi|наличны\S*|\sнал\S*|\scash|перевод\S*|transfer|заплатил\S*|оплатил\S*|потратил\S*|расход\S*|получил\S*|пришл\S*|принял\S*|\sотдал\S*|\sдал\s|\d{1,2}\.\d{2}(?:\.\d{2,4})?/gi, ' ').replace(/[·,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return out;
+  }
+  /** Счёт партнёра: группы (цена, изменения, получено, остаток), общий счёт раскладывается по старым группам. */
+  function account_(D, partner) {
+    const recs = D.recs.filter(function (r) { return r.st === 'ok' && r.partner === partner; });
+    const gs = D.groups.filter(function (g) { return g.partner === partner; }).map(function (g) {
+      return { id: g.id, name: g.name, d1: g.d1, d2: g.d2, base: g.hand !== '' && g.hand != null ? +g.hand : +g.price || 0, noPrice: !(+g.price) && (g.hand === '' || g.hand == null), hist: g.hist || '', adj: [], pay: [], adjSum: 0, got: 0, gen: 0 };
+    });
+    const open = recs.filter(function (r) { return r.kind === 'open'; }).reduce(function (s, r) { return s + r.usd; }, 0);
+    if (open) gs.unshift({ id: 'open', name: 'Старый остаток', d1: '0000', d2: '', base: open, hist: '', adj: [], pay: [], adjSum: 0, got: 0, gen: 0, old: true });
+    gs.sort(function (a, b) { return a.d1 < b.d1 ? -1 : a.d1 > b.d1 ? 1 : 0; });
+    const by = {}; gs.forEach(function (g) { by[g.id] = g; });
+    let free = 0, zero = 0; const freeList = [], zeroList = [];
+    recs.forEach(function (r) {
+      const g = by[r.group];
+      if (r.kind === 'adj') { if (g) { g.adj.push(r); g.adjSum += r.usd; } }
+      else if (r.kind === 'in') { if (g) { g.pay.push(r); g.got += r.usd; } else { free += r.usd; freeList.push(r); } }
+      else if (r.kind === 'zero') { zero += r.usd; zeroList.push(r); }   // долг закрыт по договорённости — это не полученные деньги
+    });
+    gs.forEach(function (g) { g.agreed = r2(g.base + g.adjSum); });
+    let left = free;
+    gs.forEach(function (g) { const need = r2(g.agreed - g.got); if (left > 0 && need > 0) { const x = Math.min(left, need); g.gen = r2(x); left = r2(left - x); } });
+    let zl = zero;
+    gs.forEach(function (g) { g.zr = 0; const need = r2(g.agreed - g.got - g.gen); if (zl > 0 && need > 0) { const x = Math.min(zl, need); g.zr = r2(x); zl = r2(zl - x); } });
+    gs.forEach(function (g) { g.rest = r2(g.agreed - g.got - g.gen - g.zr); });
+    const agreed = r2(gs.reduce(function (s, g) { return s + g.agreed; }, 0)), got = r2(gs.reduce(function (s, g) { return s + g.got; }, 0) + free);
+    const quote = r2(gs.reduce(function (s, g) { return s + g.base; }, 0));
+    return { partner: partner, groups: gs, free: r2(free), freeList: freeList, extra: r2(left), quote: quote, agreed: agreed, got: got, zero: r2(zero), zeroList: zeroList, rest: r2(agreed - got - zero) };
+  }
+  /** Деньги по группе для владельца: договорились, расходы, остаётся ему. */
+  function profit_(D) {
+    return D.groups.map(function (g) {
+      const acc = account_(D, g.partner).groups.filter(function (x) { return x.id === g.id; })[0] || { agreed: 0, got: 0, gen: 0 };
+      const outs = D.recs.filter(function (r) { return r.st === 'ok' && r.kind === 'out' && r.group === g.id; });
+      const spent = r2(outs.reduce(function (s, r) { return s + r.usd; }, 0));
+      return { id: g.id, name: g.name, partner: g.partner, d1: g.d1, agreed: acc.agreed, got: r2(acc.got + acc.gen), spent: spent, profit: r2(acc.agreed - spent), outs: outs };
+    });
+  }
+  const W = {
+    uz: { title: 'Hisob-kitob', grp: 'Группа', quote: 'Quotation', disc: 'skidka', plus: 'doplata', total: 'jami', got: 'olindi', rest: 'qoldi', gen: 'umumiy hisobdan', allQ: 'Umumiy Quotation', allGot: 'Jami olindi', allRest: 'Jami qoldi', adv: 'Avans (ortiqcha)', pays: "To'lovlar", cash: 'naqd', kaspi: 'Kaspi', tr: "o'tkazma", old: 'Eski qoldiq', zero: "kelishuv bo'yicha yopildi", allZero: "Kelishuv bo'yicha yopildi" },
+    ru: { title: 'Расчёт', grp: 'Группа', quote: 'Quotation', disc: 'скидка', plus: 'доплата', total: 'итого', got: 'получено', rest: 'осталось', gen: 'из общего счёта', allQ: 'Общий Quotation', allGot: 'Всего получено', allRest: 'Всего осталось', adv: 'Аванс (сверх)', pays: 'Оплаты', cash: 'нал', kaspi: 'Каспи', tr: 'перевод', old: 'Старый остаток', zero: 'закрыто по договорённости', allZero: 'Закрыто по договорённости' },
+    en: { title: 'Statement of Account', grp: 'Group', quote: 'Quotation', disc: 'discount', plus: 'extra', total: 'total', got: 'received', rest: 'balance', gen: 'from general payment', allQ: 'Total Quotation', allGot: 'Total received', allRest: 'Balance due', adv: 'Advance (overpaid)', pays: 'Payments', cash: 'cash', kaspi: 'Kaspi', tr: 'transfer', old: 'Previous balance', zero: 'settled by agreement', allZero: 'Settled by agreement' }
+  };
+  /** «Расчёт» для партнёра: только цена, изменения цены, что он отдал, остаток. only — id одной группы или ''. */
+  function raschet_(acc, lang, only, day) {
+    const w = W[lang] || W.ru, L = [w.title + ' — ' + dm_(day)], gs = acc.groups.filter(function (g) { return !only || g.id === only; });
+    gs.forEach(function (g) {
+      const p = [w.quote + ' ' + usd_(g.base)];
+      g.adj.forEach(function (a) { p.push((a.usd < 0 ? w.disc : w.plus) + ' ' + usd_(Math.abs(a.usd))); });
+      if (g.adj.length) p.push(w.total + ' ' + usd_(g.agreed));
+      p.push(w.got + ' ' + usd_(g.got + g.gen)); if (g.zr) p.push(w.zero + ' ' + usd_(g.zr)); p.push(w.rest + ' ' + usd_(g.rest));
+      L.push((g.old ? w.old : w.grp + ' ' + g.name) + ': ' + p.join(', '));
+    });
+    if (!only) {
+      L.push(w.allQ + ': ' + usd_(acc.quote), w.allGot + ': ' + usd_(acc.got)); if (acc.zero) L.push(w.allZero + ': ' + usd_(acc.zero));
+      L.push(acc.rest < 0 ? w.adv + ': ' + usd_(-acc.rest) : w.allRest + ': ' + usd_(acc.rest));
+    }
+    return L.join('\n');
+  }
+  const howW_ = function (h, w) { return h === 'Нал' ? w.cash : h === 'Каспи' ? w.kaspi : h === 'Перевод' ? w.tr : ''; };
+  function raschetHtml_(acc, lang, only, day) {
+    const w = W[lang] || W.ru, e = esc_, gs = acc.groups.filter(function (g) { return !only || g.id === only; });
+    const td = 'style="padding:7px 10px;border-bottom:1px solid #e3e6ee"', tr = 'style="padding:7px 10px;border-bottom:1px solid #e3e6ee;text-align:right;white-space:nowrap"';
+    let h = '<html><body style="font-family:Arial,sans-serif;color:#131a2b;font-size:12pt"><h2 style="margin:0 0 2px">' + w.title + ' — ' + e(dm_(day)) + '</h2><div style="color:#667;margin-bottom:14px">King Wings Travel · ' + e(acc.partner) + '</div>';
+    gs.forEach(function (g) {
+      h += '<table style="width:100%;border-collapse:collapse;margin-bottom:14px"><tr><td colspan="2" style="padding:8px 10px;background:#1e2a4a;color:#fff;font-weight:bold">' + e(g.old ? w.old : w.grp + ' ' + g.name) + '</td></tr>';
+      h += '<tr><td ' + td + '>' + w.quote + '</td><td ' + tr + '>' + usd_(g.base) + '</td></tr>';
+      g.adj.forEach(function (a) { h += '<tr><td ' + td + '>' + (a.usd < 0 ? w.disc : w.plus) + (a.note ? ' · ' + e(a.note) : '') + ' · ' + e(dm_(a.date)) + '</td><td ' + tr + '>' + usd_(a.usd) + '</td></tr>'; });
+      if (g.adj.length) h += '<tr><td ' + td + '><b>' + w.total + '</b></td><td ' + tr + '><b>' + usd_(g.agreed) + '</b></td></tr>';
+      g.pay.forEach(function (p) { h += '<tr><td ' + td + '>' + w.got + ' · ' + e(dm_(p.date)) + (howW_(p.how, w) ? ' · ' + howW_(p.how, w) : '') + '</td><td ' + tr + '>' + usd_(p.usd) + '</td></tr>'; });
+      if (g.gen) h += '<tr><td ' + td + '>' + w.got + ' · ' + w.gen + '</td><td ' + tr + '>' + usd_(g.gen) + '</td></tr>';
+      if (g.zr) h += '<tr><td ' + td + '>' + w.zero + '</td><td ' + tr + '>' + usd_(g.zr) + '</td></tr>';
+      h += '<tr><td style="padding:8px 10px;background:#fff6e0"><b>' + w.rest + '</b></td><td style="padding:8px 10px;background:#fff6e0;text-align:right"><b>' + usd_(g.rest) + '</b></td></tr></table>';
+    });
+    if (!only) {
+      if (acc.freeList.length) { h += '<div style="font-weight:bold;margin:6px 0">' + w.pays + ' · ' + w.gen + '</div><table style="width:100%;border-collapse:collapse;margin-bottom:14px">'; acc.freeList.forEach(function (p) { h += '<tr><td ' + td + '>' + e(dm_(p.date)) + (howW_(p.how, w) ? ' · ' + howW_(p.how, w) : '') + '</td><td ' + tr + '>' + usd_(p.usd) + '</td></tr>'; }); h += '</table>'; }
+      h += '<table style="width:100%;border-collapse:collapse"><tr><td ' + td + '>' + w.allQ + '</td><td ' + tr + '>' + usd_(acc.quote) + '</td></tr><tr><td ' + td + '>' + w.allGot + '</td><td ' + tr + '>' + usd_(acc.got) + '</td></tr>' + (acc.zero ? '<tr><td ' + td + '>' + w.allZero + '</td><td ' + tr + '>' + usd_(acc.zero) + '</td></tr>' : '') +
+        '<tr><td style="padding:10px;background:#1e2a4a;color:#fff"><b>' + (acc.rest < 0 ? w.adv : w.allRest) + '</b></td><td style="padding:10px;background:#1e2a4a;color:#ffd166;text-align:right;font-size:15pt"><b>' + usd_(Math.abs(acc.rest)) + '</b></td></tr></table>';
+    }
+    return h + '</body></html>';
+  }
+  return { parse_: parse_, account_: account_, profit_: profit_, raschet_: raschet_, raschetHtml_: raschetHtml_, usd_: usd_, kzt_: kzt_, dm_: dm_, r2: r2, W: W };
+})();
+/* FIN-CORE:END */
