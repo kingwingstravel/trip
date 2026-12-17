@@ -607,6 +607,7 @@ function fromGuide_(d, url) {
         n: guests, staff: 2, budget: 0, note: p.slice(2).join(' · ').slice(0, 300), ok: true });
     });
   });
+  if (!(d.na || {}).meals)   // v65: «питания нет» — робот обеды и ужины не добавляет
   put('meals', d.meals, !(d.meals || []).length, M.length ? M : null, function (x) { d.meals = x; }, 'питание ' + M.length);
   return done.join(', ');
 }
