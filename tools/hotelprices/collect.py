@@ -7,6 +7,7 @@ import re, sys
 
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 BLOCK = re.compile(r'captcha|are you a robot|unusual traffic|access denied|verify you are human|sign in to', re.I)
+DEBUG = False
 LO, HI = 5000, 3000000   # разумная цена за ночь, ₸
 
 def num(s):
@@ -22,6 +23,8 @@ JS_BOOKING = """()=>{const t=document.querySelector('#hprt-table');if(!t)return 
 def booking(pg, url):
     pg.goto(url, wait_until='domcontentloaded', timeout=60000); pg.wait_for_timeout(9000)
     rows = pg.evaluate(JS_BOOKING)
+    if DEBUG and rows:
+        for r in rows: print('  B|', r['room'][:40], '|', r['occ'][:40], '|', r['price'][:90], '|', r['cond'][:70], '|', r['partner'])
     if rows is None:
         t = pg.inner_text('body')
         if BLOCK.search(t[:4000]): return {'err': 'не пустил'}
@@ -100,5 +103,6 @@ def collect(jobs, debug=False):
     return res
 
 if __name__ == '__main__':   # проба: python collect.py
+    DEBUG = True
     collect([{'id': 'probe', 'booking': 'https://www.booking.com/hotel/kz/mildom-residence.en-gb.html?checkin=2026-12-21&checkout=2026-12-25&group_adults=2&no_rooms=1&group_children=0&selected_currency=KZT',
               'agoda': 'https://www.agoda.com/mildom-residence/hotel/almaty-kz.html?checkIn=2026-12-21&los=4&adults=2&rooms=1&currency=KZT'}], debug=True)
