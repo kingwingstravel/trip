@@ -533,7 +533,7 @@ function fromGuide_(d, url) {
   var bad = function (t) { t = String(t || '').trim(); return !t || /^\?/.test(t); };
   d.trip = d.trip || {}; d.guide = d.guide || {}; d.transport = d.transport || {};
   // гости
-  var pax = parseInt((get('Группа').match(/(\d+)\s*(гост|чел|pax)/i) || [])[1], 10);
+  var pax = parseInt((get('Группа').match(/(\d+)\s*(гост|чел|pax|guest|adult|tourist|person|people)/i) || [])[1], 10);   // v62: путеводитель пишет и по-английски («4 guests»)
   if (!d.trip.adults && pax) { d.trip.adults = pax; done.push('гостей ' + pax); }
   // рейсы
   [['arr', 'Прилёт'], ['dep', 'Вылет']].forEach(function (p) {
@@ -798,7 +798,28 @@ function api_bookingByFolder(fid) {
     for (var i = 1; i < v.length; i++) if (v[i][0] && String(v[i][15] || '').indexOf(fid) >= 0) return String(v[i][0]); return ''; };
   var id = find();
   if (!id) { try { bkFromDrive_(bkSheets_(), false); } catch (e) {} id = find(); }
+  if (id) { try { bkRefill_(id, fid); } catch (e) {} }
   return id ? api_booking(id) : null;
+}
+/* v62 (18.12.2026, владелец: «в Операционке у группы пусто в „Гости и рейсы“, а билеты загружены»):
+   карточку создали раньше, чем автопилот заполнил путеводитель, и потом её никто не дочитывал (сверка шла только
+   со старого экрана «Брони»). Теперь при открытии карточки пустые разделы дочитываются из путеводителя группы.
+   Заполненное руками не трогается (fromGuide_ пишет только в пустое). Не чаще раза в 5 минут на группу. */
+function bkRefill_(id, fid) {
+  var s = bkSheets_(), v = s.b.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) {
+    if (String(v[i][0]) !== String(id)) continue;
+    var d = {}; try { d = JSON.parse(v[i][15] || '{}'); } catch (e) { return ''; }
+    var t = d.trip || {};
+    if (t.arr && t.arr.flight && t.dep && t.dep.flight && t.adults && (d.days || []).length) return '';
+    var c = CacheService.getScriptCache(), key = 'rf_' + id; if (c.get(key)) return ''; c.put(key, '1', 300);
+    if (!d.sheet && fid) { var sid = opsGuideId_(fid); if (sid) d.sheet = 'https://docs.google.com/spreadsheets/d/' + sid + '/edit'; }
+    if (!d.sheet) return '';
+    var what = fromGuide_(d, d.sheet);
+    if (what) { s.b.getRange(i + 1, 16).setValue(JSON.stringify(d)); bkLog_(s.h, id, 'Из путеводителя: ' + what, 'Система'); }
+    return what;
+  }
+  return '';
 }
 // v29: гид и водитель из админки пишутся в таблицу «Путеводитель» группы (B16 гид, B17 телефон, B19 водитель) — оттуда их берёт Ops-бот.
 function bkTeamToGuide_(d) {
