@@ -52,3 +52,21 @@ for rj in j.get('reels') or []:
         res['err'] = str(e)[:200]; print('reel err', rj.get('j'), e)
     r = requests.post(BASE, data=json.dumps(res), headers={'Content-Type': 'application/json'}, timeout=300)
     print(' ->', r.status_code, r.text[:120])
+
+# 17.12.2026 (бот 4.129): отчёт партнёру после тура. Бот в том же ответе rcq отдаёт ключ reports: данные группы + фото гида.
+# Здесь рисуем PDF (tools/report/render.py) и возвращаем тем же путём (rcr, j = report:<id группы>). Не получилось — err: бот скажет владельцу.
+print('отчётов партнёру ждёт PDF:', len(j.get('reports') or []), '' if 'reports' in j else '(бот старой версии — ключа reports нет)')
+for pj in j.get('reports') or []:
+    res = {'op': 'rcr', 'k': K, 'j': pj.get('j', '')}
+    try:
+        subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'reportlab>=4', 'pillow>=10'])
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'report'))
+        from render import render as render_report
+        out = os.path.join(tempfile.mkdtemp(), 'report.pdf')
+        info = render_report(pj.get('job') or {}, out)
+        res['b64'] = base64.b64encode(open(out, 'rb').read()).decode()
+        print('report ok', pj.get('j'), info)
+    except Exception as e:
+        res['err'] = str(e)[:200]; print('report err', pj.get('j'), e)
+    r = requests.post(BASE, data=json.dumps(res), headers={'Content-Type': 'application/json'}, timeout=300)
+    print(' ->', r.status_code, r.text[:120])
