@@ -1,0 +1,21 @@
+// Правило клетки путеводителя (18.12.2026): что робот вправе менять. Запуск: node tools/autopilot/tests/test_put_rule.js
+const fs=require('fs'),crypto=require('crypto');const c=fs.readFileSync(__dirname+'/../KW_Guide_Feed.gs','utf8');new Function(c);
+global.Utilities={base64Encode:b=>Buffer.from(b).toString('base64'),computeDigest:(a,s)=>[...crypto.createHash('md5').update(s,'utf8').digest()],DigestAlgorithm:{MD5:1},Charset:{UTF_8:1}};
+const a=c.indexOf('function putRule_'),e=c.indexOf('// УБОРКА ошибки 28.11.2026');eval(c.slice(a,e)+';global.R=putRule_;global.H=cellHash_');
+let ok=0,bad=0;const T=(n,x)=>{x?ok++:(bad++,console.log('FAIL',n))};
+const long='09:25 — Batik Air Jakarta → Bangkok. 16:55 — AirAsia Bangkok → Almaty, arrival 23:05 (flight number ?)';
+const long2='09:25 — Batik Air Jakarta → Bangkok. 16:55 — AirAsia FD 1234 Bangkok → Almaty, arrival 23:05';
+T('empty cell is filled',R('','x',null,false)==='fill');
+T('question mark is filled',R('?','x',null,false)==='fill');
+T('short text with ? is filled',R('DBL ?','DBL, room 12',null,false)==='fill');
+T('nothing read → nothing',R('abc','',null,false)===''&&R('','?',null,false)==='');
+T('human text is never touched',R('Mildom Residence, 21B Kunaev','Mildom Residence',null,false)==='');
+T('robot text, new files say different → update',R('Batik Air 09:25','Batik Air OD 387 09:25',H('Batik Air 09:25'),false)==='update');
+T('robot text edited by hand → not touched',R('Batik Air 09:30 (сверил)','Batik Air OD 387 09:25',H('Batik Air 09:25'),false)==='');
+T('same text → nothing',R('abc def','abc def',H('abc def'),false)==='');
+T('long text with ? gets the answer → update',R(long,long2,null,false)==='update');
+T('long text with ?: new text much shorter → not touched',R(long,'AirAsia FD 1234',null,false)==='');
+T('published guide: robot text is NOT changed',R('Batik Air 09:25','Batik Air OD 387 09:25',H('Batik Air 09:25'),true)==='');
+T('published guide: long ? text is NOT changed',R(long,long2,null,true)==='');
+T('published guide: empty cell is still filled',R('','x',null,true)==='fill');
+console.log(bad?'ПРОВАЛЕНО '+bad:'правило клетки: все '+ok+' проверок прошли');process.exit(bad?1:0);

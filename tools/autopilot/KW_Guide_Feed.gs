@@ -458,10 +458,15 @@ function fillOne_(folderId, partner, testFolderId) {
   var lang = langName || d.language || '';
   var lk = /indonesia/i.test(lang) ? 'Bahasa' : /english/i.test(lang) ? '' : lang;
   var did = [];
+  /* 18.12.2026 (владелец: «роботы всегда должны читать и синхронизировать»): робот помнит, что сам записал в клетку
+     (свойство auto_<id таблицы>: клетка → отпечаток текста). Правило — putRule_ ниже. */
+  var auto = {}; try { auto = JSON.parse(props.getProperty('auto_' + file.getId()) || '{}'); } catch (x) { auto = {}; }
+  var published = !created && sh.getRange('B23').getValue() === true, upd = [];
   function put(a1, v) {
     v = clean_(v); if (!v || v === '?') { if (v === '?' && String(sh.getRange(a1).getDisplayValue()).trim() === '') { sh.getRange(a1).setValue('?'); } return; }
-    var r = sh.getRange(a1), cur = String(r.getDisplayValue()).trim();
-    if (cur === '' || cur === '?' || (/\?/.test(cur) && cur.length < 40)) { r.setValue(/^\d{1,2}:\d\d$/.test(v) ? "'" + v : v); did.push(a1); }
+    var r = sh.getRange(a1), cur = String(r.getDisplayValue()).trim(), act = putRule_(cur, v, auto[a1], published);
+    if (!act) return;
+    r.setValue(/^\d{1,2}:\d\d$/.test(v) ? "'" + v : v); did.push(a1); auto[a1] = cellHash_(v); if (act === 'update') upd.push(a1);
   }
   if (created) sh.getRange('A1').setValue('Путеводитель — ' + (d.group || gf.getName()) + ', ' + d.date_from + ' – ' + d.date_to);
   put('B5', d.guests); put('B6', partner); put('B7', d.date_from + ' – ' + d.date_to + (d.countries ? ' · ' + d.countries : '')); put('B8', lang);
@@ -499,12 +504,32 @@ function fillOne_(folderId, partner, testFolderId) {
   }
   var miss = (d.missing || []).slice(0, 12);
   var note = '🟡 Заполнил автопилот (Gemini, 2 прохода) ' + Utilities.formatDate(new Date(), 'Asia/Almaty', 'dd.MM HH:mm') + ' из ' + used.length + ' файлов: ' +
-    used.map(function (f) { return '«' + f.getName() + '»'; }).join(', ') + '. Клеток: ' + did.length + '.' +
+    used.map(function (f) { return '«' + f.getName() + '»'; }).join(', ') + '. Клеток: ' + did.length + '.' + (upd.length ? ' Обновлено по новым файлам: ' + upd.join(', ') + '.' : '') +
+    (published && did.length ? ' Путеводитель уже опубликован — робот дописал только пустые клетки и «?»; остальное по новым файлам проверьте сами.' : '') +
     (miss.length ? ' Не хватает: ' + miss.join('; ') + '.' : '') + ' Проверьте всё; потом галочка «Опубликовать».';
   var b24 = sh.getRange('B24'); b24.setValue((String(b24.getValue() || '') ? b24.getValue() + '\n' : '') + note);
   if (!testFolderId) props.setProperty('fill_' + folderId, sig_(src));
+  if (!testFolderId) { try { props.setProperty('auto_' + file.getId(), JSON.stringify(auto)); } catch (x) {} }
   return (created ? 'создана таблица, ' : '') + 'заполнено клеток: ' + did.length + (miss.length ? ', не хватает: ' + miss.length : '') + ' · ' + file.getUrl();
 }
+
+/* Что робот делает с клеткой. cur — что в клетке сейчас, v — что прочитано из файлов, mark — отпечаток того, что робот сам
+   записал туда в прошлый раз (нет — клетку заполнял человек или Claude), published — стоит галочка «Опубликовать».
+   'fill'   — клетка пустая, «?» или короткая с «?»: заполняем (как было всегда).
+   'update' — путеводитель ещё НЕ опубликован и: (а) в клетке до сих пор ровно то, что записал робот, а из новых файлов читается другое;
+              или (б) в клетке остался «?», а в новом тексте вопросов меньше. Опубликованный путеводитель робот так не меняет — его видят туристы.
+   ''       — не трогаем (вписал человек или Claude, либо менять нечего). */
+function putRule_(cur, v, mark, published) {
+  cur = String(cur == null ? '' : cur).trim(); v = String(v == null ? '' : v).trim();
+  if (!v || v === '?') return '';
+  if (cur === '' || cur === '?' || (/\?/.test(cur) && cur.length < 40)) return 'fill';
+  if (published || cur === v) return '';
+  if (mark && mark === cellHash_(cur)) return 'update';
+  var q = function (t) { return (t.match(/\?/g) || []).length; };
+  if (q(cur) > 0 && q(v) < q(cur) && v.length >= cur.length * 0.6) return 'update';
+  return '';
+}
+function cellHash_(t) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(t).trim(), Utilities.Charset.UTF_8)).slice(0, 10); }
 
 // УБОРКА ошибки 28.11.2026: таблицы, которые автопилот создал не там (в «from …», «Personal») или для прошедших туров.
 // Убирает в корзину ТОЛЬКО таблицы автопилота (есть «Заполнил автопилот» в B24), без галочки «Опубликовать» и без ссылки в B25.
