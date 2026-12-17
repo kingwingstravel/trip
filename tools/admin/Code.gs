@@ -572,8 +572,13 @@ function fromGuide_(d, url) {
     put(p[0], d.trip[p[0]], !d.trip[p[0]].flight, t ? { date: gDate_(t), time: gTime_(t.replace(/\d{1,2}\.\d{1,2}\.\d{4}/, '')), flight: t.slice(0, 300) } : null,
       function (x) { d.trip[p[0]] = x; }, p[1].toLowerCase());
   });
-  // гид, водитель
+  // гид, водитель. v64: что вписано или убрано руками в админке (d.teamHand) — робот не трогает; «гид-водитель» — это не имя гида
+  var dg = /driver[\s-]*guide|guide[\s-]*driver|гид[\s-]*водит|водител[ья][\s-]*гид/i;
+  if (d.auto.guide && dg.test(d.guide.name || '') && canon(d.guide) === d.auto.guide) { d.guide = {}; delete d.auto.guide; }   // убрать то, что робот v63 ошибочно записал
+  if (!d.teamHand && dg.test(get('Гид')) && !d.guide.name && !(d.na || {}).guide) { d.na = d.na || {}; d.na.guide = 1; d.gd = 1; done.push('гид не нужен (гид-водитель)'); }
+  if (!d.teamHand && !(d.na || {}).guide)
   put('guide', d.guide, !d.guide.name, bad(get('Гид')) ? null : { name: get('Гид').slice(0, 200), phone: get('Телефон гида') }, function (x) { d.guide = x; }, 'гид');
+  if (!d.teamHand && !dg.test(get('Водитель')))
   put('transport', d.transport, !d.transport.name, bad(get('Водитель')) ? null : { name: get('Водитель').slice(0, 200), car: '', phone: '' }, function (x) { d.transport = x; }, 'водитель');
   if (hdr < 0) return done.join(', ');
   var days = []; for (var i = hdr + 1; i < v.length; i++) { var r = v[i]; if (!/^\d+$/.test(String(r[0]).trim())) break; days.push(r); }
@@ -851,8 +856,9 @@ function bkTeamToGuide_(d) {
   var id = (String(d && d.sheet || '').match(/\/d\/([\w-]+)/) || [])[1]; if (!id) return '';
   var sh = SpreadsheetApp.openById(id).getSheetByName('Путеводитель'); if (!sh) return '';
   var g = d.guide || {}, t = d.transport || {};
-  sh.getRange('B16').setValue(g.name || ''); sh.getRange('B17').setValue(g.phone || '');
-  sh.getRange('B19').setValue((t.name || '') + (t.car ? ' (' + t.car + ')' : '') + (t.phone ? ' — ' + t.phone : ''));
+  if ((d.na || {}).guide) { sh.getRange('B16').setValue('Driver-guide' + (t.name ? ' — ' + t.name : '')); sh.getRange('B17').setValue(t.phone || ''); }   // v64: гид-водитель
+  else { sh.getRange('B16').setValue(g.name || ''); sh.getRange('B17').setValue(g.name ? (g.phone || '') : ''); }
+  sh.getRange('B19').setValue(t.name ? t.name + (t.car ? ' (' + t.car + ')' : '') + (t.phone ? ' — ' + t.phone : '') : '');   // v64: водителя убрали → пусто, без «(машина) — телефон»
   return 'ok';
 }
 // o: {id?, st, agent, pin, slug, title, n, start, end, total, dep, depPaid, balPaid, owner, d}; what — текст для истории
