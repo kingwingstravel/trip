@@ -1623,7 +1623,7 @@ function finRate_() {   // курс МИГ, продажа — тот же фа�
 function finView_(ss) {
   var D = finLoad_(ss), ok = function (r) { return r.st === 'ok'; };
   return { at: Date.now(), rate: finRate_(), url: ss.getUrl(),
-    partners: D.partners.map(function (p) { return { name: p.name, lang: p.lang, acc: FIN_CORE.account_(D, p.name), pays: D.recs.filter(function (r) { return ok(r) && r.partner === p.name && r.kind === 'in'; }).reverse(), zeros: D.recs.filter(function (r) { return ok(r) && r.partner === p.name && r.kind === 'zero'; }).reverse() }; }),
+    partners: D.partners.map(function (p) { return { name: p.name, lang: p.lang, acc: FIN_CORE.account_(D, p.name), pays: D.recs.filter(function (r) { return ok(r) && r.partner === p.name && r.kind === 'in'; }).reverse(), zeros: D.recs.filter(function (r) { return ok(r) && r.partner === p.name && r.kind === 'zero'; }).reverse(), opens: D.recs.filter(function (r) { return ok(r) && r.partner === p.name && r.kind === 'open'; }).reverse() }; }),
     profit: FIN_CORE.profit_(D).sort(function (a, b) { return a.d1 < b.d1 ? 1 : -1; }),
     groups: D.groups.map(function (g) { return { id: g.id, name: g.name, raw: g.raw, tag: g.tag, partner: g.partner, d1: g.d1, d2: g.d2, price: g.price, hand: g.hand, hist: g.hist }; }),
     loose: D.recs.filter(function (r) { return ok(r) && r.kind === 'out' && !r.group; }).reverse() };
