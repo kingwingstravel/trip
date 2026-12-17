@@ -15,31 +15,31 @@ def num(s):
     return int(re.sub(r'\D', '', m.group(0))) if m else 0
 
 JS_BOOKING = """()=>{const t=document.querySelector('#hprt-table');if(!t)return null;let room='';const out=[];
- t.querySelectorAll('tbody tr').forEach(tr=>{const c=[...tr.children];if(c.length<4)return;
+ t.querySelectorAll('tbody tr').forEach(tr=>{if(tr.children.length<3)return;
   const f=tr.querySelector('.hprt-roomtype-icon-link, .hprt-roomtype-link');if(f)room=f.innerText.replace(/\\s+/g,' ').trim();
-  const tx=c.map(td=>td.innerText.replace(/\\s+/g,' ').trim());const n=tx.length;
-  out.push({room:room,occ:tx[n-4],price:tx[n-3],cond:tx[n-2].slice(0,300),partner:/tpi_/.test(tr.className)})});return out}"""
+  out.push({room:room,text:tr.innerText.replace(/\\s+/g,' ').trim().slice(0,1200),partner:/tpi_/.test(tr.className)})});return out}"""
 
 def booking(pg, url):
     pg.goto(url, wait_until='domcontentloaded', timeout=60000); pg.wait_for_timeout(9000)
     rows = pg.evaluate(JS_BOOKING)
-    if DEBUG and rows:
-        for r in rows: print('  B|', r['room'][:40], '|', r['occ'][:40], '|', r['price'][:90], '|', r['cond'][:70], '|', r['partner'])
     if rows is None:
         t = pg.inner_text('body')
         if BLOCK.search(t[:4000]): return {'err': 'не пустил'}
         if re.search(r'no availability|not available on our site|sold out|fully booked', t, re.I): return {'err': 'нет мест'}
         return {'err': 'страница изменилась — цены не нашёл'}
     best = {}
+    # Booking показывает таблицу в двух видах (то с отдельной строкой «с завтраком», то без неё, столбцы стоят по-разному),
+    # поэтому читаем всю строку целиком, а не по столбцам.
     for r in rows:
+        if DEBUG: print('  B|', r['partner'], '|', r['room'][:40], '|', r['text'][:260])
         if r.get('partner'): continue                      # предложение партнёра Booking — без изменений и возврата, не сравниваем
-        m = re.search(r'KZT\s*([\d,]+)\s*per night', r['price'])
+        m = re.search(r'KZT\s*([\d,]+)\s*per night', r['text'])
         if not m: continue
         p = num(m.group(1))
-        if re.search(r'Excluded:\s*16\s*%\s*VAT', r['price']): p = round(p * 1.16)
+        if re.search(r'Excluded:\s*16\s*%\s*VAT', r['text']): p = round(p * 1.16)
         if not LO <= p <= HI: continue
-        occ = num(re.sub(r'.*Max persons:', '', r['occ'])) or 2
-        bf = bool(re.search(r'breakfast included', r['cond'], re.I))
+        o = re.search(r'Max persons:\s*(\d+)', r['text']); occ = int(o.group(1)) if o else 2
+        bf = bool(re.search(r'breakfast included', r['text'], re.I))
         k = ('sgl' if occ == 1 else 'dbl' if occ == 2 else None)
         if not k: continue
         cur = best.get(k)
