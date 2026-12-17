@@ -482,7 +482,7 @@ function bkFromDrive_(s, force) {
   c.put('gsync', '1', 1800);
   var G = scanGroups_(force), v = s.b.getDataRange().getValues(), have = {}, n = 0, tz = 'Asia/Almaty', guides = null, today = new Date(); today.setHours(0, 0, 0, 0);
   for (var i = 1; i < v.length; i++) { try { var d0 = JSON.parse(v[i][15] || '{}'); if (d0.src) have[d0.src] = { row: i + 1, st: String(v[i][2]), id: String(v[i][0]), d: d0 }; } catch (e) {} }
-  G.forEach(function (g) {
+  G.forEach(function (g) { try {
     var old = have[g.folder];
     if (g.stage === 'ok' && !guides) { guides = {}; try { api_groups().forEach(function (x) { guides[x.folder] = x; }); } catch (e) {} }
     var gd = (guides && guides[g.folder]) || {};
@@ -506,10 +506,28 @@ function bkFromDrive_(s, force) {
     s.b.appendRow([id, new Date(), st, g.agent || 'Агент не указан', '', '', g.name, paxFromName_(g.name) || parseInt(String(gd.guests || '').replace(/\D+/g, ' '), 10) || 0,
       a || '', b || '', 0, 0, '', '', '', JSON.stringify(d), new Date()]);
     bkLog_(s.h, id, 'Добавлена из Диска (папка «' + g.stageName + '», ' + g.year + ')' + (what0 ? '; из путеводителя: ' + what0 : ''), 'Система'); n++;
+  } catch (e) { console.error('bkFromDrive ' + (g && g.name) + ': ' + e); }
   });
   return n;
 }
-function api_bookingsSync() { var s = bkSheets_(); return bkFromDrive_(s, true); }
+function api_bookingsSync() { var s = bkSheets_(); var n = bkFromDrive_(s, true); bkSyncMark_(n, ''); return n; }
+/* v63 (18.12.2026, владелец): робот каждые 10 минут сам сверяет ВСЕ карточки групп с их папками на Диске
+   (гости, рейсы, программа, отели, питание, гид, водитель — из путеводителя группы). Работает в Google владельца, без Claude.
+   Когда прошла последняя сверка и чем кончилась — в свойстве bkSync; карточка группы показывает это строкой. */
+function bkRobot() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return;
+  try { var n = bkFromDrive_(bkSheets_(), true); bkSyncMark_(n, ''); }
+  catch (e) { bkSyncMark_(0, String(e && e.message || e).slice(0, 200)); console.error('bkRobot: ' + e); }
+  finally { lock.releaseLock(); }
+}
+function bkSyncMark_(n, err) { PropertiesService.getScriptProperties().setProperty('bkSync', JSON.stringify({ at: new Date().toISOString(), n: n || 0, err: err || '' })); }
+function bkSyncInfo_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('bkSync') || 'null'); } catch (e) { return null; } }
+function bkEnsureRobot_() {
+  var P = PropertiesService.getScriptProperties(); if (P.getProperty('bkRobotTrig')) return;
+  var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'bkRobot'; });
+  if (!has) ScriptApp.newTrigger('bkRobot').timeBased().everyMinutes(10).create();
+  P.setProperty('bkRobotTrig', '1');
+}
 
 /* ===== Путеводитель группы → карточка (27.11.2026) =====
    Заполняет ТОЛЬКО пустое: рейсы, гостей, гида, водителя, отели (по колонке «Ночлег»), обеды и ужины (без «?»), программу по дням.
@@ -532,50 +550,59 @@ function fromGuide_(d, url) {
   var iso = function (t) { var m = String(t).match(/(\d{1,2})\.(\d{1,2})/); if (!m) return ''; var y = +m[2] < m0 ? y0 + 1 : y0; return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); };
   var bad = function (t) { t = String(t || '').trim(); return !t || /^\?/.test(t); };
   d.trip = d.trip || {}; d.guide = d.guide || {}; d.transport = d.transport || {};
+  /* v63 (18.12.2026, владелец: «роботы всегда должны читать и синхронизировать»): d.auto — что робот сам записал в раздел.
+     Раздел пуст → заполняем. Раздел такой же, как робот записал в прошлый раз (руками не трогали), а в путеводителе уже
+     другое → обновляем. Раздел меняли руками → не трогаем никогда. */
+  d.auto = d.auto || {};
+  var canon = function (x) { return JSON.stringify(x, function (k, v) { if (v && typeof v === 'object' && !Array.isArray(v)) { var o = {}; Object.keys(v).sort().forEach(function (q) { o[q] = v[q]; }); return o; } return v; }); };
+  var put = function (key, cur, empty, nv, set, label) {
+    if (nv == null) return;
+    var c = canon(nv);
+    if (empty) { set(nv); d.auto[key] = c; done.push(label); return; }
+    if (d.auto[key] == null) { if (canon(cur) === c) { d.auto[key] = c; done.push(label + ' (сверено)'); } return; }   // совпадает с путеводителем → дальше ведёт робот; не совпадает → вписано руками, не трогаем
+    if (canon(cur) !== d.auto[key]) return;                          // после робота правили руками — не трогаем
+    if (c !== d.auto[key]) { set(nv); d.auto[key] = c; done.push(label + ' (обновлено)'); }
+  };
   // гости
   var pax = parseInt((get('Группа').match(/(\d+)\s*(гост|чел|pax|guest|adult|tourist|person|people)/i) || [])[1], 10);   // v62: путеводитель пишет и по-английски («4 guests»)
-  if (!d.trip.adults && pax) { d.trip.adults = pax; done.push('гостей ' + pax); }
+  put('adults', d.trip.adults, !d.trip.adults, pax || null, function (x) { d.trip.adults = x; }, 'гостей ' + pax);
   // рейсы
   [['arr', 'Прилёт'], ['dep', 'Вылет']].forEach(function (p) {
     var t = get(p[1]); d.trip[p[0]] = d.trip[p[0]] || {};
-    if (t && !d.trip[p[0]].flight) { d.trip[p[0]] = { date: gDate_(t), time: gTime_(t.replace(/\d{1,2}\.\d{1,2}\.\d{4}/, '')), flight: t.slice(0, 300) }; done.push(p[1].toLowerCase()); }
+    put(p[0], d.trip[p[0]], !d.trip[p[0]].flight, t ? { date: gDate_(t), time: gTime_(t.replace(/\d{1,2}\.\d{1,2}\.\d{4}/, '')), flight: t.slice(0, 300) } : null,
+      function (x) { d.trip[p[0]] = x; }, p[1].toLowerCase());
   });
   // гид, водитель
-  if (!d.guide.name && !bad(get('Гид'))) { d.guide = { name: get('Гид').slice(0, 200), phone: get('Телефон гида') }; done.push('гид'); }
-  if (!d.transport.name && !bad(get('Водитель'))) { d.transport = { name: get('Водитель').slice(0, 200), car: '', phone: '' }; done.push('водитель'); }
+  put('guide', d.guide, !d.guide.name, bad(get('Гид')) ? null : { name: get('Гид').slice(0, 200), phone: get('Телефон гида') }, function (x) { d.guide = x; }, 'гид');
+  put('transport', d.transport, !d.transport.name, bad(get('Водитель')) ? null : { name: get('Водитель').slice(0, 200), car: '', phone: '' }, function (x) { d.transport = x; }, 'водитель');
   if (hdr < 0) return done.join(', ');
   var days = []; for (var i = hdr + 1; i < v.length; i++) { var r = v[i]; if (!/^\d+$/.test(String(r[0]).trim())) break; days.push(r); }
   var guests = d.trip.adults || pax || '';
   // программа
-  if (!(d.days || []).length && days.length) {
-    d.days = days.map(function (r, k) { return { date: iso(r[1]), type: gDayType_(r[2], k, days.length - 1), what: String(r[2] || '').trim(), tickets: '' }; });
-    done.push('программа ' + days.length + ' дн.');
-  }
+  put('days', d.days, !(d.days || []).length, days.length ? days.map(function (r, k) { return { date: iso(r[1]), type: gDayType_(r[2], k, days.length - 1), what: String(r[2] || '').trim(), tickets: '' }; }) : null,
+    function (x) { d.days = x; }, 'программа ' + days.length + ' дн.');
   // отели: подряд идущие ночи в одном отеле
-  if (!(d.hotels || []).length) {
-    var H = [];
-    days.forEach(function (r) {
-      var h = String(r[7] || '').trim(), dt = iso(r[1]); if (!h || bad(h)) return;
-      var last = H[H.length - 1];
-      if (last && last.full === h && last.out === dt) { last.nights++; last.out = Utilities.formatDate(new Date(new Date(dt + 'T12:00:00').getTime() + 864e5), 'Asia/Almaty', 'yyyy-MM-dd'); return; }
-      var parts = h.split(',').map(function (x) { return x.trim(); }), nx = new Date(new Date(dt + 'T12:00:00').getTime() + 864e5);
-      H.push({ full: h, city: parts[1] || '', name: parts[0], in: dt, out: Utilities.formatDate(nx, 'Asia/Almaty', 'yyyy-MM-dd'), nights: 1, rooms: '', meal: 'BB', extra: '', contact: '', ok: false });
-    });
-    if (H.length) { d.hotels = H.map(function (h) { delete h.full; return h; }); done.push('отели ' + H.length); }
-  }
+  var H = [];
+  days.forEach(function (r) {
+    var h = String(r[7] || '').trim(), dt = iso(r[1]); if (!h || bad(h)) return;
+    var last = H[H.length - 1];
+    if (last && last.full === h && last.out === dt) { last.nights++; last.out = Utilities.formatDate(new Date(new Date(dt + 'T12:00:00').getTime() + 864e5), 'Asia/Almaty', 'yyyy-MM-dd'); return; }
+    var parts = h.split(',').map(function (x) { return x.trim(); }), nx = new Date(new Date(dt + 'T12:00:00').getTime() + 864e5);
+    H.push({ full: h, city: parts[1] || '', name: parts[0], in: dt, out: Utilities.formatDate(nx, 'Asia/Almaty', 'yyyy-MM-dd'), nights: 1, rooms: '', meal: 'BB', extra: '', contact: '', ok: false });
+  });
+  H = H.map(function (h) { delete h.full; return h; });
+  put('hotels', d.hotels, !(d.hotels || []).length, H.length ? H : null, function (x) { d.hotels = x; }, 'отели ' + H.length);
   // обеды и ужины (только с названием места, «?» пропускаем)
-  if (!(d.meals || []).length) {
-    var M = [];
-    days.forEach(function (r) {
-      [[9, 'lunch'], [10, 'dinner']].forEach(function (c) {
-        var t = String(r[c[0]] || '').trim(); if (bad(t)) return;
-        var p = t.split('·').map(function (x) { return x.trim(); }), city = (p[0].match(/\(([^)]+)\)/) || [])[1] || '';
-        M.push({ date: iso(r[1]), kind: c[1], time: gTime_(t), city: city || (String(r[7] || '').split(',')[1] || '').trim(), place: p[0].replace(/\s*\([^)]*\)/, ''),
-          n: guests, staff: 2, budget: 0, note: p.slice(2).join(' · ').slice(0, 300), ok: true });
-      });
+  var M = [];
+  days.forEach(function (r) {
+    [[9, 'lunch'], [10, 'dinner']].forEach(function (c) {
+      var t = String(r[c[0]] || '').trim(); if (bad(t)) return;
+      var p = t.split('·').map(function (x) { return x.trim(); }), city = (p[0].match(/\(([^)]+)\)/) || [])[1] || '';
+      M.push({ date: iso(r[1]), kind: c[1], time: gTime_(t), city: city || (String(r[7] || '').split(',')[1] || '').trim(), place: p[0].replace(/\s*\([^)]*\)/, ''),
+        n: guests, staff: 2, budget: 0, note: p.slice(2).join(' · ').slice(0, 300), ok: true });
     });
-    if (M.length) { d.meals = M; done.push('питание ' + M.length); }
-  }
+  });
+  put('meals', d.meals, !(d.meals || []).length, M.length ? M : null, function (x) { d.meals = x; }, 'питание ' + M.length);
   return done.join(', ');
 }
 
@@ -789,7 +816,7 @@ function api_booking(id) {
   if (!x) throw new Error('Бронь не найдена');
   var hv = s.h.getDataRange().getValues(), hist = [];
   for (var k = hv.length - 1; k > 0; k--) if (String(hv[k][1]) === id) hist.push({ at: hv[k][0] instanceof Date ? hv[k][0].toISOString() : '', who: String(hv[k][2]), what: String(hv[k][3]) });
-  x.hist = hist; try { hotelConfirm_(x.d); } catch (e) {} return x;
+  x.hist = hist; try { hotelConfirm_(x.d); } catch (e) {} x.sync = bkSyncInfo_(); return x;
 }
 // v29 (10.12.2026, владелец): одна карточка группы в Операционке — карточку брони ищем по id папки группы.
 function api_bookingByFolder(fid) {
@@ -804,15 +831,13 @@ function api_bookingByFolder(fid) {
 /* v62 (18.12.2026, владелец: «в Операционке у группы пусто в „Гости и рейсы“, а билеты загружены»):
    карточку создали раньше, чем автопилот заполнил путеводитель, и потом её никто не дочитывал (сверка шла только
    со старого экрана «Брони»). Теперь при открытии карточки пустые разделы дочитываются из путеводителя группы.
-   Заполненное руками не трогается (fromGuide_ пишет только в пустое). Не чаще раза в 5 минут на группу. */
+   Заполненное руками не трогается. Не чаще раза в 2 минуты на группу. */
 function bkRefill_(id, fid) {
   var s = bkSheets_(), v = s.b.getDataRange().getValues();
   for (var i = 1; i < v.length; i++) {
     if (String(v[i][0]) !== String(id)) continue;
     var d = {}; try { d = JSON.parse(v[i][15] || '{}'); } catch (e) { return ''; }
-    var t = d.trip || {};
-    if (t.arr && t.arr.flight && t.dep && t.dep.flight && t.adults && (d.days || []).length) return '';
-    var c = CacheService.getScriptCache(), key = 'rf_' + id; if (c.get(key)) return ''; c.put(key, '1', 300);
+    var c = CacheService.getScriptCache(), key = 'rf_' + id; if (c.get(key)) return ''; c.put(key, '1', 120);   // v63: при каждом открытии, не чаще раза в 2 минуты
     if (!d.sheet && fid) { var sid = opsGuideId_(fid); if (sid) d.sheet = 'https://docs.google.com/spreadsheets/d/' + sid + '/edit'; }
     if (!d.sheet) return '';
     var what = fromGuide_(d, d.sheet);
@@ -1059,6 +1084,7 @@ function api_ops(fresh) {
   if (moved.length) { all = scanOps_().map(opsDates_); all.forEach(function (g) { g.now = g.stage === 'ok' && g.start && g.start <= T + 864e5 - 1 && g.end >= T; g.over = false; }); }
   try { opsEnsureTrigger_(); } catch (e) {}
   try { opsEnsureWarm_(); } catch (e) {}
+  try { bkEnsureRobot_(); } catch (e) {}
   return { at: Date.now(), moved: moved, work: all.filter(function (g) { return g.stage === 'ok'; }), done: all.filter(function (g) { return g.stage === 'done'; }) };
 }
 /** Группы, у которых последняя дата тура раньше сегодняшнего дня, переносит из Confirmed в Completed (тот же месяц). */

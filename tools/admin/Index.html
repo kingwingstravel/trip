@@ -77,6 +77,7 @@ aside{background:linear-gradient(180deg,#252E56 0%,#1C2642 60%,#1A4375 100%)}
 .site .hd{display:flex;gap:12px;align-items:center}.site .em{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--c,#4EB1C1) 18%,#fff);flex:none}
 .site h3{margin:0;font-size:18px}.site .ab{color:var(--muted);font-size:14px;margin:0}
 .site .meta{display:flex;gap:6px;flex-wrap:wrap}.site .acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}.site .acts .btn{flex:1;justify-content:center;min-height:40px;padding:8px 12px;font-size:15px}
+.syncl{margin:10px 0 0;font-size:13px;color:var(--muted);background:#F1F6FD;border-radius:10px;padding:8px 12px}.syncl.bad{background:#FDF1EF;color:#B3261E}
 .sline{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;cursor:pointer;box-shadow:var(--sh);margin-bottom:10px;color:#1E2A4A;transition:transform .15s}.sline:hover{transform:translateY(-1px)}.sline .dot{width:12px;height:12px;border-radius:50%;flex:none;background:#1E9E62}.sline.bad{border-color:#E9A8A1;background:#FDF1EF}.sline.bad .dot{background:#D93025}.sline b{font-size:16px}.sline small{color:var(--muted)}.sline .lk{font-weight:700;color:#1A4375;white-space:nowrap}
 .mainopen{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}.mainopen b{display:block;font-size:18px}.mainopen small{color:var(--muted)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:6px 0 4px}
@@ -497,6 +498,11 @@ const HELP={
  key:['Ключ GitHub','Ключ — это пропуск, через который админка сохраняет изменения на сайт. Вставляется один раз.']};
 function help(v){const h=HELP[v];if(!h)return;dlg(`<h2>${h[0]}</h2><p style="line-height:1.6">${h[1]}</p><div class="save" style="position:static"><button class="btn main" onclick="close_()">Понятно</button></div>`)}
 function qb(v){return `<button class="q" title="Подсказка" onclick="help('${v}')">?</button>`}
+/* v63: когда робот последний раз сверил карточки с папками на Диске */
+function syncLine(x){const y=x&&x.sync;if(!y||!y.at)return'<p class="syncl">🔄 Робот сверяет карточку с папкой группы сам, каждые 10 минут. Первая сверка ещё не прошла.</p>';
+ const old=(Date.now()-new Date(y.at))/6e4>40;
+ if(y.err)return`<p class="syncl bad">⚠️ Робот не смог прочитать папки (${esc(ago(y.at))}): ${esc(y.err)}</p>`;
+ return`<p class="syncl${old?' bad':''}">🔄 Робот сверил карточку с папкой группы <b>${esc(ago(y.at))}</b>${old?' — давно, должен каждые 10 минут':' · сверяет сам каждые 10 минут'}. Вписанное руками не меняет.</p>`}
 function ago(iso){if(!iso)return'';const s=(Date.now()-new Date(iso))/1e3;if(s<90)return'только что';if(s<3600)return Math.round(s/60)+' мин назад';if(s<86400)return Math.round(s/3600)+' ч назад';const d=Math.round(s/86400);return d+(d===1?' день':d<5?' дня':' дней')+' назад'}
 function sitePill(x){const b=x.build;if(x.error)return'<span class="pill bad">Ошибка паспорта</span>';
  if(b&&b.status!=='completed')return'<span class="pill warn"><span class="dot live"></span>Обновляется…</span>';
@@ -1208,7 +1214,7 @@ function bkParts(x,bot,g){
  P.ready=`<div class="card rdy" style="margin-top:14px"><div class="row"><h2 style="margin:0">${all?'✅ Группа готова':'Готовность'}</h2><span class="sp"></span><b style="color:${all?'var(--ok)':'#8A5B00'};font-size:18px">${n} из ${R.length}</b></div>
   <div class="rbar"><i style="width:${n/R.length*100}%;background:${all?'var(--ok)':'var(--gold)'}"></i></div>
   <div class="rgrid">${R.map(i=>`<button class="ri ${i.ok?'y':i.nx?'nx':'w'}" data-rdy="${i.k}"><span class="rt"><i class="rn">${i.no}</i><b>${i.t}</b><em>${i.ok?'✓':i.nx?'▶':'⏳'}</em></span>${i.nx?'<span class="rnow">Сейчас</span>':''}<small>${esc(i.txt)}</small>${i.wt?`<small class="rwt">после: ${esc(i.wt)}</small>`:''}</button>`).join('')}</div>
-  <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Идите по номерам: ▶ «Сейчас» — что делать дальше. Галочки ставятся сами. Нажмите на пункт, если его делает партнёр или он не нужен.</p></div>`;
+  <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Идите по номерам: ▶ «Сейчас» — что делать дальше. Галочки ставятся сами. Нажмите на пункт, если его делает партнёр или он не нужен.</p>${syncLine(x)}</div>`;
  P.team=`<div class="card bk"><h2>👥 Гид и водитель</h2>
   ${ln('🧑 Гид'+(d.guide.name?' · <b>'+esc(d.guide.name)+'</b><br><small>'+esc(d.guide.phone||'')+'</small>':(d.na||{}).guide?' · <b>не нужен</b>'+(d.gd||(bot&&bot.calc&&bot.calc.guideNone)?'<br><small>гид-водитель'+(d.transport.name?' — '+esc(d.transport.name):'')+': водитель сам ведёт группу</small>':''):''),d.guide.name||(d.na||{}).guide?ok(1)+' <button class="btn ghost" data-a="guide">Изменить</button>':'<button class="btn main" data-a="guide">Назначить</button>')}
   ${ln('🚌 Водитель'+(d.transport.name?' · <b>'+esc(d.transport.name)+'</b><br><small>'+esc([d.transport.car,d.transport.phone].filter(Boolean).join(' · '))+'</small>':''),d.transport.name?ok(1)+' <button class="btn ghost" data-a="transport">Изменить</button>':'<button class="btn main" data-a="transport">Назначить</button>')}
