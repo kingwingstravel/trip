@@ -642,12 +642,12 @@ const money=v=>(Math.round(+v||0)).toLocaleString('ru')+' $';
 const dshort=s=>s?new Date(s+'T00:00:00').toLocaleDateString('ru',{day:'numeric',month:'short'}):'';
 const dates=x=>x.start?dshort(x.start)+(x.end?' – '+dshort(x.end):''):'даты не выбраны';
 let BK=null,bkF='act';
-function bkD(x){const d=x.d||{};d.guide=d.guide||{};d.transport=d.transport||{};d.hotels=d.hotels||[];d.meals=d.meals||[];d.days=d.days||[];d.trip=d.trip||{};d.trip.arr=d.trip.arr||{};d.trip.dep=d.trip.dep||{};d.docs=d.docs||{};d.contact=d.contact||{};x.d=d;return d}
-function ready(x){const d=bkD(x);const it=[['Депозит',!!x.depPaid],['Остаток',!!x.balPaid],['Гид',!!d.guide.name],['Транспорт',!!d.transport.name],['Отели',d.hotels.length>0&&d.hotels.every(h=>h.ok)],['Документы',!!(d.docs.rooming&&d.docs.voucher&&d.docs.invoice)]];return{it,n:it.filter(i=>i[1]).length}}
+function bkD(x){const d=x.d||{};d.guide=d.guide||{};d.transport=d.transport||{};d.gdv=d.gdv||{};d.hotels=d.hotels||[];d.meals=d.meals||[];d.days=d.days||[];d.trip=d.trip||{};d.trip.arr=d.trip.arr||{};d.trip.dep=d.trip.dep||{};d.docs=d.docs||{};d.contact=d.contact||{};x.d=d;return d}
+function ready(x){const d=bkD(x);const it=[['Депозит',!!x.depPaid],['Остаток',!!x.balPaid],['Гид',!!d.guide.name],['Транспорт',!!drvOf(d).name],['Отели',d.hotels.length>0&&d.hotels.every(h=>h.ok)],['Документы',!!(d.docs.rooming&&d.docs.voucher&&d.docs.invoice)]];return{it,n:it.filter(i=>i[1]).length}}
 function daysTo(x,today){return x.start?Math.round((new Date(x.start)-new Date(today))/864e5):null}
 function probs(x,today){const p=[],dl=daysTo(x,today),d=bkD(x);if(dl===null||dl>30||dl<0)return p;
  if(x.st==='wait')p.push('депозит не получен');
- if(x.st==='ok'){if(!x.balPaid)p.push('остаток не оплачен');if(!d.guide.name)p.push('нет гида');if(!d.transport.name)p.push('нет транспорта');
+ if(x.st==='ok'){if(!x.balPaid)p.push('остаток не оплачен');if(!d.guide.name)p.push('нет гида');if(!drvOf(d).name)p.push('нет транспорта');
   const bad=d.hotels.filter(h=>!h.ok);if(!d.hotels.length)p.push('отели не внесены');else if(bad.length)p.push('не подтверждён отель: '+bad.map(h=>h.city).join(', '));
   if(!(d.docs.rooming&&d.docs.voucher&&d.docs.invoice))p.push('документы не готовы')}
  return p.length?['До тура '+dl+' дн.: '+p.join(', ')]:p}
@@ -660,7 +660,7 @@ function prepAuto(x){const d=bkD(x),r={},our=a=>a.filter(h=>KZ_RE.test(String(h.
  const hA=d.hotels,hs=our(hA);r.hotel=!hA.length?['no','не внесены']:!hs.length?['pt','все отели у партнёра']:hs.every(h=>h.ok)?['ok',hs.map(h=>h.name||h.city).join(', ')+oth(hA,hs)]:['wip',hs.filter(h=>h.ok).length+' из '+hs.length+' подтверждено'+oth(hA,hs)];
  const mA=d.meals,ms=our(mA),mo=ms.filter(q=>q.ok).length;r.meal=!mA.length?['no','не внесены']:!ms.length?['pt','все рестораны у партнёра']:mo===ms.length?['ok',ms.length+' из '+ms.length+oth(mA,ms)]:['wip',mo+' из '+ms.length+' забронировано'+oth(mA,ms)];
  r.guide=d.guide.name?['ok',d.guide.name]:['no','не назначен'];
- r.drv=d.transport.name?['ok',d.transport.name]:['no','не назначен'];
+ r.drv=drvOf(d).name?['ok',drvOf(d).name]:['no','не назначен'];
  r.water=['no','не отмечено'];r.spec=['na',''];return r}
 function prepCell(x,k){const d=bkD(x),a=prepAuto(x)[k],o=(d.prep||{})[k],st=o&&o.s?o.s:a[0],note=o&&o.t!=null&&o.t!==''?o.t:(o&&o.s&&o.s!==a[0]&&['pt','na'].includes(o.s)?'':a[1]);return{st,note,man:!!(o&&o.s)}}
 async function vPrep(){m.innerHTML=`<div class="view"><div class="row"><h1>✅ Готовность групп ${qb('prep')}</h1></div><p class="lead">Все предстоящие группы, по дате заезда. Нажмите на пункт, чтобы поменять.</p><div id="pp"><div class="skel"></div></div></div>`;
@@ -867,6 +867,8 @@ const outA=c=>!!c&&!/алмат|almaty/i.test(c);
 const fromC=c=>{c=String(c||'').trim();if(!c)return'';if(/[a-z]/i.test(c)||/^[А-ЯЁ]{2,}$/.test(c))return c;if(/ины$/.test(c))return c.slice(0,-1);if(/ия$/.test(c))return c.slice(0,-2)+'ии';if(/[ая]$/.test(c))return c.slice(0,-1)+'ы';if(/[ьй]$/.test(c))return c.slice(0,-1)+'я';return c+'а'};
 function people(t){const ad=+t.adults||0,k=ages(t);return{ad,k,all:ad+k.length}}
 function teamMode(d){const na=d.na||{};return na.guide?(d.gd?'gd':'drv'):'both'}
+/* v69 (18.12.2026, владелец): гид-водитель — отдельная позиция (d.gdv), не водитель. Кто за рулём в этой группе: */
+function drvOf(d){return teamMode(d)==='gd'?(d.gdv||{}):(d.transport||{})}
 function tripLine(x,d){const t=d.trip,p=people(t);if(!p.all)return'';return (t.country?t.country+' · ':'')+plu(p.ad,'взрослый','взрослых','взрослых')+(p.k.length?' + '+plu(p.k.length,'ребёнок','ребёнка','детей')+' ('+p.k.join(', ')+' лет)':'')}
 function mealSum(d){const L=d.meals.filter(r=>r.kind!=='dinner'),D=d.meals.filter(r=>r.kind==='dinner');if(!d.meals.length)return'';
  const o=a=>a.filter(r=>outA(r.city)).length;
@@ -937,7 +939,7 @@ function mealText(x,d,k){const r=d.meals[k],t=d.trip,w=r.kind==='dinner'?'ужи
   `• Меню: сет-${w}${r.budget?', бюджет ≈ '+(+r.budget).toLocaleString('ru')+' тенге на человека':''}`,...(sp.length?['• Особенности: '+sp.join(', ')]:[]),
   '• Напитки: вода и чай включены, алкоголь за счёт гостей','• Оплата: наличными','',
   'Пришлите, пожалуйста, варианты меню и подтвердите бронь. Спасибо!','_King Wings Travel_'].join('\n')}
-function reqDlg(x,d,kind,k){let mode='check';const team=kind==='guide'||kind==='driver';const it=kind==='hotel'?d.hotels[k]:kind==='meal'?d.meals[k]:(kind==='guide'?d.guide:d.transport);
+function reqDlg(x,d,kind,k){let mode='check';const team=kind==='guide'||kind==='driver';const it=kind==='hotel'?d.hotels[k]:kind==='meal'?d.meals[k]:(kind==='guide'?d.guide:drvOf(d));
  const name=()=>team?`Заявка ${kind==='guide'?'гиду':'водителю'} — ${x.title||x.agent}`:kind==='hotel'?`Заявка отель — ${it.city||it.name||''}${it.city&&it.name?' ('+it.name+')':''} — ${x.title||x.agent}`:`${it.date?it.date.slice(8,10)+' '+MONE[+it.date.slice(5,7)-1]+' '+it.date.slice(0,4):'?'} (${it.kind==='dinner'?'Ужин':'Обед'})${cCode(d.trip.country)?' '+cCode(d.trip.country):''}`;
  const txt=()=>team?teamText(x,d,kind):kind==='hotel'?hotelText(x,d,k,mode):mealText(x,d,k);
  const miss=[];if(team){if(!d.days.length)miss.push('дни программы (📅 Программа)')}else if(!people(d.trip).all)miss.push('гости (🧳 Тур)');if(kind==='hotel'&&!it.rooms)miss.push('номера');if(kind==='hotel'&&(!it.in||!it.out))miss.push('даты заезда/выезда');if(kind==='meal'&&!it.place)miss.push('ресторан');
@@ -970,7 +972,7 @@ function dayDlg(x,d,k,sv){const nw=k<0,y=nw?{type:'city',date:d.days.length?addD
  $('#ys').onclick=()=>{if(!$('#y1').value)return toast('Выберите дату',1);Object.assign(y,{date:$('#y1').value,type:$('#y2').value,what:$('#y3').value.trim(),tickets:$('#y4').value.trim()});
   if(nw)d.days.push(y);d.days.sort((a,b)=>a.date<b.date?-1:1);close_();sv((nw?'Добавлен день ':'Изменён день ')+dd(y.date))};
  if($('#yd'))$('#yd').onclick=()=>{if(!confirm('Удалить день '+dd(y.date)+'?'))return;d.days.splice(k,1);close_();sv('Удалён день '+dd(y.date))}}
-function teamText(x,d,who){const g=who==='guide'?d.guide:d.transport,t=d.trip,a=d.days[0]?d.days[0].date:(t.arr.date||x.start),b=d.days.length?d.days[d.days.length-1].date:(t.dep.date||x.end);
+function teamText(x,d,who){const g=who==='guide'?d.guide:drvOf(d),t=d.trip,a=d.days[0]?d.days[0].date:(t.arr.date||x.start),b=d.days.length?d.days[d.days.length-1].date:(t.dep.date||x.end);
  const hs=[...new Set(d.hotels.map(h=>(h.name||'отель уточняется')+', '+h.city))];
  const name=String(g.name||'').split(/\s+/)[0];
  return [hello(name).replace('как ваши дела?','как дела?'),'',`Вы свободны ${dd(a)}–${dd(b)}?`,
@@ -1001,7 +1003,7 @@ function introBlocks(x,d){const t=d.trip,K=ages(t),A=+t.adults||0,inf=K.filter(a
  h('6. Гид');T([['Строка калькулятора','Сколько'],['Num. of days city',c.city],['Num. of days outskirts',c.out],['Num. of transfers',c.transfer],['Гид',d.guide.name||R('не назначен')]]);
  h('7. Билеты');const tk=d.days.filter(y=>y.tickets);T([['Дата','Билеты'],...(tk.length?tk.map(y=>[dd(y.date),y.tickets]):[[R('?'),R('билеты не внесены в дни программы')]])]);
  h('8. Сервис-сбор');p('No. of Pax = '+pax+'.','bold');
- h('9. Транспорт');T([['Строка калькулятора','Сколько'],['Num. of days city',c.city],['Num. of days outskirts (KKCH)',c.out],['Num. of transfers',c.transfer],['Машина',d.transport.name?d.transport.name+(d.transport.car?' · '+d.transport.car:''):R('не назначена')]]);
+ h('9. Транспорт');T([['Строка калькулятора','Сколько'],['Num. of days city',c.city],['Num. of days outskirts (KKCH)',c.out],['Num. of transfers',c.transfer],['Машина',drvOf(d).name?drvOf(d).name+(drvOf(d).car?' · '+drvOf(d).car:''):R('не назначена')]]);
  const nd=d.days.length,wd=Math.max(0,nd-1);
  h('10. Доп. расходы');T([['Строка калькулятора','No. of Pax','В день','Дней','Всего'],['Water',pax,'2',wd,pax*2*wd+' бутылок'],['Chocolate',pax,'1','1',pax+' шт.'],['Miscellaneous','—','—','—','резерв']]);
  p(`Вода: первый и последний день — по полдня (1 + 1 = 1 день), остальные ${Math.max(0,nd-2)} — полные. Итого ${wd} дн. × 2 × ${pax} = ${pax*2*wd}.`,'note');
@@ -1009,7 +1011,7 @@ function introBlocks(x,d){const t=d.trip,K=ages(t),A=+t.adults||0,inf=K.filter(a
   ['Питание',`Обеды: взр. ${L.length} × ${adM}, дети ${L.length} × ${ch} · Ужины: взр. ${D.length} × ${adM}, дети ${D.length} × ${ch}. Вне Алматы: ${plu(o(L),'обед','обеда','обедов')}, ${plu(o(D),'ужин','ужина','ужинов')}`],
   ['Гид',`город ${c.city} · за городом ${c.out} · трансферы ${c.transfer}`],['Билеты',tk.map(y=>y.tickets).join('; ')||R('?')],['Сервис-сбор',pax+' pax'],
   ['Транспорт',`город ${c.city} · за городом ${c.out} · трансферы ${c.transfer}`],['Доп. расходы',`вода ${pax} × 2 × ${wd} = ${pax*2*wd} · шоколад ${pax} · резерв`]]);
- const ask=[];if(!t.country)ask.push('Страна гостей');if(!t.halal)ask.push('Халяль?');[...new Set(d.hotels.filter(z=>!z.name).map(z=>z.city))].forEach(c=>ask.push('Отель: '+c));if(d.hotels.some(z=>!z.rooms))ask.push('Руминг');if(!d.guide.name)ask.push('Гид');if(!d.transport.name)ask.push('Транспорт');
+ const ask=[];if(!t.country)ask.push('Страна гостей');if(!t.halal)ask.push('Халяль?');[...new Set(d.hotels.filter(z=>!z.name).map(z=>z.city))].forEach(c=>ask.push('Отель: '+c));if(d.hotels.some(z=>!z.rooms))ask.push('Руминг');if(!d.guide.name)ask.push('Гид');if(!drvOf(d).name)ask.push('Транспорт');
  if(ask.length){h('Ещё не известно');ask.forEach((a,i)=>p(`${i+1}) ${a}`))}
  return B}
 function introDlg(x,d){if(!d.days.length)return toast('Сначала внесите дни программы (📅 Программа)',1);const B=introBlocks(x,d);
@@ -1200,7 +1202,7 @@ function rdyItems(x,bot){const d=bkD(x),na=d.na||{},rm=(bot&&bot.rm)||{},ml=(bot
  const it={itin:[!!(itf&&!itf.none),itf?(itf.none?'нет файла от партнёра':'получен'):'не проверено'],
   rooming:!rm.steps&&d.rooms?[true,'комнаты: '+d.rooms]:[!!(rm.steps&&rm.done===rm.steps.length),(rm.steps?rm.done+' из '+rm.steps.length+' шагов':'нет в боте')+' · EN '+(d.docs.rooming?'✓':'нет')],
   hotel:[H.length>0&&hk===H.length,H.length?hk+' из '+H.length+' подтверждено':'не внесены'],
-  driver:[!!d.transport.name,d.transport.name||'не назначен'],
+  driver:[!!drvOf(d).name,drvOf(d).name||'не назначен'],
   meals:[ml.length>0,ml.length?ml.length+' '+(ml.length===1?'заказ':ml.length<5?'заказа':'заказов'):'заказов нет'],
   guide:[!!d.guide.name,d.guide.name||'не назначен'],
   water:[!!d.water,d.water?'куплена':'не куплена'],docs:[dk===2,'ваучер '+(d.docs.voucher?'✓':'нет')+' · инвойс '+(d.docs.invoice?'✓':'нет')]};
@@ -1218,7 +1220,7 @@ function bkParts(x,bot,g){
   <div class="rgrid">${R.map(i=>`<button class="ri ${i.ok?'y':i.nx?'nx':'w'}" data-rdy="${i.k}"><span class="rt"><i class="rn">${i.no}</i><b>${i.t}</b><em>${i.ok?'✓':i.nx?'▶':'⏳'}</em></span>${i.nx?'<span class="rnow">Сейчас</span>':''}<small>${esc(i.txt)}</small>${i.wt?`<small class="rwt">после: ${esc(i.wt)}</small>`:''}</button>`).join('')}</div>
   <p style="margin:10px 0 0;color:var(--muted);font-size:13px">Идите по номерам: ▶ «Сейчас» — что делать дальше. Галочки ставятся сами. Нажмите на пункт, если его делает партнёр или он не нужен.</p>${syncLine(x)}</div>`;
  /* v66 (18.12.2026, владелец): три варианта — «Гид + водитель», «Гид-водитель» (один человек с машиной), «Только водитель» (гид не нужен) */
- const tm=teamMode(d),tr=d.transport,trTxt=tr.name?' · <b>'+esc(tr.name)+'</b><br><small>'+esc([tr.car,tr.phone].filter(Boolean).join(' · '))+'</small>':'',trBtn=tr.name?ok(1)+' <button class="btn ghost" data-a="transport">Изменить</button>':'<button class="btn main" data-a="transport">Назначить</button>';
+ const tm=teamMode(d),tr=drvOf(d),ta=tm==='gd'?'gdv':'transport',trTxt=tr.name?' · <b>'+esc(tr.name)+'</b><br><small>'+esc([tr.car,tr.phone].filter(Boolean).join(' · '))+'</small>':'',trBtn=tr.name?ok(1)+' <button class="btn ghost" data-a="'+ta+'">Изменить</button>':'<button class="btn main" data-a="'+ta+'">Назначить</button>';
  P.team=`<div class="card bk"><h2>👥 Гид и водитель</h2>
   <div class="tmsw">${[['both','🧑 + 🚌','Гид и водитель'],['gd','🧑‍✈️','Гид-водитель'],['drv','🚌','Только водитель']].map(m=>`<button class="tmb${tm===m[0]?' on':''}" data-tm="${m[0]}"><i>${m[1]}</i><span>${m[2]}</span></button>`).join('')}</div>
   <p class="tmh">${tm==='both'?'Два человека: гид ведёт группу, водитель везёт.':tm==='gd'?'Один человек: сам за рулём и сам ведёт группу.':'Только машина с водителем, гида нет.'}</p>
@@ -1272,7 +1274,7 @@ function bkBind(o,root){const x=o.bk;
   window.__tmBusy=1;root.querySelectorAll('[data-tm]').forEach(q=>{q.disabled=true;q.style.opacity=.55});b.querySelector('span').textContent='Сохраняю…';   // v68: пока сохраняется — кнопки не нажимаются (быстрые нажатия давали «deadline exceeded»)
   try{
   if(m==='both'){delete na.guide;delete d.gd}else{na.guide=1;if(m==='gd')d.gd=1;else delete d.gd}d.teamHand=1;
-  await sv('Гид и водитель: '+{both:'гид и водитель',gd:'гид-водитель',drv:'только водитель'}[m]);}finally{window.__tmBusy=0}if(m!=='both'&&!d.transport.name){const t=document.querySelector('[data-a="transport"]');if(t)t.click()}});
+  await sv('Гид и водитель: '+{both:'гид и водитель',gd:'гид-водитель',drv:'только водитель'}[m]);}finally{window.__tmBusy=0}if(m!=='both'&&!drvOf(d).name){const t=document.querySelector('[data-a="'+(m==='gd'?'gdv':'transport')+'"]');if(t)t.click()}});
  root.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.a;
   if(a==='grp')return bkEdit(x);
   if(a==='hotel')return hotelDlg(x,d,-1,sv);
@@ -1283,15 +1285,15 @@ function bkBind(o,root){const x=o.bk;
   if(a==='inv')return invDlg(o);
   if(a==='rooms'){dlg(`<h2>🛏 Комнаты</h2><label class="f">Как сказал партнёр <small>например: 2 DBL или 1 TWN + 1 SGL</small></label><input class="t" id="rm1" value="${esc(d.rooms||'')}"><p style="color:var(--muted);font-size:13px;margin:8px 0 0">Имена гостей сюда не пишем — для этого рум-лист партнёра (PDF) в Ops-боте.</p><div class="row" style="margin-top:14px"><button class="btn main" id="rms">Сохранить</button><span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button></div>`);
    $('#rms').onclick=()=>{d.rooms=$('#rm1').value.trim();if(d.rooms)d.roomsSrc='hand';else{delete d.rooms;delete d.roomsSrc}close_();sv('Комнаты: '+(d.rooms||'убрано'))};return}
-  const g=d[a],T=a==='guide'?'Гид':'Транспорт';
+  const g=d[a],T=a==='guide'?'Гид':a==='gdv'?'Гид-водитель':'Транспорт';
   /* v64 (18.12.2026, владелец): у гида-водителя есть машина → «Гид не нужен (гид-водитель)» сразу открывает окно водителя с машиной;
      «🗑 Убрать» стирает имя, телефон и машину целиком; что вписано или убрано здесь, робот сверки больше не трогает (d.teamHand). */
-  const gdT=a==='transport'&&teamMode(d)==='gd';
-  dlg(`<h2>${a==='guide'?'🧑 Гид':gdT?'🚌 Гид-водитель':'🚌 Водитель'}</h2>${gdT?'<p style="margin:-4px 0 8px;color:var(--muted);font-size:13px">Отдельного гида нет: водитель сам ведёт группу.</p>':''}<label class="f">${a==='guide'?'Имя гида':gdT?'Кто ведёт группу (он же за рулём)':'Водитель или компания'}</label><input class="t" id="g1" value="${esc(g.name||'')}">${a==='transport'?`<label class="f">Машина <small>например, Toyota Hiace или автобус 30 мест</small></label><input class="t" id="g3" value="${esc(g.car||'')}">`:''}<label class="f">Телефон</label><input class="t" id="g2" type="tel" value="${esc(g.phone||'')}"><div class="row" style="margin-top:14px"><button class="btn main" id="gs">Сохранить</button>${g.name||g.phone||g.car?'<button class="btn ghost" id="gdel" style="color:var(--bad)">🗑 Убрать</button>':''}<span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button></div>`);
+  const gdT=a==='gdv';
+  dlg(`<h2>${a==='guide'?'🧑 Гид':gdT?'🚌 Гид-водитель':'🚌 Водитель'}</h2>${gdT?'<p style="margin:-4px 0 8px;color:var(--muted);font-size:13px">Отдельного гида нет: водитель сам ведёт группу.</p>':''}<label class="f">${a==='guide'?'Имя гида':gdT?'Кто ведёт группу (он же за рулём)':'Водитель или компания'}</label><input class="t" id="g1" value="${esc(g.name||'')}">${a!=='guide'?`<label class="f">Машина <small>например, Toyota Hiace или автобус 30 мест</small></label><input class="t" id="g3" value="${esc(g.car||'')}">`:''}<label class="f">Телефон</label><input class="t" id="g2" type="tel" value="${esc(g.phone||'')}"><div class="row" style="margin-top:14px"><button class="btn main" id="gs">Сохранить</button>${g.name||g.phone||g.car?'<button class="btn ghost" id="gdel" style="color:var(--bad)">🗑 Убрать</button>':''}<span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button></div>`);
   const gn=$('#gn');if(gn)gn.onclick=async()=>{const na=d.na=d.na||{},on=!na.guide;if(on){na.guide=1;d.gd=1;g.name='';g.phone=''}else{delete na.guide;delete d.gd}d.teamHand=1;close_();
    await sv('Готовность: 🧑 Гид'+(on?' — не нужно (гид-водитель)':' — нужно'));if(on){const b=document.querySelector('[data-a="transport"]');if(b)b.click()}};
-  const gdel=$('#gdel');if(gdel)gdel.onclick=()=>{g.name='';g.phone='';if(a==='transport')g.car='';d.teamHand=1;close_();sv(T+': снят')};
-  $('#gs').onclick=()=>{if($('#gs').disabled)return;$('#gs').disabled=true;g.name=$('#g1').value.trim();g.phone=$('#g2').value.trim();if(a==='transport')g.car=$('#g3').value.trim();if(!g.name){g.phone='';if(a==='transport')g.car=''}d.teamHand=1;if(a==='guide'&&g.name){if(d.na)delete d.na.guide;delete d.gd}close_();sv(T+': '+(g.name||'снят'))}})}
+  const gdel=$('#gdel');if(gdel)gdel.onclick=()=>{g.name='';g.phone='';if(a!=='guide')g.car='';d.teamHand=1;close_();sv(T+': снят')};
+  $('#gs').onclick=()=>{if($('#gs').disabled)return;$('#gs').disabled=true;g.name=$('#g1').value.trim();g.phone=$('#g2').value.trim();if(a!=='guide')g.car=$('#g3').value.trim();if(!g.name){g.phone='';if(a!=='guide')g.car=''}d.teamHand=1;if(a==='guide'&&g.name){if(d.na)delete d.na.guide;delete d.gd}close_();sv(T+': '+(g.name||'снят'))}})}
 // v43: что карточка берёт из калькулятора (один раз на каждую версию файла; своё, вписанное руками, не трогает)
 function calcApply(x,c){const d=bkD(x),ch=[];if(!c||!c.upd||d.calcIn===c.upd)return ch;const na=d.na=d.na||{},first=d.calcIn==null,lc=v=>String(v||'').toLowerCase().trim();
  (c.hotels||[]).forEach(h=>{const n=lc(h.name);if(!n||d.hotels.some(q=>{const m=lc(q.name);return m&&(m.includes(n)||n.includes(m))}))return;

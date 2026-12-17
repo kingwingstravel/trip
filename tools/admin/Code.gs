@@ -501,7 +501,7 @@ function bkFromDrive_(s, force) {
     var st = g.stage === 'ok' && a && b && a <= today && today <= b ? 'tour' : g.stage;
     var id = 'KW-' + Utilities.formatDate(new Date(g.start || Date.now()), tz, 'yyMMdd') + '-' + Math.floor(100 + Math.random() * 900);
     var d = { src: g.folder, stage: g.stage, sheet: gd.sheet || '', link: gd.link || '', gpin: gd.pin || '', staff: gd.staff || '', lang: gd.lang || '',
-      guide: {}, transport: {}, hotels: [], meals: [], trip: {}, docs: {}, contact: {}, note: 'Из папки «' + g.stageName + '» на Диске' };
+      guide: {}, transport: {}, gdv: {}, hotels: [], meals: [], trip: {}, docs: {}, contact: {}, note: 'Из папки «' + g.stageName + '» на Диске' };
     var what0 = d.sheet ? fromGuide_(d, d.sheet) : '';
     s.b.appendRow([id, new Date(), st, g.agent || 'Агент не указан', '', '', g.name, paxFromName_(g.name) || parseInt(String(gd.guests || '').replace(/\D+/g, ' '), 10) || 0,
       a || '', b || '', 0, 0, '', '', '', JSON.stringify(d), new Date()]);
@@ -559,7 +559,7 @@ function fromGuide_(d, url) {
   var rng = get('Даты').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/), y0 = rng ? +rng[3] : new Date().getFullYear(), m0 = rng ? +rng[2] : 1;
   var iso = function (t) { var m = String(t).match(/(\d{1,2})\.(\d{1,2})/); if (!m) return ''; var y = +m[2] < m0 ? y0 + 1 : y0; return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); };
   var bad = function (t) { t = String(t || '').trim(); return !t || /^\?/.test(t); };
-  d.trip = d.trip || {}; d.guide = d.guide || {}; d.transport = d.transport || {};
+  d.trip = d.trip || {}; d.guide = d.guide || {}; d.transport = d.transport || {}; d.gdv = d.gdv || {};
   /* v63 (18.12.2026, владелец: «роботы всегда должны читать и синхронизировать»): d.auto — что робот сам записал в раздел.
      Раздел пуст → заполняем. Раздел такой же, как робот записал в прошлый раз (руками не трогали), а в путеводителе уже
      другое → обновляем. Раздел меняли руками → не трогаем никогда. */
@@ -588,8 +588,10 @@ function fromGuide_(d, url) {
   if (!d.teamHand && dg.test(get('Гид')) && !d.guide.name && !(d.na || {}).guide) { d.na = d.na || {}; d.na.guide = 1; d.gd = 1; done.push('гид не нужен (гид-водитель)'); }
   if (!d.teamHand && !(d.na || {}).guide)
   put('guide', d.guide, !d.guide.name, bad(get('Гид')) ? null : { name: get('Гид').slice(0, 200), phone: get('Телефон гида') }, function (x) { d.guide = x; }, 'гид');
+  // v69: у гида-водителя своё место (d.gdv) — не водитель
+  var tk = ((d.na || {}).guide && d.gd) ? 'gdv' : 'transport';
   if (!d.teamHand && !dg.test(get('Водитель')))
-  put('transport', d.transport, !d.transport.name, bad(get('Водитель')) ? null : { name: get('Водитель').slice(0, 200), car: '', phone: '' }, function (x) { d.transport = x; }, 'водитель');
+  put(tk, d[tk], !d[tk].name, bad(get('Водитель')) ? null : { name: get('Водитель').slice(0, 200), car: '', phone: '' }, function (x) { d[tk] = x; }, tk === 'gdv' ? 'гид-водитель' : 'водитель');
   if (hdr < 0) return done.join(', ');
   var days = []; for (var i = hdr + 1; i < v.length; i++) { var r = v[i]; if (!/^\d+$/.test(String(r[0]).trim())) break; days.push(r); }
   var guests = d.trip.adults || pax || '';
@@ -866,8 +868,8 @@ function bkRefill_(id, fid) {
 function bkTeamToGuide_(d) {
   var id = (String(d && d.sheet || '').match(/\/d\/([\w-]+)/) || [])[1]; if (!id) return '';
   var sh = SpreadsheetApp.openById(id).getSheetByName('Путеводитель'); if (!sh) return '';
-  var g = d.guide || {}, t = d.transport || {};
-  if ((d.na || {}).guide && d.gd) { sh.getRange('B16').setValue('Driver-guide' + (t.name ? ' — ' + t.name : '')); sh.getRange('B17').setValue(t.phone || ''); }   // v64: гид-водитель
+  var g = d.guide || {}, gdOn = !!((d.na || {}).guide && d.gd), t = gdOn ? (d.gdv || {}) : (d.transport || {});   // v69: гид-водитель хранится отдельно
+  if (gdOn) { sh.getRange('B16').setValue('Driver-guide' + (t.name ? ' — ' + t.name : '')); sh.getRange('B17').setValue(t.phone || ''); }   // v64: гид-водитель
   else if ((d.na || {}).guide) { sh.getRange('B16').setValue(''); sh.getRange('B17').setValue(''); }   // v66: только водитель — гида нет
   else { sh.getRange('B16').setValue(g.name || ''); sh.getRange('B17').setValue(g.name ? (g.phone || '') : ''); }
   sh.getRange('B19').setValue(t.name ? t.name + (t.car ? ' (' + t.car + ')' : '') + (t.phone ? ' — ' + t.phone : '') : '');   // v64: водителя убрали → пусто, без «(машина) — телефон»
@@ -891,7 +893,7 @@ function api_bookingSave(o, what) {
     if (!old) bkLog_(s.h, id, 'Создана вручную');
     else if (old.st !== st) bkLog_(s.h, id, BK_ST[old.st] + ' → ' + BK_ST[st]);
     if (what) bkLog_(s.h, id, what);
-    if (/^(Гид|Транспорт|Гид и водитель):/.test(String(what || ''))) try { if (bkTeamToGuide_(o.d)) bkLog_(s.h, id, 'Гид и водитель записаны в путеводитель (бот видит)'); } catch (e) {}
+    if (/^(Гид|Гид-водитель|Транспорт|Гид и водитель):/.test(String(what || ''))) try { if (bkTeamToGuide_(o.d)) bkLog_(s.h, id, 'Гид и водитель записаны в путеводитель (бот видит)'); } catch (e) {}
     return id;
   } finally { lock.releaseLock(); }
 }
