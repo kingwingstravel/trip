@@ -857,7 +857,8 @@ function bkTeamToGuide_(d) {
   var id = (String(d && d.sheet || '').match(/\/d\/([\w-]+)/) || [])[1]; if (!id) return '';
   var sh = SpreadsheetApp.openById(id).getSheetByName('Путеводитель'); if (!sh) return '';
   var g = d.guide || {}, t = d.transport || {};
-  if ((d.na || {}).guide) { sh.getRange('B16').setValue('Driver-guide' + (t.name ? ' — ' + t.name : '')); sh.getRange('B17').setValue(t.phone || ''); }   // v64: гид-водитель
+  if ((d.na || {}).guide && d.gd) { sh.getRange('B16').setValue('Driver-guide' + (t.name ? ' — ' + t.name : '')); sh.getRange('B17').setValue(t.phone || ''); }   // v64: гид-водитель
+  else if ((d.na || {}).guide) { sh.getRange('B16').setValue(''); sh.getRange('B17').setValue(''); }   // v66: только водитель — гида нет
   else { sh.getRange('B16').setValue(g.name || ''); sh.getRange('B17').setValue(g.name ? (g.phone || '') : ''); }
   sh.getRange('B19').setValue(t.name ? t.name + (t.car ? ' (' + t.car + ')' : '') + (t.phone ? ' — ' + t.phone : '') : '');   // v64: водителя убрали → пусто, без «(машина) — телефон»
   return 'ok';
@@ -880,7 +881,7 @@ function api_bookingSave(o, what) {
     if (!old) bkLog_(s.h, id, 'Создана вручную');
     else if (old.st !== st) bkLog_(s.h, id, BK_ST[old.st] + ' → ' + BK_ST[st]);
     if (what) bkLog_(s.h, id, what);
-    if (/^(Гид|Транспорт):/.test(String(what || ''))) try { if (bkTeamToGuide_(o.d)) bkLog_(s.h, id, 'Гид и водитель записаны в путеводитель (бот видит)'); } catch (e) {}
+    if (/^(Гид|Транспорт|Гид и водитель):/.test(String(what || ''))) try { if (bkTeamToGuide_(o.d)) bkLog_(s.h, id, 'Гид и водитель записаны в путеводитель (бот видит)'); } catch (e) {}
     return id;
   } finally { lock.releaseLock(); }
 }
