@@ -83,7 +83,7 @@ aside{background:linear-gradient(180deg,#252E56 0%,#1C2642 60%,#1A4375 100%)}
 .tile:focus-visible{outline:3px solid #E9B13F;outline-offset:3px}
 .tile .te{font-size:38px;line-height:1}.tile b{font-size:19px;line-height:1.2}.tile small{font-size:13px;opacity:.9;line-height:1.35}
 .tile .go{margin-top:auto;font-size:14px;font-weight:600;opacity:.95}
-.tw{display:flex;flex-direction:column}.tmg{display:block;text-align:center;margin-top:6px;font-size:13px;color:var(--muted);background:none;border:0;cursor:pointer;width:100%;padding:6px}.tmg:hover{color:var(--deep)}
+.tw{display:flex;flex-direction:column}.tmg{display:block;text-align:center;margin-top:8px;font:inherit;font-size:14px;font-weight:700;color:#1E2A4A;background:#fff;border:1px solid var(--line);border-radius:12px;cursor:pointer;width:100%;padding:9px;transition:background .15s,transform .15s}.tmg:hover{background:#E9EEF8;transform:translateY(-1px)}
 details.tech{margin-top:18px}details.tech>summary{cursor:pointer;color:var(--muted);font-weight:600;padding:8px 0}
 a.btn{text-decoration:none}.site .ch{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px}
 .q{border:0;background:#E7EEF9;color:var(--deep);width:30px;height:30px;border-radius:50%;font-weight:700;cursor:pointer;vertical-align:middle;margin-left:8px;font-size:15px}
@@ -192,6 +192,7 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .frow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid rgba(211,223,238,.6);border-radius:14px;padding:10px 14px;margin-bottom:8px;font-size:14px}.frow .fd{font-weight:700;white-space:nowrap}.frow .fnn{flex:1;color:#5A6478;min-width:0}.frow b{color:#14713B;white-space:nowrap;font-size:16px}.frow select{max-width:240px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);font:inherit;font-size:13px}
 .fmini{border:0;background:#E7EEF9;color:var(--deep);border-radius:7px;font:inherit;font-size:11px;font-weight:700;padding:2px 7px;cursor:pointer;margin-left:4px}.fmini.x{background:#FBE6E3;color:#A1271B}
 .fdlg{position:fixed;inset:0;background:rgba(20,26,43,.55);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px}.fbox{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:460px;max-height:92vh;overflow:auto}.fbox h3{margin:0 0 12px;font-size:19px}.fbox label{display:block;font-size:13px;font-weight:700;color:#5A6478;margin-bottom:10px}.fbox input:not([type=checkbox]),.fbox select,.fbox textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;font:inherit;font-size:15px;box-sizing:border-box}.fbox .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fbox .fchk{display:flex;align-items:center;gap:8px;font-weight:600}.fbox .fp{font-size:13px;color:#5A6478;margin:0 0 10px}.fend{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.subnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:16px}.subnav .sb{border:1px solid var(--line);background:#F6F8FC;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;color:#1E2A4A;cursor:pointer;transition:background .15s,transform .15s}.subnav .sb:hover{background:#E9EEF8;transform:translateY(-1px)}.subnav .sb.on{background:#1E2A4A;color:#fff;border-color:#1E2A4A}.subnav .sb.back{background:#fff;color:#3A5BD9;border-color:#C9D4F5}.subnav .sbt{font-size:13px;font-weight:700;color:#5A6478;margin-left:6px}
 .fbox.wide{max-width:1060px}.fmtop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.fmrow{display:grid;grid-template-columns:54px 150px 120px 96px 112px 1fr 1fr 34px;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:#FBFCFE}.fmrow.bad{border-color:#D9534F;background:#FFF5F4}.fmrow.done{opacity:.45}.fmrow input:not([type=checkbox]),.fmrow select{margin-top:0!important;padding:8px 9px!important;font-size:14px!important}.fmrow .fmth{width:54px;height:54px;border-radius:10px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;background:#EEF1F6;display:flex;align-items:center;justify-content:center;font-size:20px;color:#8A93A6}.fmrow .fmx{border:0;background:none;font-size:18px;cursor:pointer;color:#8A93A6}.fmrow .fmu{grid-column:2/-1;font-size:12.5px;color:#5A6478;display:flex;gap:8px;align-items:center}.fmrow .fmu input{width:130px!important;display:inline-block!important}.fmhead{display:grid;grid-template-columns:54px 150px 120px 96px 112px 1fr 1fr 34px;gap:8px;padding:0 8px 4px;font-size:12px;font-weight:700;color:#5A6478}.fmsum{font-weight:800;font-size:16px;margin-right:auto;align-self:center}.fmbig{position:fixed;inset:0;background:rgba(10,14,26,.85);z-index:9500;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.fmbig img{max-width:94vw;max-height:94vh;border-radius:10px}
 @media(max-width:900px){.fmhead{display:none}.fmrow{grid-template-columns:54px 1fr 1fr 34px}.fmrow .fmu{grid-column:1/-1}}
 @media(max-width:700px){.frow{flex-wrap:wrap}.frow select{max-width:100%;flex:1 1 100%}.fhero b{font-size:34px}}
@@ -208,21 +209,11 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
     <button class="nav" data-v="meals"><i>🍽</i><span>Рестораны групп</span></button>
     <button class="nav" data-v="fin"><i>💵</i><span>Финансы</span></button>
     <button class="nav" data-v="ana"><i>📊</i><span>Аналитика</span></button>
-    <div class="sec">🧭 Сайт программ</div>
-    <button class="nav x" data-v="home"><i>◎</i><span>Обзор</span></button>
-    <button class="nav m2" data-v="prices"><i>$</i><span>Цены</span></button>
-    <button class="nav m2" data-v="progs"><i>▤</i><span>Программы</span></button>
-    <button class="nav x" data-v="pins"><i>🔑</i><span>PIN агентов</span></button>
-    <button class="nav x" data-v="sales"><i>✓</i><span>Продажи</span></button>
-    <button class="nav x" data-v="google"><i>G</i><span>Google</span></button>
-    <div class="sec">Другие сайты</div>
-    <button class="nav x" data-v="gallery"><i>📸</i><span>Галерея</span></button>
-    <button class="nav m2" data-v="groups"><i>✈</i><span>Группы</span></button>
-    <button class="nav x" data-v="sites"><i>◫</i><span>Все сайты</span></button>
+    <!-- v60 (владелец 18.12.2026): все сайты — в одном пункте «Сайты»; у каждого сайта плитка «Открыть» и кнопка «Управлять». Раздела «Сайт программ» и «Другие сайты» в меню больше нет. -->
+    <button class="nav" data-v="sites"><i>◫</i><span>Сайты</span></button>
     <div class="sec">Запасное</div>
     <button class="nav" data-v="pbot" title="Запасной вариант — пока не используется"><i>💰</i><span>Partner Bot</span></button>
     <div class="grow"></div>
-    <button class="nav x" data-v="key"><i>⚙︎</i><span>Ключ</span></button>
     <button class="nav more" data-v="more"><i>☰</i><span>Ещё</span></button>
     <div class="foot">Изменения на сайте через 2–3 минуты после «Сохранить». Нажмите <b>?</b> рядом с заголовком — подсказка простыми словами.</div>
   </aside>
@@ -244,7 +235,16 @@ function dlg(html){$('#dlg').style.maxWidth='';$('#dlg').style.maxHeight='';$('#
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close_()});
 document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>go(b.dataset.v));
 function go(v){if(dirty&&!confirm('Есть несохранённые изменения. Уйти без сохранения?'))return;dirty=false;view=v;cur=null;close_();
- document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(b.dataset.v==='more'&&MORE.some(x=>x[0]===v))));render();window.scrollTo(0,0)}
+ document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(b.dataset.v==='sites'&&siteView(v))||(b.dataset.v==='more'&&!siteView(v)&&MORE.some(x=>x[0]===v))));render();window.scrollTo(0,0)}
+/* v60: экраны сайтов открываются из «Сайты» → «Управлять»; сверху у них полоска: назад в «Сайты» и (у сайта турпакетов) его разделы */
+const PKG=[['home','Обзор'],['prices','Цены'],['progs','Турпакеты'],['pins','PIN агентов'],['sales','Цена и бронь'],['google','Google']];
+function siteView(v){v=String(v||'');return PKG.some(x=>x[0]===v)||v==='gallery'||v==='groups'||v==='key'||v.indexOf('site:')===0}
+function subBar(){const old=m.querySelector(':scope > .subnav');if(!siteView(view)){if(old)old.remove();return}
+ const pk=PKG.some(x=>x[0]===view),key=view+'|'+pk;if(old&&old.dataset.k===key&&m.firstElementChild===old)return;if(old)old.remove();
+ const d=document.createElement('div');d.className='subnav';d.dataset.k=key;
+ d.innerHTML=`<button class="sb back" data-sv="sites">← Сайты</button>`+(pk?`<span class="sbt">Сайт турпакетов:</span>`+PKG.map(x=>`<button class="sb${x[0]===view?' on':''}" data-sv="${x[0]}">${x[1]}</button>`).join(''):'');
+ d.querySelectorAll('[data-sv]').forEach(b=>b.onclick=()=>go(b.dataset.sv));m.insertBefore(d,m.firstChild)}
+new MutationObserver(()=>subBar()).observe(m,{childList:true});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
 async function load(force){if(S&&!force)return S;m.innerHTML='<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
@@ -278,11 +278,11 @@ function buildPill(){const b=S.build;if(!b)return'';
 
 function vHome(){const st=S.settings.data,P=S.programs,vis=P.filter(p=>!p.hidden),pr=vis.filter(p=>p.prices).length,L=S.live||{};
  const now=(L.now||[]).map(x=>(CN[x.c]||x.c)+(x.city?' ('+x.city+')':'')+(x.guests?', '+x.guests+' гостей':'')).join(' · ');
- m.innerHTML=`<div class="view"><div class="row"><div><h1>🧭 Сайт программ ${qb('home')}</h1><p class="lead">Сайт программ для агентов · <a href="${S.site}" target="_blank">открыть сайт ↗</a></p></div><div class="sp"></div>${buildPill()}</div>
+ m.innerHTML=`<div class="view"><div class="row"><div><h1>🧭 Сайт турпакетов ${qb('home')}</h1><p class="lead">Сайт турпакетов для агентов · <a href="${S.site}" target="_blank">открыть сайт ↗</a></p></div><div class="sp"></div>${buildPill()}</div>
  <div class="grid">
   <div class="card stat"><small>Программ на сайте</small><b>${vis.length}</b><small>${P.length-vis.length?'скрыто: '+(P.length-vis.length):'все показаны'}</small></div>
   <div class="card stat"><small>Цены заполнены</small><b>${pr} из ${vis.length}</b><small>${st.show_prices?'показываются агентам':'агентам пока не видны'}</small></div>
-  <div class="card stat"><small>Продажи</small><b style="font-size:22px">${st.show_book?'Бронь и цена':'Запрос цены'}</b><small>${st.pay_url?'оплата по ссылке включена':'оплата — по счёту'}</small></div>
+  <div class="card stat"><small>Цена и бронь</small><b style="font-size:22px">${st.show_book?'Бронь и цена':'Запрос цены'}</b><small>${st.pay_url?'оплата по ссылке включена':'оплата — по счёту'}</small></div>
   <div class="card stat"><small>Google</small><b style="font-size:22px">${st.index?'<span style="color:var(--ok)">Показывается</span>':'Скрыт'}</b><small>${st.index?'страницы в поиске':'до готовности цепочки продаж'}</small></div>
  </div>
  <div class="card" style="margin-top:16px"><div class="row"><span class="pill ${(L.now||[]).length?'ok':'off'}"><span class="dot ${(L.now||[]).length?'live':''}"></span>Сейчас в пути</span><span class="sp"></span><small style="color:var(--muted)">обновлено ${esc(L.updated||'—')}</small></div>
@@ -316,7 +316,7 @@ function chk(){COLS.forEach(c=>{let prev=null;GUESTS.forEach(g=>{const i=documen
 
 /* ---------- Программы ---------- */
 function vProgs(){if(cur)return vEdit();const P=S.programs;
- m.innerHTML=`<div class="view"><h1>Программы${qb('progs')}</h1><p class="lead">Показать или скрыть, порядок на каждом языке, тексты по дням.</p>
+ m.innerHTML=`<div class="view"><h1>Турпакеты${qb('progs')}</h1><p class="lead">Показать или скрыть, порядок на каждом языке, тексты по дням.</p>
  <div class="card list">${P.map((p,k)=>`<div class="item"><label class="sw" title="Показывать на сайте"><input type="checkbox" data-k="${k}" ${p.hidden?'':'checked'}><span></span></label>
   <div><div class="tt">${esc(p.title)}</div><small>${p.days} дн. / ${p.nights} ноч. · ${p.countries.map(c=>CN[c]||c).join(', ')}${p.season?' · '+esc(p.season):''}</small><div class="chips" style="margin-top:6px">${p.langs.map(l=>`<span class="chip">${l}</span>`).join('')}${p.prices?'<span class="chip" style="background:#E3F5EC;color:var(--ok)">цены</span>':''}</div></div>
   <span class="sp"></span><button class="btn ghost" data-dup="${k}" title="Сделать копию для новой программы">⧉ Копия</button><button class="btn" data-ed="${k}">Изменить</button></div>`).join('')}</div>
@@ -358,7 +358,7 @@ function pull(){const x=cur.data[curLang];m.querySelectorAll('[data-f]').forEach
 /* ---------- Продажи ---------- */
 function swRow(key,title,sub,on){return`<div class="opt"><label class="sw"><input type="checkbox" data-s="${key}" ${on?'checked':''}><span></span></label><div><b>${title}</b><small>${sub}</small></div></div>`}
 function vSales(){const st=S.settings.data,b=st.bank||{};
- m.innerHTML=`<div class="view"><h1>Продажи${qb('sales')}</h1><p class="lead">Что агент видит на странице программы.</p>
+ m.innerHTML=`<div class="view"><h1>Цена и бронь${qb('sales')}</h1><p class="lead">Что агент видит на странице программы.</p>
  <div class="card">${swRow('show_prices','Показывать цену','Агент сразу видит цену за человека, сумму за группу и депозит 30 %',st.show_prices)}
   ${swRow('show_book','Кнопка «Забронировать»','Вместо «Получить цену» — бронь с готовой ценой (заявка приходит в WhatsApp)',st.show_book)}
   <label class="f">Адрес проверки PIN <small>скрипт «KW Цены по PIN» …/exec · пусто — цены по PIN выключены</small></label><input class="t" data-s="pin_api" value="${esc(st.pin_api||'')}" placeholder="https:\/\/script.google.com/macros/s/…/exec">
@@ -390,7 +390,7 @@ function vGoogle(){const st=S.settings.data,P=S.programs.filter(p=>!p.hidden),pr
   if(st.ga4_id&&!/^G-[A-Z0-9]{6,}$/.test(st.ga4_id))throw new Error('Номер GA4 выглядит так: G-ABC123XYZ')},'Google')}
 
 /* ---------- Группы ---------- */
-async function vGroups(){m.innerHTML='<div class="view"><h1>Группы'+qb('groups')+'</h1><p class="lead">Текущие и будущие группы из папок Confirmed (у всех агентов). Только просмотр.</p><div class="skel"></div></div>';
+async function vGroups(){m.innerHTML='<div class="view"><h1>Путеводители'+qb('groups')+'</h1><p class="lead">Текущие и будущие группы из папок Confirmed (у всех агентов). Только просмотр.</p><div class="skel"></div></div>';
  let G;try{G=await call('api_groups')}catch(e){return err(e)}
  m.querySelector('.skel').outerHTML=G.length?`<div class="card list">${G.map(g=>`<div class="item"><div style="flex:1;min-width:0"><div class="row" style="gap:8px">${g.now?'<span class="pill ok"><span class="dot live"></span>в пути</span>':''}<span class="tt">${esc(g.name)}</span></div>
   <small>${esc([g.dates||(g.start?new Date(g.start).toLocaleDateString('ru',{day:'numeric',month:'short'})+(g.end?' – '+new Date(g.end).toLocaleDateString('ru',{day:'numeric',month:'short'}):''):''),g.agent,g.guests,g.lang].filter(Boolean).join(' · '))}</small>
@@ -474,19 +474,19 @@ function vKey(){m.innerHTML=`<div class="view"><h1>Ключ GitHub${qb('key')}</
  <div class="hint">Ключ хранится только в вашем Google-скрипте. Когда срок закончится, админка попросит новый.</div></div></div>`;
  $('#tks').onclick=async()=>{$('#tks').disabled=true;try{await call('api_setToken',$('#tk').value);toast('Ключ принят ✓');S=null;go('home')}catch(e){err(e)}$('#tks').disabled=false}}
 /* ================= Версия 2: пульт всех сайтов ================= */
-const MORE=[['sites','◫','Все сайты — меню, карта, путеводители, галерея'],['bookings','📋','Брони — заявки с сайта, архив'],['prep','✅','Готовность (старая)'],['prices','$','Цены программ'],['progs','▤','Программы'],['groups','✈','Группы (путеводители)'],['gallery','📸','Галерея'],['home','◎','Обзор сайта программ'],['pins','🔑','PIN агентов'],['sales','✓','Продажи'],['google','G','Google'],['key','⚙︎','Ключ GitHub']];
+const MORE=[['sites','◫','Сайты — турпакеты, галерея, путеводители, меню, карта'],['bookings','📋','Брони — заявки с сайта, архив'],['prep','✅','Готовность (старая)'],['prices','$','Цены турпакетов'],['progs','▤','Турпакеты'],['groups','✈','Путеводители'],['gallery','📸','Галерея'],['home','◎','Обзор сайта турпакетов'],['pins','🔑','PIN агентов'],['sales','✓','Цена и бронь'],['google','G','Google'],['key','⚙︎','Ключ GitHub']];
 const HELP={
  prep:['Готовность групп','Все предстоящие группы и 6 пунктов: гостиница, рестораны, гид, водитель с машиной, вода, особые места. Админка сама ставит «Готово», если в карточке брони всё подтверждено (отели ✓, рестораны забронированы, гид и транспорт назначены). Нажмите на любой пункт, чтобы поставить вручную: Готово, В работе, Нет, Делает партнёр или Не нужно. «Делает партнёр» и «Не нужно» — серые и не считаются в «не готово». «Авто» — вернуть как считает админка.'],
  ana:['Аналитика','Конкуренты и цены. Нажмите на рынок (Индонезия, Малайзия, Сингапур, DMC) — внизу список турфирм: сколько туров, какие страны, цена, где рекламируют (сайт, Instagram, TikTok, Facebook, YouTube). Данные из таблицы «Конкуренты»: Claude обновляет по четвергам, если Claude молчит — робот Gemini по пятницам. Строки «робот (Gemini)» — проверяйте. Ниже — цены отелей: наша цена против самой дешёвой на сайтах (Booking, Agoda, Trip.com…). Плюс — мы дешевле. Карточка «Местные B2C» — гиды и турфирмы из Instagram, TikTok, YouTube, которые продают туристам напрямую: кто опасен, как их обыграть, тактика и план на 90 дней. Робот проверяет их по пятницам.'],
  hub:['Главная','Здесь все сайты King Wings на одном экране. Зелёная метка — сайт работает и обновлён. Жёлтая — обновляется прямо сейчас. Красная — что-то сломалось: нажмите «Подробнее».<br><br>Новый сайт появится здесь сам, когда у него будет «паспорт» (файл kw-site.json). Делать ничего не надо.'],
- home:['Сайт программ','Короткий обзор: сколько программ показано, есть ли цены, включена ли бронь и виден ли сайт в Google. Внизу — что сделать дальше.'],
+ home:['Сайт турпакетов','Короткий обзор: сколько программ показано, есть ли цены, включена ли бронь и виден ли сайт в Google. Внизу — что сделать дальше.'],
  prices:['Цены','Цена за одного человека в долларах. Выберите программу, впишите цены для разного размера группы и нажмите «Сохранить». Если ячейка подсветилась жёлтым — цена для большой группы выше, чем для маленькой: проверьте.'],
- progs:['Программы','Выключатель слева — показывать программу на сайте или нет. «Изменить» — тексты на каждом языке. «Копия» — заготовка для новой программы (сначала скрыта).'],
- sales:['Продажи','Что видит агент: только «Запросить цену» или сразу цену и кнопку «Забронировать». Реквизиты банка показываются, только когда вписан счёт.'],
+ progs:['Турпакеты','Выключатель слева — показывать программу на сайте или нет. «Изменить» — тексты на каждом языке. «Копия» — заготовка для новой программы (сначала скрыта).'],
+ sales:['Цена и бронь','Что видит агент: только «Запросить цену» или сразу цену и кнопку «Забронировать». Реквизиты банка показываются, только когда вписан счёт.'],
  google:['Google','Сайт открываем для Google, только когда всё готово: цены, бронь, оплата. Иначе агенты из Google увидят сайт, где нельзя купить.'],
  gallery:['Галерея','Список групп в галерее. Выключатель — показать или скрыть группу на сайте. Группы «пример» — учебные, их никто не видит.'],
- groups:['Группы','Текущие и будущие группы из папок «1. Confirmed»: ссылка на путеводитель, PIN для туристов и код для гида.'],
- sites:['Все сайты','Все наши сайты плитками: нажал — открылось. Новый сайт появляется здесь сам, когда в его папке есть файл-паспорт kw-site.json.'],
+ groups:['Путеводители','Текущие и будущие группы из папок «1. Confirmed»: ссылка на путеводитель, PIN для туристов и код для гида.'],
+ sites:['Сайты','Все наши сайты плитками: нажал — открылось. Новый сайт появляется здесь сам, когда в его папке есть файл-паспорт kw-site.json.'],
  pins:['PIN агентов','Цены на сайте видят только агенты с PIN. Нажмите «Выдать PIN», впишите агентство — админка придумает PIN и даст готовое сообщение для WhatsApp.<br><br>Выключатель у PIN — включить или выключить его сразу. «Открытий» — сколько раз агент смотрел цены. Внизу журнал: кто, когда и какую программу смотрел, и неверные попытки.<br><br>Если увидели скриншот цен у конкурента — на нём водяной знак с агентством и PIN: выключите этот PIN.'],
  bookings:['Брони','Здесь все группы. Цвет — статус: синий — новая заявка, фиолетовый — отправили предложение, жёлтый — ждём депозит, зелёный — Confirmed, бирюзовый — группа в туре. Нажмите на группу — откроется карточка: оплата, гид, транспорт, отели, документы. Всё сохраняется сразу, кнопка «Сохранить» не нужна. Красный блок сверху — что горит: до тура меньше 30 дней, а что-то не готово. Заявки агентов с сайта (кнопка «Book this group») появляются здесь сами со статусом «Новая». Группы из папок Confirmed, Quotation и Drafted на Диске (у всех агентов) подтягиваются сами (раз в 30 минут) или кнопкой «Подтянуть группы из Диска». Перенесли папку из Quotation в Confirmed — статус меняется сам. В карточке группы: 🧳 Тур (гости, рейсы), 🏨 Отели и 🍽 Рестораны — у каждого кнопка 📨: готовая заявка, «Скопировать» и «Сохранить в папку группы» (Personal / Hotel или Restaurant). Остальные группы добавьте кнопкой «＋ Новая группа».'],
  key:['Ключ GitHub','Ключ — это пропуск, через который админка сохраняет изменения на сайт. Вставляется один раз.']};
@@ -502,7 +502,7 @@ function googlePill(x){const st=x.settingsData;if(x.kind==='guides')return'<span
 const UNIT={programs:['программа','программы','программ'],gallery:['группа','группы','групп'],guides:['путеводитель','путеводителя','путеводителей']};
 function plural(n,f){const a=n%10,b=n%100;return f[(a===1&&b!==11)?0:(a>=2&&a<=4&&(b<10||b>=20))?1:2]}
 function manage(x){return x.kind==='programs'?'home':x.kind==='gallery'?'gallery':x.kind==='guides'?'groups':'site:'+x.id}
-async function loadHub(fresh){if(H&&!fresh)return H;try{if(!await call('api_hasToken')){go('key');return null}H=await call('api_sites',!!fresh);return H}catch(e){err(e);return null}}
+async function loadHub(fresh){if(H&&!fresh)return H;try{if(!await call('api_hasToken')){go('key');return null}H=await call('api_sites',!!fresh);(H.sites||[]).forEach(x=>{if(x.kind==='programs')x.name='Сайт турпакетов'});return H}catch(e){err(e);return null}}
 async function vHub(fresh){m.innerHTML='<div class="hello"><h1>Загружаю…</h1><p>Собираю данные со всех сайтов</p></div><div class="sites"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
  if(!await loadHub(fresh)||view!=='hub')return;const L=H.live||{},hr=new Date().getHours(),hi=hr<5?'Доброй ночи':hr<12?'Доброе утро':hr<18?'Добрый день':'Добрый вечер';
  const now=(L.now||[]),nowT=now.map(x=>(CN[x.c]||x.c)+(x.city?' · '+x.city:'')).join(', ');
@@ -529,9 +529,9 @@ function todoAll(){const t=[];H.sites.forEach(x=>{
  if(!t.length)return'<p>Всё в порядке 🎉</p>';
  return'<div class="list">'+t.map(x=>`<div class="item"><span class="ic" style="background:${x[1]}">${x[0]}</span><div><b>${esc(x[2])}</b><small>${esc(x[3])}</small></div><span class="sp"></span>${x[5]?`<a class="btn" href="${esc(x[4])}" target="_blank">Подробнее ↗</a>`:`<button class="btn" data-go="${x[4]}">Открыть →</button>`}</div>`).join('')+'</div>'}
 
-async function vSite(id){if(!await loadHub())return;const x=H.sites.find(s=>s.id===id);if(!x)return go('hub');
- m.innerHTML=`<div class="view"><button class="btn ghost" onclick="go('hub')">← Главная</button>
- <div class="row" style="margin:14px 0 6px"><span class="em" style="font-size:30px">${esc(x.emoji||'◫')}</span><h1 style="margin:0">${esc(x.name)}</h1><span class="sp"></span>${sitePill(x)}${googlePill(x)}</div><p class="lead">${esc(x.about||'')}</p>
+async function vSite(id){if(!await loadHub())return;const x=H.sites.find(s=>s.id===id);if(!x)return go('sites');
+ m.innerHTML=`<div class="view">
+ <div class="row" style="margin:0 0 6px"><span class="em" style="font-size:30px">${esc(x.emoji||'◫')}</span><h1 style="margin:0">${esc(x.name)}</h1><span class="sp"></span>${sitePill(x)}${googlePill(x)}</div><p class="lead">${esc(x.about||'')}</p>
  <div class="card"><h2>Ссылки</h2><div class="list">${[[ 'Сайт',x.url]].concat((x.links||[]).map(l=>[l.t,l.u])).filter(l=>l[1]).map(l=>`<div class="item"><div><b>${esc(l[0])}</b><small style="display:block">${esc(l[1])}</small></div><span class="sp"></span><button class="btn ghost" data-ping="${esc(l[1])}">Проверить</button><a class="btn" href="${esc(l[1])}" target="_blank">Открыть ↗</a></div>`).join('')}</div></div>
  ${(x.help||[]).length?`<div class="card" style="margin-top:16px"><h2>Как с этим работать</h2><ol style="margin:0;padding-left:20px;line-height:1.8">${x.help.map(h=>`<li>${esc(h)}</li>`).join('')}</ol></div>`:''}
  ${x.settings?`<div class="card" style="margin-top:16px"><h2>Настройки</h2><div id="sf"><div class="skel"></div></div></div>`:''}
@@ -556,11 +556,12 @@ async function vGallery(){if(!await loadHub())return;const x=H.sites.find(s=>s.k
 
 async function vSites(){if(!await loadHub())return;
  const short=t=>{t=String(t||'');const i=t.search(/\. | — /);if(i>0&&i<95)return t.slice(0,i);if(t.length<=95)return t.replace(/\.$/,'');const c=t.slice(0,95);return c.slice(0,c.lastIndexOf(' ')).replace(/[,:;]$/,'')+'…'};
- m.innerHTML=`<div class="view"><h1>Все сайты ${qb('sites')}</h1><p class="lead">Нажмите на плитку — сайт откроется в новой вкладке.</p>
- <div class="tiles">${H.sites.map(x=>{const inner=`<span class="te">${esc(x.emoji||'◫')}</span><b>${esc(x.name)}</b><small>${esc(short(x.about))}</small><span class="go">${x.kind==='guides'?'Группы и ссылки →':'Открыть ↗'}</span>`;
-  return `<div class="tw">${x.kind==='guides'?`<button class="tile" style="--c:${esc(x.color||'#4EB1C1')}" data-go="groups">${inner}</button>`:x.url?`<a class="tile" style="--c:${esc(x.color||'#4EB1C1')}" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="tile" style="--c:${esc(x.color||'#4EB1C1')}">${inner}</div>`}<button class="tmg" data-go="${manage(x)}">Управлять</button></div>`}).join('')}</div>
+ m.innerHTML=`<div class="view"><h1>Сайты ${qb('sites')}</h1><p class="lead">Нажмите на плитку — сайт откроется в новой вкладке. Кнопка <b>«Управлять»</b> под плиткой — настройки этого сайта.</p>
+ <div class="tiles">${H.sites.map(x=>{const inner=`<span class="te">${esc(x.emoji||'◫')}</span><b>${esc(x.name)}</b><small>${esc(short(x.about))}</small><span class="go">${x.kind==='guides'?'Ссылки и коды групп →':'Открыть ↗'}</span>`;
+  return `<div class="tw">${x.kind==='guides'?`<button class="tile" style="--c:${esc(x.color||'#4EB1C1')}" data-go="groups">${inner}</button>`:x.url?`<a class="tile" style="--c:${esc(x.color||'#4EB1C1')}" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="tile" style="--c:${esc(x.color||'#4EB1C1')}">${inner}</div>`}<button class="tmg" data-go="${manage(x)}">⚙︎ Управлять</button></div>`}).join('')}</div>
  <details class="tech"><summary>Для настройки: паспорта, репозитории, как добавить сайт</summary>
  <div class="card list">${H.sites.map(x=>`<div class="item"><span class="ic" style="background:color-mix(in srgb,${esc(x.color||'#4EB1C1')} 20%,#fff);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px">${esc(x.emoji||'◫')}</span><div><b>${esc(x.name)}</b><small style="display:block">${esc(x.repo)} / ${esc(x.file)}</small></div><span class="sp"></span>${sitePill(x)}<button class="btn" data-go="${manage(x)}">Управлять →</button></div>`).join('')}</div>
+ <div class="card" style="margin-top:16px"><h2>Ключ GitHub</h2><p style="margin-top:-6px;color:var(--muted)">Пропуск, через который админка сохраняет изменения на сайты. Вставляется один раз.</p><button class="btn" data-go="key">⚙︎ Открыть «Ключ» →</button></div>
  <div class="card" style="margin-top:16px"><h2>Репозитории</h2><p style="margin-top:-6px;color:var(--muted)">${H.repos.map(r=>`<b>${esc(r.name)}</b> — ${r.via==='key'?'по ключу':r.via==='public'?'открытый, без ключа':'нет доступа'}`).join(' · ')}</p></div>
  <div class="card" style="margin-top:16px"><h2>Как добавить новый сайт</h2><ol style="margin:0 0 12px;padding-left:20px;line-height:1.8"><li>В папке нового сайта (в любом репозитории kingwingstravel) положить файл <b>kw-site.json</b> — «паспорт».</li><li>Через 10 минут (или по кнопке «обновить» на главной) сайт появится здесь сам.</li><li>Если сайт в закрытом репозитории — дать ключу GitHub доступ к нему (раздел «Ключ»).</li></ol>
  <code class="kb">{
@@ -587,7 +588,7 @@ async function vPins(){m.innerHTML=`<div class="view"><div class="row"><h1>🔑 
  $('#padd').onclick=addPin;let R;try{R=await call('api_pins')}catch(e){return err(e)}
  if(!S)try{S=await call('api_state')}catch(e){}
  const api=S&&S.settings&&S.settings.data.pin_api;
- $('#pb').innerHTML=`${api?'':'<div class="card" style="border-left:5px solid var(--gold)"><b>Цены по PIN пока выключены на сайте.</b><br><small>Впишите адрес скрипта «KW Цены по PIN» в разделе «Продажи».</small> <button class="btn" data-go="sales" style="margin-top:8px">Открыть «Продажи» →</button></div>'}
+ $('#pb').innerHTML=`${api?'':'<div class="card" style="border-left:5px solid var(--gold)"><b>Цены по PIN пока выключены на сайте.</b><br><small>Впишите адрес скрипта «KW Цены по PIN» в разделе «Цена и бронь».</small> <button class="btn" data-go="sales" style="margin-top:8px">Открыть «Цена и бронь» →</button></div>'}
  <div class="grid" style="margin:16px 0"><div class="card stat"><small>PIN выдано</small><b>${R.pins.length}</b><small>включено: ${R.pins.filter(p=>p.on).length}</small></div>
  <div class="card stat"><small>Программ с ценами</small><b>${R.priced}</b><small><a href="#" id="psync">обновить цены в таблице</a></small></div>
  <div class="card stat"><small>Просмотров цен</small><b>${R.pins.reduce((a,p)=>a+p.count,0)}</b><small>всего</small></div></div>
