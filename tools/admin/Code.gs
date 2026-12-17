@@ -1612,7 +1612,7 @@ function finLoad_(ss) {
   return {
     recs: rows('Записи', 14).map(function (r, i) { var f = []; try { f = JSON.parse(r[11] || '[]'); } catch (e) {} return { row: i + 2, n: +r[0], date: iso(r[1]), kind: String(r[2]), partner: String(r[3]), group: String(r[4]), usd: +r[5] || 0, orig: +r[6] || 0, cur: String(r[7]), rate: +r[8] || 0, how: String(r[9]), note: String(r[10]), files: f, st: String(r[12]) }; }).filter(function (r) { return r.n; }),
     partners: rows('Партнёры', 3).map(function (r, i) { return { row: i + 2, name: String(r[0]), lang: String(r[1] || 'ru') }; }).filter(function (p) { return p.name; }),
-    groups: rows('Группы', 11).map(function (r, i) { var tag = String(r[10] || '').trim(); return { row: i + 2, id: String(r[0]), partner: String(r[1]), raw: String(r[2]), tag: tag, name: String(r[2]) + (tag ? ' (' + tag + ')' : ''), d1: iso(r[3]), d2: iso(r[4]), price: +r[5] || 0, hand: r[6] === '' ? '' : +r[6], file: String(r[7]), hist: String(r[9] || '') }; }).filter(function (g) { return g.id; })
+    groups: rows('Группы', 12).map(function (r, i) { var tag = String(r[10] || '').trim(); return { row: i + 2, id: String(r[0]), partner: String(r[1]), raw: String(r[2]), tag: tag, name: String(r[2]) + (tag ? ' (' + tag + ')' : ''), d1: iso(r[3]), d2: iso(r[4]), price: +r[5] || 0, hand: r[6] === '' ? '' : +r[6], file: String(r[7]), hist: String(r[9] || ''), off: String(r[11] === undefined || r[11] === null ? '' : r[11]).trim() !== '' }; }).filter(function (g) { return g.id && !g.off; })   // v58: «Не считать» — группа закрыта до начала учёта
   };
 }
 function finRate_() {   // курс МИГ, продажа — тот же файл, что у меню и бота
