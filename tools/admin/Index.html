@@ -868,6 +868,8 @@ const fromC=c=>{c=String(c||'').trim();if(!c)return'';if(/[a-z]/i.test(c)||/^[А
 function people(t){const ad=+t.adults||0,k=ages(t);return{ad,k,all:ad+k.length}}
 function teamMode(d){const na=d.na||{};return na.guide?(d.gd?'gd':'drv'):'both'}
 /* v69 (18.12.2026, владелец): гид-водитель — отдельная позиция (d.gdv), не водитель. Кто за рулём в этой группе: */
+function tmSave(o,m){window.__tmWant=m;if(window.__tmBusy)return;window.__tmBusy=1;
+ (async()=>{try{while(window.__tmWant){const w=window.__tmWant;window.__tmWant=0;await call('api_bookingSave',o.bk,'Гид и водитель: '+{both:'гид и водитель',gd:'гид-водитель',drv:'только водитель'}[w]);}BK=null}catch(e){err(e)}finally{window.__tmBusy=0}})()}
 function drvOf(d){return teamMode(d)==='gd'?(d.gdv||{}):(d.transport||{})}
 function tripLine(x,d){const t=d.trip,p=people(t);if(!p.all)return'';return (t.country?t.country+' · ':'')+plu(p.ad,'взрослый','взрослых','взрослых')+(p.k.length?' + '+plu(p.k.length,'ребёнок','ребёнка','детей')+' ('+p.k.join(', ')+' лет)':'')}
 function mealSum(d){const L=d.meals.filter(r=>r.kind!=='dinner'),D=d.meals.filter(r=>r.kind==='dinner');if(!d.meals.length)return'';
@@ -1270,11 +1272,11 @@ function bkBind(o,root){const x=o.bk;
  root.querySelectorAll('[data-rq]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.rq;reqDlg(x,d,{h:'hotel',m:'meal',g:'guide',t:'driver'}[k[0]],+k.slice(1))});
  root.querySelectorAll('[data-doc]').forEach(i=>i.onchange=()=>{d.docs[i.dataset.doc]=i.checked;sv('')});
  if(d.src)guideCard(x);
- root.querySelectorAll('[data-tm]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const m=b.dataset.tm;if(m===teamMode(d)||window.__tmBusy)return;const na=d.na=d.na||{};
-  window.__tmBusy=1;root.querySelectorAll('[data-tm]').forEach(q=>{q.disabled=true;q.style.opacity=.55});b.querySelector('span').textContent='Сохраняю…';   // v68: пока сохраняется — кнопки не нажимаются (быстрые нажатия давали «deadline exceeded»)
-  try{
+ root.querySelectorAll('[data-tm]').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=b.dataset.tm;if(m===teamMode(d))return;const na=d.na=d.na||{};
+  /* v70 (18.12.2026, владелец: «почему пишет Сохраняю?»): вариант переключается сразу, запись — тихо в фоне; несколько нажатий подряд → пишется только последний выбор */
   if(m==='both'){delete na.guide;delete d.gd}else{na.guide=1;if(m==='gd')d.gd=1;else delete d.gd}d.teamHand=1;
-  await sv('Гид и водитель: '+{both:'гид и водитель',gd:'гид-водитель',drv:'только водитель'}[m]);}finally{window.__tmBusy=0}if(m!=='both'&&!drvOf(d).name){const t=document.querySelector('[data-a="'+(m==='gd'?'gdv':'transport')+'"]');if(t)t.click()}});
+  ogDraw(o);tmSave(o,m);
+  if(m!=='both'&&!drvOf(d).name){const t=document.querySelector('[data-a="'+(m==='gd'?'gdv':'transport')+'"]');if(t)t.click()}});
  root.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.a;
   if(a==='grp')return bkEdit(x);
   if(a==='hotel')return hotelDlg(x,d,-1,sv);
