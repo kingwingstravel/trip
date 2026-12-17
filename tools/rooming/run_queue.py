@@ -70,3 +70,22 @@ for pj in j.get('reports') or []:
         res['err'] = str(e)[:200]; print('report err', pj.get('j'), e)
     r = requests.post(BASE, data=json.dumps(res), headers={'Content-Type': 'application/json'}, timeout=300)
     print(' ->', r.status_code, r.text[:120])
+
+# 17.12.2026 (бот 4.131): цены отелей на сайтах без Claude. Раз в день бот в том же ответе rcq отдаёт ключ prices: проживания будущих
+# групп с адресами Booking и Agoda. Здесь открываем страницы (tools/hotelprices/collect.py, Playwright) и возвращаем JSON тем же путём
+# (rcr, j = prices:<день>, b64 = JSON). Trip.com робота не пускает — его владелец открывает кнопкой в боте.
+print('цен отелей ждёт проверки:', sum(len(x.get('jobs') or []) for x in j.get('prices') or []), '' if 'prices' in j else '(бот старой версии — ключа prices нет)')
+for hj in j.get('prices') or []:
+    res = {'op': 'rcr', 'k': K, 'j': hj.get('j', '')}
+    try:
+        subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'playwright'])
+        subprocess.check_call([sys.executable, '-m', 'playwright', 'install', '--with-deps', 'chromium'], stdout=subprocess.DEVNULL)
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'hotelprices'))
+        from collect import collect
+        out = collect(hj.get('jobs') or [])
+        if not out: raise ValueError('нечего проверять')
+        res['b64'] = base64.b64encode(json.dumps(out, ensure_ascii=False).encode()).decode()
+    except Exception as e:
+        res['err'] = str(e)[:200]; print('prices err', e)
+    r = requests.post(BASE, data=json.dumps(res), headers={'Content-Type': 'application/json'}, timeout=300)
+    print(' ->', r.status_code, r.text[:120])

@@ -53,6 +53,11 @@ JS_AGODA = """()=>{const out=[];document.querySelectorAll('[data-element-name="m
 
 def agoda(pg, url):
     pg.goto(url, wait_until='domcontentloaded', timeout=60000); pg.wait_for_timeout(10000)
+    # надёжнее всего — цена «from ₸ …» в шапке страницы: самый дешёвый номер на эти даты (до налогов). Список номеров Agoda
+    # подгружает частями и не всегда целиком, поэтому он — только запасной путь.
+    nav = pg.evaluate("()=>{const e=document.querySelector('[data-element-name=\"cheapest-room-price-property-nav-bar\"]');return e?e.innerText:''}")
+    p = round(num(nav) * 1.16)
+    if LO <= p <= HI: return {'dbl': {'p': p, 'room': 'самый дешёвый номер', 'bf': False}}
     for _ in range(10): pg.mouse.wheel(0, 2500); pg.wait_for_timeout(1500)
     rows = pg.evaluate(JS_AGODA)
     if not rows:
@@ -87,7 +92,6 @@ def collect(jobs, debug=False):
                 ctx = b.new_context(locale='en-GB', viewport={'width': 1366, 'height': 900}, user_agent=UA)
                 try:
                     pg = ctx.new_page(); one[site] = fn(pg, url)
-                    if debug and site == 'agoda': print('AGODA rows', pg.evaluate(JS_AGODA))
                 except Exception as e:
                     one[site] = {'err': 'ошибка: ' + str(e)[:80]}
                 finally: ctx.close()
