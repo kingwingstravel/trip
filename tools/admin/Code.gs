@@ -1674,7 +1674,7 @@ function api_finSet(n, what, val) {
   else throw new Error('Не понял правку.');
   return finView_(ss);
 }
-/** Группа: o.hand — цена вручную ($; '' — вернуть цену из калькулятора); o.partner — перенести к партнёру; o.tag — пометка в скобках. */
+/** Группа: o.hand — цена вручную ($; '' — вернуть цену из Partner Summary); o.partner — перенести к партнёру; o.tag — пометка в скобках. */
 function api_finGroup(gid, o) {
   finOwner_(); o = o || {}; var ss = finBook_(), G = ss.getSheetByName('Группы'), last = G.getLastRow(), row = 0;
   if (last > 1) G.getRange(2, 1, last - 1, 1).getValues().forEach(function (r, i) { if (String(r[0]) === String(gid)) row = i + 2; });
