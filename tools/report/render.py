@@ -3,7 +3,8 @@
 робот GitHub (tools/rooming/run_queue.py) вызывает render(job, out) и возвращает PDF боту.
 
 job = {
-  "brand": "kw" | "none",          # none — без имени и логотипа King Wings (группы под брендом агента)
+  "brand": "kw" | "agent" | "none",  # agent — логотип партнёра (job["logo"] = {"b64": …}), none — без логотипа; в обоих King Wings не упоминается
+  "hide": ["hotels", "meals", "quote", "gallery", "days"],   # что НЕ показывать партнёру (любое можно не давать)
   "title": "Zoir & Virmala", "guests": 11,
   "days": [{"date": "2026-12-05", "title": "Arrival in Almaty", "hotel": "Mildom Residence, Almaty, Kazakhstan"}, …],
   "meals": 13, "photos_total": 96, "videos": 2,          # любое можно не давать
@@ -121,8 +122,10 @@ def facts(job):
 
 
 def page1(c, job, ims):
-    kw = job.get('brand', 'kw') == 'kw'
+    kw = job.get('brand', 'kw') == 'kw'; hide = set(job.get('hide') or [])
     days, hotels, cities, countries = facts(job)
+    all_days = days
+    if 'hotels' in hide: hotels = []
     c.setFillColor(PAPER); c.rect(0, 0, W, H, stroke=0, fill=1)
     # --- обложка-«крыло»: фото с наклонным нижним краем
     pw, pl, pr = 98 * mm, 186 * mm, 186 * mm - SLOPE * 98 * mm      # ширина, высота слева и справа
@@ -137,12 +140,19 @@ def page1(c, job, ims):
     x = 110 * mm; rw = W - x - 14 * mm; y = H - 20 * mm
     feathers(c, x, y + 4.2 * mm, 5.2 * mm, w=1.5 * mm, gap=1.0 * mm)
     text(c, 'TRIP REPORT', x + 11.5 * mm, y, 'SansB', 8.2, TEAL, track=2.6)
-    if kw:
-        try:
-            lg = Image.open(os.path.join(HERE, '..', '..', 'logo.png')).convert('RGB'); lw = 27 * mm
+    lg = None
+    try:
+        if kw: lg = Image.open(os.path.join(HERE, '..', '..', 'logo.png')).convert('RGB')
+        elif job.get('brand') == 'agent' and (job.get('logo') or {}).get('b64'):
+            raw = Image.open(io.BytesIO(base64.b64decode(job['logo']['b64'])))
+            if raw.mode in ('RGBA', 'LA', 'P'):
+                raw = raw.convert('RGBA'); bg = Image.new('RGBA', raw.size, (255, 255, 255, 255)); bg.alpha_composite(raw); raw = bg
+            lg = raw.convert('RGB'); lg.thumbnail((900, 900))
+        if lg:
+            bw, bh_ = 32 * mm, 15 * mm; k = min(bw / lg.size[0], bh_ / lg.size[1]); lw, lh = lg.size[0] * k, lg.size[1] * k
             buf = io.BytesIO(); lg.save(buf, 'PNG'); buf.seek(0)
-            c.drawImage(ImageReader(buf), W - 14 * mm - lw, y - 3.2 * mm, lw, lw * lg.size[1] / lg.size[0], mask=[236, 255, 236, 255, 236, 255])
-        except Exception: pass
+            c.drawImage(ImageReader(buf), W - 14 * mm - lw, y + 6.5 * mm - lh, lw, lh, mask=[236, 255, 236, 255, 236, 255])
+    except Exception as e: print('logo skipped:', e)
     y -= 17 * mm
     y = para(c, clean(job.get('title'), 70) or 'Your group', x, y, rw, 'SerifB', 25, 28, NAVY, maxl=3) - 0.5 * mm
     if days:
@@ -155,7 +165,7 @@ def page1(c, job, ims):
         text(c, 'ROUTE', x, y, 'SansB', 7, MUTE, track=1.8); y -= 5.2 * mm
         y = para(c, '  →  '.join(cities[:8]), x, y, rw, 'Serif', 11.5, 14.5, INK, maxl=3) - 4.5 * mm
     # дни
-    if days:
+    if days and 'days' not in hide:
         text(c, 'DAY BY DAY', x, y, 'SansB', 7, MUTE, track=1.8); y -= 6 * mm
         show = days[:14]; lead = 9.4 * mm if len(show) <= 9 else (7.6 * mm if len(show) <= 12 else 6.6 * mm)
         for i, d in enumerate(show):
@@ -183,7 +193,7 @@ def page1(c, job, ims):
     if days: nums.append((str(len(days)), 'days'))
     if countries: nums.append((str(len(countries)), 'countr' + ('y' if len(countries) == 1 else 'ies')))
     if hotels: nums.append((str(len(hotels)), 'hotel' + ('' if len(hotels) == 1 else 's')))
-    if job.get('meals'): nums.append((str(job['meals']), 'meals arranged'))
+    if job.get('meals') and 'meals' not in hide: nums.append((str(job['meals']), 'meals arranged'))
     if job.get('photos_total'): nums.append((str(job['photos_total']), 'photos by the guide'))
     nums = nums[:6]
     if nums:
@@ -214,7 +224,9 @@ def mosaic(c, ims, x, ytop, w, h, cols=3, gap=3.2 * mm):
 
 
 def page2(c, job, ims):
-    kw = job.get('brand', 'kw') == 'kw'
+    kw = job.get('brand', 'kw') == 'kw'; hide = set(job.get('hide') or [])
+    if 'quote' in hide: job = dict(job, quote='', quote_by='')
+    if 'gallery' in hide: job = dict(job, gallery='')
     c.setFillColor(PAPER); c.rect(0, 0, W, H, stroke=0, fill=1)
     x = 14 * mm; y = H - 20 * mm
     feathers(c, x, y + 4.2 * mm, 5.2 * mm, w=1.5 * mm, gap=1.0 * mm)
@@ -260,9 +272,10 @@ def render(job, out):
     if ims: ims.insert(0, ims.pop(k))
     c = canvas.Canvas(out, pagesize=(W, H)); c.setTitle('Trip report — ' + clean(job.get('title'), 80)); c.setAuthor('King Wings Travel' if job.get('brand', 'kw') == 'kw' else 'Ground team')
     page1(c, job, ims); c.showPage()
-    if len(ims) > 1 or job.get('quote'): page2(c, job, ims[1:]); c.showPage()
+    q2 = bool(job.get('quote')) and 'quote' not in (job.get('hide') or [])
+    if len(ims) > 1 or q2: page2(c, job, ims[1:]); c.showPage()
     c.save()
-    return {'pages': 2 if (len(ims) > 1 or job.get('quote')) else 1, 'photos': len(ims), 'bytes': os.path.getsize(out)}
+    return {'pages': 2 if (len(ims) > 1 or q2) else 1, 'photos': len(ims), 'bytes': os.path.getsize(out)}
 
 
 if __name__ == '__main__':
