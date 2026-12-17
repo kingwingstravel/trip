@@ -1268,9 +1268,11 @@ function bkBind(o,root){const x=o.bk;
  root.querySelectorAll('[data-rq]').forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.rq;reqDlg(x,d,{h:'hotel',m:'meal',g:'guide',t:'driver'}[k[0]],+k.slice(1))});
  root.querySelectorAll('[data-doc]').forEach(i=>i.onchange=()=>{d.docs[i.dataset.doc]=i.checked;sv('')});
  if(d.src)guideCard(x);
- root.querySelectorAll('[data-tm]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const m=b.dataset.tm;if(m===teamMode(d))return;const na=d.na=d.na||{};
+ root.querySelectorAll('[data-tm]').forEach(b=>b.onclick=async e=>{e.stopPropagation();const m=b.dataset.tm;if(m===teamMode(d)||window.__tmBusy)return;const na=d.na=d.na||{};
+  window.__tmBusy=1;root.querySelectorAll('[data-tm]').forEach(q=>{q.disabled=true;q.style.opacity=.55});b.querySelector('span').textContent='Сохраняю…';   // v68: пока сохраняется — кнопки не нажимаются (быстрые нажатия давали «deadline exceeded»)
+  try{
   if(m==='both'){delete na.guide;delete d.gd}else{na.guide=1;if(m==='gd')d.gd=1;else delete d.gd}d.teamHand=1;
-  await sv('Гид и водитель: '+{both:'гид и водитель',gd:'гид-водитель',drv:'только водитель'}[m]);if(m!=='both'&&!d.transport.name){const t=document.querySelector('[data-a="transport"]');if(t)t.click()}});
+  await sv('Гид и водитель: '+{both:'гид и водитель',gd:'гид-водитель',drv:'только водитель'}[m]);}finally{window.__tmBusy=0}if(m!=='both'&&!d.transport.name){const t=document.querySelector('[data-a="transport"]');if(t)t.click()}});
  root.querySelectorAll('[data-a]').forEach(b=>b.onclick=e=>{e.stopPropagation();const a=b.dataset.a;
   if(a==='grp')return bkEdit(x);
   if(a==='hotel')return hotelDlg(x,d,-1,sv);
@@ -1289,7 +1291,7 @@ function bkBind(o,root){const x=o.bk;
   const gn=$('#gn');if(gn)gn.onclick=async()=>{const na=d.na=d.na||{},on=!na.guide;if(on){na.guide=1;d.gd=1;g.name='';g.phone=''}else{delete na.guide;delete d.gd}d.teamHand=1;close_();
    await sv('Готовность: 🧑 Гид'+(on?' — не нужно (гид-водитель)':' — нужно'));if(on){const b=document.querySelector('[data-a="transport"]');if(b)b.click()}};
   const gdel=$('#gdel');if(gdel)gdel.onclick=()=>{g.name='';g.phone='';if(a==='transport')g.car='';d.teamHand=1;close_();sv(T+': снят')};
-  $('#gs').onclick=()=>{g.name=$('#g1').value.trim();g.phone=$('#g2').value.trim();if(a==='transport')g.car=$('#g3').value.trim();if(!g.name){g.phone='';if(a==='transport')g.car=''}d.teamHand=1;if(a==='guide'&&g.name){if(d.na)delete d.na.guide;delete d.gd}close_();sv(T+': '+(g.name||'снят'))}})}
+  $('#gs').onclick=()=>{if($('#gs').disabled)return;$('#gs').disabled=true;g.name=$('#g1').value.trim();g.phone=$('#g2').value.trim();if(a==='transport')g.car=$('#g3').value.trim();if(!g.name){g.phone='';if(a==='transport')g.car=''}d.teamHand=1;if(a==='guide'&&g.name){if(d.na)delete d.na.guide;delete d.gd}close_();sv(T+': '+(g.name||'снят'))}})}
 // v43: что карточка берёт из калькулятора (один раз на каждую версию файла; своё, вписанное руками, не трогает)
 function calcApply(x,c){const d=bkD(x),ch=[];if(!c||!c.upd||d.calcIn===c.upd)return ch;const na=d.na=d.na||{},first=d.calcIn==null,lc=v=>String(v||'').toLowerCase().trim();
  (c.hotels||[]).forEach(h=>{const n=lc(h.name);if(!n||d.hotels.some(q=>{const m=lc(q.name);return m&&(m.includes(n)||n.includes(m))}))return;
