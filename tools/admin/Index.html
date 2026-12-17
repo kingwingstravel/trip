@@ -192,6 +192,8 @@ table.pt td.g .pill{margin-top:6px}.pc{border:0;background:none;padding:0;cursor
 .frow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid rgba(211,223,238,.6);border-radius:14px;padding:10px 14px;margin-bottom:8px;font-size:14px}.frow .fd{font-weight:700;white-space:nowrap}.frow .fnn{flex:1;color:#5A6478;min-width:0}.frow b{color:#14713B;white-space:nowrap;font-size:16px}.frow select{max-width:240px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);font:inherit;font-size:13px}
 .fmini{border:0;background:#E7EEF9;color:var(--deep);border-radius:7px;font:inherit;font-size:11px;font-weight:700;padding:2px 7px;cursor:pointer;margin-left:4px}.fmini.x{background:#FBE6E3;color:#A1271B}
 .fdlg{position:fixed;inset:0;background:rgba(20,26,43,.55);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px}.fbox{background:#fff;border-radius:20px;padding:22px;width:100%;max-width:460px;max-height:92vh;overflow:auto}.fbox h3{margin:0 0 12px;font-size:19px}.fbox label{display:block;font-size:13px;font-weight:700;color:#5A6478;margin-bottom:10px}.fbox input:not([type=checkbox]),.fbox select,.fbox textarea{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;font:inherit;font-size:15px;box-sizing:border-box}.fbox .f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fbox .fchk{display:flex;align-items:center;gap:8px;font-weight:600}.fbox .fp{font-size:13px;color:#5A6478;margin:0 0 10px}.fend{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.fbox.wide{max-width:1060px}.fmtop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.fmrow{display:grid;grid-template-columns:54px 150px 120px 96px 112px 1fr 1fr 34px;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:#FBFCFE}.fmrow.bad{border-color:#D9534F;background:#FFF5F4}.fmrow.done{opacity:.45}.fmrow input:not([type=checkbox]),.fmrow select{margin-top:0!important;padding:8px 9px!important;font-size:14px!important}.fmrow .fmth{width:54px;height:54px;border-radius:10px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;background:#EEF1F6;display:flex;align-items:center;justify-content:center;font-size:20px;color:#8A93A6}.fmrow .fmx{border:0;background:none;font-size:18px;cursor:pointer;color:#8A93A6}.fmrow .fmu{grid-column:2/-1;font-size:12.5px;color:#5A6478;display:flex;gap:8px;align-items:center}.fmrow .fmu input{width:130px!important;display:inline-block!important}.fmhead{display:grid;grid-template-columns:54px 150px 120px 96px 112px 1fr 1fr 34px;gap:8px;padding:0 8px 4px;font-size:12px;font-weight:700;color:#5A6478}.fmsum{font-weight:800;font-size:16px;margin-right:auto;align-self:center}.fmbig{position:fixed;inset:0;background:rgba(10,14,26,.85);z-index:9500;display:flex;align-items:center;justify-content:center;cursor:zoom-out}.fmbig img{max-width:94vw;max-height:94vh;border-radius:10px}
+@media(max-width:900px){.fmhead{display:none}.fmrow{grid-template-columns:54px 1fr 1fr 34px}.fmrow .fmu{grid-column:1/-1}}
 @media(max-width:700px){.frow{flex-wrap:wrap}.frow select{max-width:100%;flex:1 1 100%}.fhero b{font-size:34px}}
 </style>
 </head>
@@ -1538,7 +1540,7 @@ const finNote=r=>[r.how?r.how.toLowerCase():'',r.note,r.cur==='KZT'?fKzt(r.orig)
 function finPartnerHtml(p){
  if(!p)return`<div class="card">Партнёров пока нет. Нажмите «＋ Партнёр».</div>`;
  const a=p.acc,F=FIN;
- let h=`<div class="fhero"><div><small>${a.rest<0?'У вас аванс от '+esc(p.name)+' (вы должны ему)':esc(p.name)+' должен вам сейчас'}</small><b>${fUsd(Math.abs(a.rest))}</b><span>Договорились ${fUsd(a.agreed)} · получено ${fUsd(a.got)}${a.free?' · в общем счёте '+fUsd(a.free):''}${a.zero?' · закрыто по договорённости '+fUsd(a.zero):''}</span></div><div class="fact"><button class="btn main" data-fa="in" title="Вы получили деньги от партнёра — запишите сюда">💵 Я получил от ${esc(p.name)}</button><button class="btn" data-fa="rs" title="Листок для партнёра: цена, что отдал, сколько осталось">🧾 Statement</button><button class="btn ghost" data-fa="zero" title="Закрыли долг устно — одна запись на весь остаток">🧹 Обнулить долг</button><button class="btn ghost" data-fa="open">🕰 Старый остаток</button><button class="btn ghost" data-fa="lang" title="Нажмите, чтобы поменять язык">🌐 Язык Statement: ${p.lang==='uz'?'узбекский':p.lang==='en'?'английский':'русский'}</button></div></div><h3 class="fh">По группам</h3><div class="fgrid">`;
+ let h=`<div class="fhero"><div><small>${a.rest<0?'У вас аванс от '+esc(p.name)+' (вы должны ему)':esc(p.name)+' должен вам сейчас'}</small><b>${fUsd(Math.abs(a.rest))}</b><span>Договорились ${fUsd(a.agreed)} · получено ${fUsd(a.got)}${a.free?' · в общем счёте '+fUsd(a.free):''}${a.zero?' · закрыто по договорённости '+fUsd(a.zero):''}</span></div><div class="fact"><button class="btn main" data-fa="in" title="Вы получили деньги от партнёра — запишите сюда">💵 Я получил от ${esc(p.name)}</button><button class="btn" data-fa="many" title="Много оплат сразу: у каждой своя дата, сумма и скриншот">📥 Внести несколько</button><button class="btn" data-fa="rs" title="Листок для партнёра: цена, что отдал, сколько осталось">🧾 Statement</button><button class="btn ghost" data-fa="zero" title="Закрыли долг устно — одна запись на весь остаток">🧹 Обнулить долг</button><button class="btn ghost" data-fa="open">🕰 Старый остаток</button><button class="btn ghost" data-fa="lang" title="Нажмите, чтобы поменять язык">🌐 Язык Statement: ${p.lang==='uz'?'узбекский':p.lang==='en'?'английский':'русский'}</button></div></div><h3 class="fh">По группам</h3><div class="fgrid">`;
  a.groups.slice().reverse().forEach(g=>{
   const paid=g.got+g.gen,pc=g.agreed>0?Math.max(0,Math.min(100,Math.round(paid/g.agreed*100))):0,G=F.groups.find(x=>x.id===g.id)||{};
   h+=`<div class="fcard${g.rest<=0&&g.agreed>0?' ok':''}"><div class="fnm">${g.old?'Старый остаток':'Группа '+esc(g.name)}</div><div class="fsub">${g.old?(g.base<0?'за прошлые группы — вы должны партнёру':'за прошлые группы — партнёр должен вам'):esc(fDm(g.d1))+' – '+esc(fDm(g.d2))}</div>
@@ -1569,7 +1571,7 @@ function finDraw(){
  b.querySelectorAll('[data-fp]').forEach(x=>x.onclick=()=>{finTab='p';finP=x.dataset.fp;finDraw()});
  b.querySelectorAll('[data-fg]').forEach(x=>x.onclick=()=>{finTab='g';finDraw()});
  b.querySelectorAll('[data-fnp]').forEach(x=>x.onclick=()=>finDlg('partner'));
- b.querySelectorAll('[data-fa]').forEach(x=>x.onclick=()=>{const k=x.dataset.fa;if(k==='zero'){const p=ps.find(q=>q.name===finP);if(!(p.acc.rest>0)){toast('У '+finP+' долга нет — обнулять нечего',true);return}if(confirm('Обнулить долг '+finP+' — '+fUsd(p.acc.rest)+'?\n\nЗапишется отдельной строкой «закрыто по договорённости». Это не полученные деньги. Запись можно отменить.'))finRun('api_finAdd',{kind:'zero',partner:finP})}else if(k==='lang'){const p=ps.find(q=>q.name===finP);finRun('api_finPartner',finP,p.lang==='uz'?'ru':p.lang==='ru'?'en':'uz')}else finDlg(k)});
+ b.querySelectorAll('[data-fa]').forEach(x=>x.onclick=()=>{const k=x.dataset.fa;if(k==='zero'){const p=ps.find(q=>q.name===finP);if(!(p.acc.rest>0)){toast('У '+finP+' долга нет — обнулять нечего',true);return}if(confirm('Обнулить долг '+finP+' — '+fUsd(p.acc.rest)+'?\n\nЗапишется отдельной строкой «закрыто по договорённости». Это не полученные деньги. Запись можно отменить.'))finRun('api_finAdd',{kind:'zero',partner:finP})}else if(k==='lang'){const p=ps.find(q=>q.name===finP);finRun('api_finPartner',finP,p.lang==='uz'?'ru':p.lang==='ru'?'en':'uz')}else if(k==='many')finMany();else finDlg(k)});
  b.querySelectorAll('[data-ga]').forEach(x=>x.onclick=()=>finDlg(x.dataset.ga,x.dataset.g));
  b.querySelectorAll('[data-fx]').forEach(x=>x.onclick=()=>{if(confirm('Отменить запись №'+x.dataset.fx+'? Она останется в таблице зачёркнутой.'))finRun('api_finSet',+x.dataset.fx,'cancel')});
  b.querySelectorAll('[data-fsh]').forEach(x=>x.onclick=()=>{const q=x.dataset.fsh.split(':');finRun('api_finSet',+q[0],'show',+q[1])});
@@ -1613,6 +1615,53 @@ function finDlg(kind,gid){
   if(ok)close();else{btn.disabled=false;btn.textContent=kind==='rs'?'Показать':'Записать'}
  };
  const first=o.querySelector('input,select');if(first)setTimeout(()=>first.focus(),50);
+}
+/* 📥 Внести несколько (v52, владелец 18.12.2026): много оплат разом — у каждой своя дата, сумма и свой скриншот.
+   Работает без Claude и без ИИ: скриншот виден рядом, сумму и дату владелец вписывает сам. Записывает по одной строке тем же api_finAdd;
+   записанная строка сразу убирается из окна — если связь оборвалась, повтор не задвоит уже записанное. */
+function finMany(){
+ const F=FIN,p=F.partners.find(q=>q.name===finP);if(!p)return;
+ const mine=F.groups.filter(g=>g.partner===p.name||!g.partner);
+ const num=s=>{const v=parseFloat(String(s||'').replace(/\s/g,'').replace(',','.'));return isFinite(v)?v:0};
+ const o=document.createElement('div');o.className='fdlg';
+ o.innerHTML=`<div class="fbox wide"><h3>📥 Внести несколько — я получил от ${esc(p.name)}</h3>
+  <p class="fp">Выберите сразу все скриншоты — на каждый появится строка. Впишите в каждой <b>дату</b> и <b>сумму</b> (скриншот рядом, нажмите — увеличится). Потом одна кнопка «Записать всё».</p>
+  <div class="fmtop"><label class="btn main" style="margin:0;cursor:pointer;color:#fff">📎 Выбрать скриншоты (можно много)<input id="fm_f" type="file" accept="image/*,application/pdf" multiple style="display:none"></label><button class="btn" id="fm_add">＋ Строка без скриншота</button><label class="fchk" style="margin:0"><input id="fm_show" type="checkbox" checked> скриншоты можно показать партнёру</label></div>
+  <div class="fmhead"><span></span><span>Дата</span><span>Сумма</span><span>Валюта</span><span>Как</span><span>Группа</span><span>Комментарий</span><span></span></div>
+  <div id="fm_rows"></div>
+  <div class="fend"><span class="fmsum" id="fm_sum"></span><button class="btn ghost" id="fm_no">Закрыть</button><button class="btn main" id="fm_ok">Записать всё</button></div></div>`;
+ document.body.appendChild(o);const q=s=>o.querySelector(s),box=q('#fm_rows');let busy=false;
+ const close=()=>{if(busy)return;if(box.children.length&&!confirm('Закрыть окно? Незаписанные строки пропадут.'))return;o.remove()};
+ q('#fm_no').onclick=close;
+ const sum=()=>{let n=0,t=0,nokz=0;box.querySelectorAll('.fmrow').forEach(r=>{n++;const a=num(r.querySelector('.kma').value);if(r.querySelector('.kmc').value==='KZT'){const u=num(r.querySelector('.kmu').value);if(u)t+=u;else if(a)nokz++}else t+=a});
+  q('#fm_sum').textContent=n?`Строк: ${n} · всего ${fUsd(Math.round(t*100)/100)}`+(nokz?' (без '+nokz+' в тенге)':''):'Пока пусто';q('#fm_ok').textContent=n?`Записать всё (${n})`:'Записать всё'};
+ const row=file=>{
+  const r=document.createElement('div');r.className='fmrow';r._file=file||null;
+  const img=file&&/^image\//.test(file.type)?URL.createObjectURL(file):'';
+  r.innerHTML=(img?`<img class="fmth" src="${img}" alt="">`:`<div class="fmth" title="${file?esc(file.name):'без скриншота'}">${file?'📄':'—'}</div>`)+
+   `<input class="kmd" type="date" title="Дата, когда получили"><input class="kma" inputmode="decimal" placeholder="сумма"><select class="kmc"><option value="USD">$</option><option value="KZT">₸</option></select><select class="kmh"><option value="">—</option><option>Нал</option><option>Каспи</option><option>Перевод</option></select><select class="kmg"><option value="">В общий счёт</option>${mine.map(g=>`<option value="${esc(g.id)}">Группа ${esc(g.name)}</option>`).join('')}</select><input class="kmn" placeholder="кто передал и т. п."><button class="fmx" title="Убрать строку">✕</button><div class="fmu" style="display:none">это в долларах (курс МИГ ${F.rate||'не получен'}): <input class="kmu" inputmode="decimal" placeholder="в $"></div>`;
+  const kz=()=>{const on=r.querySelector('.kmc').value==='KZT',u=r.querySelector('.kmu');r.querySelector('.fmu').style.display=on?'flex':'none';if(on&&F.rate&&!u.dataset.hand){const a=num(r.querySelector('.kma').value);u.value=a?Math.round(a/F.rate*100)/100:''}sum()};
+  r.querySelector('.kmc').onchange=kz;r.querySelector('.kma').oninput=()=>{r.classList.remove('bad');kz()};r.querySelector('.kmd').onchange=()=>r.classList.remove('bad');
+  r.querySelector('.kmu').oninput=()=>{r.querySelector('.kmu').dataset.hand='1';sum()};
+  r.querySelector('.kmh').onchange=()=>{if(r.querySelector('.kmh').value==='Каспи'&&!num(r.querySelector('.kma').value)){r.querySelector('.kmc').value='KZT';kz()}};
+  r.querySelector('.fmx').onclick=()=>{if(busy)return;r.remove();sum()};
+  if(img)r.querySelector('.fmth').onclick=()=>{const b=document.createElement('div');b.className='fmbig';b.innerHTML=`<img src="${img}" alt="">`;b.onclick=()=>b.remove();document.body.appendChild(b)};
+  box.appendChild(r);sum();return r};
+ q('#fm_f').onchange=()=>{const fs=[...q('#fm_f').files];let big=0;fs.forEach(f=>{if(f.size>8e6)big++;else row(f)});q('#fm_f').value='';if(big)toast('Не добавлено файлов больше 8 МБ: '+big,true);const f1=box.querySelector('.fmrow .kmd');if(f1&&!f1.value)f1.focus()};
+ q('#fm_add').onclick=()=>{row(null).querySelector('.kmd').focus()};
+ const read=f=>new Promise(ok=>{if(!f)return ok(null);const rd=new FileReader();rd.onload=()=>ok({name:f.name,mime:f.type,b64:String(rd.result).split(',')[1],show:q('#fm_show').checked&&/^image\//.test(f.type)});rd.onerror=()=>ok(null);rd.readAsDataURL(f)});
+ q('#fm_ok').onclick=async()=>{
+  if(busy)return;const rows=[...box.querySelectorAll('.fmrow')];if(!rows.length){toast('Добавьте скриншоты или строку',true);return}
+  let bad=0;rows.forEach(r=>{const a=num(r.querySelector('.kma').value),d=r.querySelector('.kmd').value,kzBad=r.querySelector('.kmc').value==='KZT'&&!num(r.querySelector('.kmu').value)&&!F.rate;const b=!(a>0)||!/^\d{4}-\d\d-\d\d$/.test(d)||kzBad;r.classList.toggle('bad',b);if(b)bad++});
+  if(bad){toast('В красных строках нет даты или суммы: '+bad,true);return}
+  busy=true;const btn=q('#fm_ok');btn.disabled=true;let done=0,last=null;const all=rows.length;
+  try{for(const r of rows){btn.textContent=`Записываю ${done+1} из ${all}…`;const kzt=r.querySelector('.kmc').value==='KZT';
+    last=await call('api_finAdd',{kind:'in',amount:num(r.querySelector('.kma').value),cur:kzt?'KZT':'USD',usd:kzt?num(r.querySelector('.kmu').value):0,partner:p.name,group:r.querySelector('.kmg').value,how:r.querySelector('.kmh').value,note:r.querySelector('.kmn').value,date:r.querySelector('.kmd').value,file:await read(r._file)});
+    done++;r.remove()}
+   busy=false;FIN=last;finDraw();o.remove();toast(`Записано оплат: ${done} ✓`)}
+  catch(e){busy=false;if(last){FIN=last;finDraw()}btn.disabled=false;sum();toast(`Записано ${done} из ${all}. Остальные остались в окне: `+String(e&&e.message||e).replace(/^Error:\s*/,''),true)}
+ };
+ sum();
 }
 async function vPbot(fresh){
  m.innerHTML=`<div class="view"><div class="ops-top"><div><h1>💰 Partner Bot</h1><p>Окно в King Wings Partner Bot — <b>только смотреть</b>. Записи вносятся и подтверждаются в боте.</p></div><span class="sp"></span><button class="btn ghost" id="pbr">↻ Обновить</button></div><div id="pbb"><div class="skel"></div><div class="skel" style="margin-top:12px"></div></div></div>`;
