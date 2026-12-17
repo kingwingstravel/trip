@@ -618,7 +618,8 @@ def main():
     run(['git', 'add', 'g', 'live.json'])
     if subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=REPO).returncode:
         run(['git', '-c', 'user.name=guide-autopilot', '-c', 'user.email=guide-autopilot@users.noreply.github.com', 'commit', '-q', '-m', 'guide autopilot: ' + (', '.join(done) or 'live.json')])
-        run(['git', 'pull', '-q', '--rebase', 'origin', 'main']); run(['git', 'push', '-q', 'origin', 'HEAD:main'])
+        # 18.12.2026: pull --rebase переносит наш коммит и тоже требует подпись — без неё запуск 17.12 19:56 UTC упал
+        run(['git', '-c', 'user.name=guide-autopilot', '-c', 'user.email=guide-autopilot@users.noreply.github.com', 'pull', '-q', '--rebase', 'origin', 'main']); run(['git', 'push', '-q', 'origin', 'HEAD:main'])
         run(['git', 'fetch', '-q', 'origin', 'main'])
         for code in done:
             got = subprocess.run(['git', 'show', f'origin/main:g/{code}/src.sha'], cwd=REPO, capture_output=True, text=True).stdout.strip()
