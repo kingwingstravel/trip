@@ -406,13 +406,17 @@ def build_group(grp):
             if not PHONE.fullmatch(gph or '') and same.get('_ph'): gph = same['_ph']
         gd['label'] = {'en': 'Your driver-guide', 'id': 'Pemandu & pengemudi Anda', 'ms': 'Pemandu pelancong & pemandu kenderaan anda', 'ru': 'Ваш гид-водитель'}
     if gd:
-        if tru(C(g, 'B18')) and PHONE.fullmatch(gph or ''): gd['phone'] = gph
+        # 20.12.2026 (владелец): галочка B18 выключена — телефон гида всё равно видят команда и партнёр (по своим кодам, в странице зашифрован)
+        if PHONE.fullmatch(gph or ''):
+            gd['phone'] = gph
+            if not tru(C(g, 'B18')): gd['hidePhone'] = 1
         G['guides'] = {home: gd}
     if drs:
         dr = drs[0]; ph = dr.pop('_ph', None)
         if ph and tru(C(g, 'B20')): dr['phone'] = ph
         # 04.12.2026 (владелец): «только гиду» в B19 — телефон видит только команда (код гида), не туристы и не партнёр
-        if ph and re.search(r'только\s+гид', low(C(g, 'B19'))): dr['phone'] = ph; dr['staffOnly'] = 1
+        # 20.12.2026 (владелец): галочка B20 выключена — телефон водителя всё равно видит команда (код гида); партнёр и туристы — нет
+        if ph and (not tru(C(g, 'B20')) or re.search(r'только\s+гид', low(C(g, 'B19')))): dr['phone'] = ph; dr['staffOnly'] = 1
         G['drivers'] = {home: dr}
     G['route'] = ' · '.join(dict.fromkeys(s['city'] for s in stays if s.get('city')))
     G['tripImg'] = 'madrasa' if 'uz' in countries else 'mountains'
