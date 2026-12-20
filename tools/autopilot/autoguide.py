@@ -406,8 +406,10 @@ def build_group(grp):
             if not PHONE.fullmatch(gph or '') and same.get('_ph'): gph = same['_ph']
         gd['label'] = {'en': 'Your driver-guide', 'id': 'Pemandu & pengemudi Anda', 'ms': 'Pemandu pelancong & pemandu kenderaan anda', 'ru': 'Ваш гид-водитель'}
     if gd:
-        # 20.12.2026 12:40 (владелец): телефон гида и гида-водителя видят ВСЕ, всегда. Галочка B18 больше ни на что не влияет.
-        if PHONE.fullmatch(gph or ''): gd['phone'] = gph
+        # 20.12.2026 (владелец): галочка B18 выключена — телефон гида всё равно видят команда и партнёр (по своим кодам, в странице зашифрован)
+        if PHONE.fullmatch(gph or ''):
+            gd['phone'] = gph
+            if not tru(C(g, 'B18')): gd['hidePhone'] = 1
         G['guides'] = {home: gd}
     if drs:
         dr = drs[0]; ph = dr.pop('_ph', None)
