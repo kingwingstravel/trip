@@ -51,6 +51,7 @@ h2{margin:0 0 .6rem;font-size:1.2rem}
 .pill{align-self:flex-start;background:var(--gold);color:var(--ink);font-weight:700;font-size:.9rem;padding:.2rem .8rem;border-radius:999px}
 .bigtime{font-size:2.4rem;font-weight:700;line-height:1}
 .now .place{color:var(--light);font-size:.95rem}
+.now .nowdate{font-weight:700;font-size:1.05rem;margin-bottom:-.5rem}.now .nowfl{color:#fff;font-weight:700}
 .warn{background:var(--goldSoft);border:2px solid var(--gold);border-radius:1rem;padding:.9rem 1rem}
 .warn b{display:block;font-size:1.05rem}
 .countdown{background:var(--light);border-radius:1rem;padding:.9rem 1rem;font-weight:600}
@@ -344,7 +345,7 @@ function claim(confirm){
  }).catch(()=>{})}catch(e){}
 }
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-if(IOS)document.querySelectorAll('link[rel="manifest"]').forEach(x=>x.remove());
+/* 21.12.2026: на iPhone остаётся только manifest, собранный в телефоне (blob:) — в нём вход для значка «Домой», см. publish.py */if(IOS)document.querySelectorAll('link[rel="manifest"]:not([href^="blob:"])').forEach(x=>x.remove());
 function syncUrl(){/* 10.12.2026 владелец: PIN и коды НИКОГДА не в адресе (ссылку могут переслать конкурентам). Только язык и «кто я». */if(!IOS)return;const q=new URLSearchParams();q.set("l",S.lang);if(!(typeof seeAll==="function"&&seeAll())&&typeof meIds==="function"){const m=meIds();if(m&&m.length)q.set("m",m.join(","))}try{history.replaceState(null,"",location.pathname+"?"+q.toString())}catch(e){}}
 /* ---- 📷 Фото группы: гид добавляет (режим гида), туристы смотрят и сохраняют. Фото лежат у бота на Диске, страница грузит их только когда их открывают ---- */
 const PH={items:null,staff:false,busy:false,shown:24,thumbs:{},fulls:{},ready:{},up:"",cur:0,delArm:0};
@@ -1218,6 +1219,11 @@ function addCal(){
  const a=document.createElement("a");a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(ics);a.download="king-wings-flight.ics";
  document.body.appendChild(a);a.click();a.remove();toast(L().calOk);
 }
+/* 21.12.2026 владелец: в синей карточке «Встреча / Старт» — дата и рейс, чтобы гид с одного взгляда понял, когда и какой рейс встречать.
+   Рейс берётся из программы дня: строка с «→» или ✈, где стоит то же время, что в карточке (в тексте или в колонке времени). Нет такой строки — ничего не пишем. */
+function nowFl(d){if(!d||!d.t)return "";const tm=String(d.t).trim().slice(0,5),alt=tm.replace(":","."),en=x=>x?(typeof x==="string"?x:(x.en||x.ru||"")):"";
+ const it=(d.plan||[]).find(p=>{const a=en(p[1]),b=tx(p[1]),s=a+" "+b;if(!/→|✈/.test(s))return false;return s.includes(tm)||s.includes(alt)||String(p[0]||"").trim().slice(0,5)===tm});
+ return it?String(tx(it[1])||"").replace(/^✈\s*/,""):""}
 /* ---- live flight status: Google flight card link, nothing loaded ---- */
 function flightsOf(d){
  const txt=[],en=x=>x?(typeof x==="string"?x:(x.en||x.ru||"")):"";
@@ -1292,7 +1298,7 @@ function vToday(){
  ${PEOPLE.length&&!seeAll()&&mine().length?`<button class="btn ghost" data-who="change" style="min-height:3rem;font-size:.95rem">${l.change}</button>`:""}
  ${isStaff()?"":staffToday(d,l)}
  ${nextG}
- <section class="now" aria-label="${l[d.pill||"now"]}"><span class="pill">${l[d.pill||"now"]}</span>${time}${d.tNote?`<div class="place">${esc(tx(d.tNote))}</div>`:""}${d.meet?`<div class="place">${esc(tx(d.meet))}</div>`:""}</section>
+ <section class="now" aria-label="${l[d.pill||"now"]}"><span class="pill">${l[d.pill||"now"]}</span><div class="nowdate">${esc(fullDate(S.day))}</div>${time}${d.tNote?`<div class="place">${esc(tx(d.tNote))}</div>`:""}${d.meet?`<div class="place">${esc(tx(d.meet))}</div>`:""}${nowFl(d)?`<div class="place nowfl">✈ ${esc(nowFl(d))}</div>`:""}</section>
  ${eve?vTonight(d,l):""}
  ${vCal(d,l)}
  ${vFlights(d,l)}
@@ -1424,7 +1430,7 @@ function renderHero(){
  document.getElementById("band").style.display="";
  hb.innerHTML=S.tab==="today"?`${(()=>{const v=vNote(DAYS[S.day],true);return v?`<div style="padding:1rem 1rem 0;max-width:40rem;margin:0 auto">${v}</div>`:""})()}<img class="hero" src="${img(S.day)}" alt="">`:"";
 }
-function render(){/* 03.12: значок роли + адрес ?p=PIN(&s=код) — iPhone «На экран Домой» берёт этот адрес */if(window.kwRoleIcon)kwRoleIcon(1);
+function render(){/* 03.12: значок роли. 21.12: на iPhone вход (PIN, код) лежит внутри значка «Домой» (manifest из телефона), в адресе его нет */if(window.kwRoleIcon)kwRoleIcon(1);
  const l=L();
  {const f=document.getElementById("spFab");f.style.display=isStaff()&&!S.after?"":"none";f.textContent=l.ptT}
  document.documentElement.lang=S.lang;

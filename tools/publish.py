@@ -39,7 +39,19 @@ roleicons.make(os.path.join(d,'icon-512.png') if WL else os.path.join(out,'icon-
 RN={'t':APPT,'g':'Guide','p':'Partner'}
 ROLE_JS=('<script>(function(){var c="'+code+'",N='+json.dumps(RN,ensure_ascii=False)+';function k(){var s=!1,p=!1;try{s=JSON.parse(localStorage.getItem("kw_"+c+"_staff")||"false");p=JSON.parse(localStorage.getItem("kw_"+c+"_partner")||"false")}catch(e){}return s?"g":p?"p":"t"}'
  'function L(r,h){var e=document.querySelector(\'link[rel="\'+r+\'"]\');if(!e){e=document.createElement("link");e.rel=r;document.head.appendChild(e)}if(e.getAttribute("href")!==h)e.href=h}'
- 'window.kwRoleIcon=function(u){var r=k();if(u)try{var pn=localStorage.getItem("kw_pin_"+c),sc=JSON.parse(localStorage.getItem("kw_"+c+"_sc")||\'""\');var lg=JSON.parse(localStorage.getItem("kw_"+c+"_lang")||\'""\');/* 10.12.2026 владелец: PIN и коды НИКОГДА не в адресе */history.replaceState(null,"",location.pathname+(lg?"?l="+encodeURIComponent(lg):""))}catch(e){}L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
+ # 21.12.2026 владелец: значок «Домой» на iPhone не должен спрашивать PIN и код «заново и заново». У значка на iPhone своя память (отдельно от Safari),
+ # поэтому вход кладём ВНУТРЬ значка: manifest собирается в телефоне, start_url = адрес + p (PIN) + s (код) / m (имя) + l (язык).
+ # В адресной строке и в ссылке, которую пересылают, PIN и кодов по-прежнему нет (правило 10.12). Android не меняется (там память общая).
+ 'var I=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),B=null,J0=null;'
+ 'function M(r){try{var e=document.querySelector(\'link[rel="manifest"]\'),pn=localStorage.getItem("kw_pin_"+c);if(!pn){if(e)e.remove();J0=null;return}'
+ 'var g=function(x,d){try{var v=JSON.parse(localStorage.getItem("kw_"+c+"_"+x)||"null");return v==null?d:v}catch(_){return d}},E=encodeURIComponent;'
+ 'var o=location.origin,b=o+"/g/"+c+"/",q="?p="+E(pn),sc=g("sc",""),me=g("me",[]),lg=g("lang","");if(!lg)try{lg=(typeof S!=="undefined"&&S&&S.lang)||new URLSearchParams(location.search).get("l")||""}catch(_){}'
+ 'if(r!=="t"&&sc)q+="&s="+E(sc);else if(me&&me.length)q+="&m="+E(me.join(","));if(lg)q+="&l="+E(lg);'
+ 'var j=JSON.stringify({name:N[r],short_name:N[r],start_url:b+q,scope:o+"/",display:"standalone",background_color:"#F0F6FF",theme_color:"#2D3B62",'
+ 'icons:[{src:b+"icon-192-"+r+".png",sizes:"192x192",type:"image/png"},{src:b+"icon-512-"+r+".png",sizes:"512x512",type:"image/png"}]});'
+ 'if(e&&j===J0)return;var h=URL.createObjectURL(new Blob([j],{type:"application/manifest+json"}));'
+ 'if(!e){e=document.createElement("link");e.rel="manifest";document.head.appendChild(e)}e.href=h;if(B)try{URL.revokeObjectURL(B)}catch(_){}B=h;J0=j}catch(_){}}'
+ 'window.kwRoleIcon=function(u){var r=k();if(u)try{var pn=localStorage.getItem("kw_pin_"+c),sc=JSON.parse(localStorage.getItem("kw_"+c+"_sc")||\'""\');var lg=JSON.parse(localStorage.getItem("kw_"+c+"_lang")||\'""\');/* 10.12.2026 владелец: PIN и коды НИКОГДА не в адресе */history.replaceState(null,"",location.pathname+(lg?"?l="+encodeURIComponent(lg):""))}catch(e){}L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(I)M(r);else if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
 inj=inj+ROLE_JS
 # 09.12.2026: превью ссылки в WhatsApp/Telegram — og.jpg + теги (только открытое: тур, даты, страны, логотип)
 import ogcard
