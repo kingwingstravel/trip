@@ -380,18 +380,39 @@ def build_group(grp):
     G['logo'] = {'mode': mode, **({'files': files} if files else {})}
     sup = C(g, 'B21')
     if sup: G['support'] = sup
-    gname = re.split(r'\s+[—–]\s+|\s*\(', noq(C(g, 'B16')))[0].strip(); gph = C(g, 'B17')
-    if gname:
-        G['guides'] = {home: {'name': gname, **({'phone': gph} if tru(C(g, 'B18')) and PHONE.fullmatch(gph or '') else {})}}
-    b19 = noq(re.sub(r'\+.*$', '', C(g, 'B19')))
-    if b19:
-        bits = [x.strip(' ·') for x in re.split(r'\s+·\s+', b19) if x.strip(' ·')]
-        ph = PHONE.search(C(g, 'B19'))
+    # 20.12.2026 (владелец): гид-водитель — ОДИН человек и ОДНА карточка (имя, машина, телефон), а не «гид» + «водитель».
+    # Админка пишет его в B16 «Driver-guide — имя» и ещё раз в B19 «имя (машина) — телефон» (для бота Ops).
+    b16 = noq(C(g, 'B16')); gph = C(g, 'B17')
+    dgm = re.match(r'\s*(?:driver[\s-]*guide|guide[\s-]*driver|гид[\s-]*водитель|водитель[\s-]*гид)\s*[—–:-]+\s*(\S.*)', b16, re.I)
+    gname = re.split(r'\s+[—–]\s+|\s*[;(]', dgm.group(1) if dgm else b16)[0].strip()
+    drs = []
+    for e in re.split(r'\s*;\s*', C(g, 'B19') or ''):
+        ph = PHONE.search(e)
+        t = re.sub(r'[\s—–\-·]+$', '', noq(re.sub(r'\+.*$', '', e)))
+        bits = [x.strip(' ·') for x in re.split(r'\s+·\s+', t) if x.strip(' ·')]
+        if not bits or re.search(r'только\s+гид', low(bits[0])): continue
         dr = {'name': bits[0]}
         if len(bits) > 1 and not PHONE.fullmatch(bits[1]): dr['car'] = bits[1]
-        if ph and tru(C(g, 'B20')): dr['phone'] = ph.group(0).strip()
+        m = None if dr.get('car') else re.fullmatch(r'(.+?)\s*\(([^()]+)\)', dr['name'])
+        if m: dr['name'], dr['car'] = m.group(1).strip(), m.group(2).strip()
+        if ph: dr['_ph'] = ph.group(0).strip()
+        drs.append(dr)
+    gd = {'name': gname} if gname else None
+    if gd and dgm:
+        same = next((x for x in drs if low(x['name']) == low(gname)), None)
+        if same:
+            drs.remove(same)
+            if same.get('car'): gd['car'] = same['car']
+            if not PHONE.fullmatch(gph or '') and same.get('_ph'): gph = same['_ph']
+        gd['label'] = {'en': 'Your driver-guide', 'id': 'Pemandu & pengemudi Anda', 'ms': 'Pemandu pelancong & pemandu kenderaan anda', 'ru': 'Ваш гид-водитель'}
+    if gd:
+        if tru(C(g, 'B18')) and PHONE.fullmatch(gph or ''): gd['phone'] = gph
+        G['guides'] = {home: gd}
+    if drs:
+        dr = drs[0]; ph = dr.pop('_ph', None)
+        if ph and tru(C(g, 'B20')): dr['phone'] = ph
         # 04.12.2026 (владелец): «только гиду» в B19 — телефон видит только команда (код гида), не туристы и не партнёр
-        if ph and re.search(r'только\s+гид', low(C(g, 'B19'))): dr['phone'] = ph.group(0).strip(); dr['staffOnly'] = 1
+        if ph and re.search(r'только\s+гид', low(C(g, 'B19'))): dr['phone'] = ph; dr['staffOnly'] = 1
         G['drivers'] = {home: dr}
     G['route'] = ' · '.join(dict.fromkeys(s['city'] for s in stays if s.get('city')))
     G['tripImg'] = 'madrasa' if 'uz' in countries else 'mountains'
