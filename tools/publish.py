@@ -12,6 +12,7 @@ l1=LK.get(lang,LK['en']);l2=LK['en']
 pinL=l1[0]+(' · '+l2[0] if l1!=l2 else '');openL=l1[1]+(' · '+l2[1] if l1!=l2 else '');wrongL=l1[2]+(' · '+l2[2] if l1!=l2 else '')
 here=os.path.dirname(os.path.abspath(__file__))
 h=open(src,encoding='utf8').read()
+h_plain=h
 # 25.11.2026: «Логотип агентства» + файл = только бренд агента (King Wings нигде: экран PIN, значок, баннер, manifest)
 import re
 _m=re.search(r'"logo": \{"mode": "agent", "imgs": \["(data:image/[^"]+)"',h)
@@ -100,6 +101,10 @@ if(qp){{open_(qp,true).then(ok=>{{if(!ok&&saved)open_(saved,true)}})}}
 else if(saved)open_(saved,true);
 if("serviceWorker" in navigator){{navigator.serviceWorker.register("../../sw.js",{{scope:"../../"}}).catch(()=>{{}});navigator.serviceWorker.ready.then(r=>{{if(r.active)r.active.postMessage({{kw:"keep",u:location.href}})}}).catch(()=>{{}})}}
 </script></body></html>'''
+# 22.12.2026 владелец: через 30 дней после последнего дня тура путеводитель закрывается сам (tools/closegate.py)
+import closegate
+END=closegate.end_of(h_plain)
+wrap=closegate.apply(wrap,code,END,lang)
 open(os.path.join(d,'index.html'),'w',encoding='utf8').write(wrap)
 json.dump({"name":(title if WL else "King Wings · "+title),"short_name":APPT,"start_url":"./","scope":"./","display":"standalone","background_color":"#F0F6FF","theme_color":"#2D3B62",
  "icons":ICONS},open(os.path.join(d,'manifest.webmanifest'),'w'),ensure_ascii=False)
