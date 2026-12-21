@@ -463,6 +463,8 @@ function fillOne_(folderId, partner, testFolderId) {
   var auto = {}; try { auto = JSON.parse(props.getProperty('auto_' + file.getId()) || '{}'); } catch (x) { auto = {}; }
   var published = !created && sh.getRange('B23').getValue() === true, upd = [];
   function put(a1, v) {
+    // 22.12.2026 (владелец): поле, которое он стёр в админке, помечено примечанием к клетке «Убрано владельцем…» — робот его не заполняет.
+    try { if (/убрано владельцем/i.test(String(sh.getRange(a1).getNote() || ''))) return; } catch (x) {}
     v = clean_(v); if (!v || v === '?') { if (v === '?' && String(sh.getRange(a1).getDisplayValue()).trim() === '') { sh.getRange(a1).setValue('?'); } return; }
     var r = sh.getRange(a1), cur = String(r.getDisplayValue()).trim(), act = putRule_(cur, v, auto[a1], published);
     if (!act) return;
