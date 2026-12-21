@@ -275,6 +275,19 @@ table.stt td{padding:8px;border-bottom:1px solid #EEF3FA;text-align:right;font-v
 .gero{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.gero:last-of-type{border-bottom:0}.gero span{flex:0 0 150px;color:var(--muted)}.gero b{flex:1;min-width:0;word-break:break-word}
 @media (max-width:820px){.geg,.geg3,.gegs{grid-template-columns:1fr}.gep{grid-template-columns:40px 1fr 36px}.gep>.pc{grid-column:2/3}.gep>.no{grid-row:1}.gep>.x2{grid-column:3;grid-row:1;margin-top:2px}
  .gesave{bottom:calc(76px + env(safe-area-inset-bottom))}.gesave .btn{flex:1;justify-content:center}.gedt b{white-space:normal}.gedh{padding:12px}.gedb span.bh{display:none}.getab{flex:1;justify-content:center;padding:10px 8px;font-size:15px}.gecard{padding:16px 14px}.gero{flex-direction:column;gap:0}.gero span{flex:none}}
+
+/* 💳 Платные сервисы (v80) */
+.bisum{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:0 0 16px}.bisum>div{background:#fff;border-radius:16px;box-shadow:var(--sh);border:1px solid rgba(211,223,238,.6);padding:14px 18px}
+.bisum small{color:var(--muted);display:block;font-size:13px}.bisum b{font-size:26px;line-height:1.2;display:block}.bisum em{font-style:normal;color:var(--muted);font-size:13px}
+.bigrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.bic{background:#fff;border-radius:16px;box-shadow:var(--sh);border:1px solid rgba(211,223,238,.6);padding:16px 18px;display:flex;flex-direction:column;gap:6px;border-top:5px solid #C9D4E6}
+.bic.ok{border-top-color:var(--ok)}.bic.warn{border-top-color:var(--gold)}.bic.bad{border-top-color:var(--bad)}
+.bic h3{margin:0;font-size:18px}.bic .biw{color:var(--muted);font-size:14px;margin:0}
+.bic .bin{font-size:30px;font-weight:700;line-height:1.15;margin-top:4px}.bic .bin small{font-size:14px;font-weight:600;color:var(--muted)}
+.bic .bil{font-size:14px}.bic .bil.bad{color:var(--bad);font-weight:600}.bic .bil.warn{color:#8A5B00;font-weight:600}.bic .bie{color:var(--muted);font-size:13px}
+.bic .bia{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:10px}.bic .bia .btn{min-height:40px;padding:8px 14px;font-size:14px}
+.bif{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.bif .gw{grid-column:1/-1}
+@media (max-width:820px){.bif{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -287,6 +300,7 @@ table.stt td{padding:8px;border-bottom:1px solid #EEF3FA;text-align:right;font-v
     <button class="nav" data-v="ops"><i>⚙️</i><span>Операционка - Ops Bot</span></button>
     <button class="nav" data-v="meals"><i>🍽</i><span>Рестораны групп</span></button>
     <button class="nav" data-v="fin"><i>💵</i><span>Финансы</span></button>
+    <button class="nav x" data-v="bill"><i>💳</i><span>Платные сервисы</span></button>
     <button class="nav" data-v="ana"><i>📊</i><span>Аналитика</span></button>
     <!-- v60 (владелец 18.12.2026): все сайты — в одном пункте «Сайты»; у каждого сайта плитка «Открыть» и кнопка «Управлять». Раздела «Сайт программ» и «Другие сайты» в меню больше нет. -->
     <!-- v61 (владелец 18.12.2026): два пункта — «Главный веб-сайт» (kingwingstravel-dmc.com, он в Google) и «Наши сайты» (то, что сделали сами). Карточки сайтов ушли с Главной сюда. -->
@@ -343,6 +357,7 @@ async function render(){
  if(view==='calc')return vCalc();
  if(view==='pbot')return vPbot();
  if(view==='fin')return vFin();
+ if(view==='bill')return vBill();
  if(view.indexOf('cg:')===0)return vCalcG(view.slice(3));
  if(view==='ops')return vOps();
  if(view==='meals')return vMeals();
@@ -723,6 +738,56 @@ async function vGe(id){const back=GE&&GE.id===id?GE.back:(GE_BACK||'ops');
  const td=d.days.find(x=>String(x.c[1]).slice(0,5)===geToday());if(td)GE.open[td.r]=1;
  geDraw()}
 
+
+/* ---------- 💳 Платные сервисы (v80, 22.12.2026, владелец: «Billing: всё платное в одном месте, остаток и расход сразу») ----------
+   Данные — лист «Платные сервисы» (api_bills / api_billSave / api_billDel). Остаток предоплаты вписывается руками; между обновлениями
+   админка уменьшает его по «расходу в месяц» и честно пишет «примерно». HTML — конкатенацией. */
+let BI=null;
+const BI_KIND={prepay:'Предоплата (остаток)',sub:'Подписка',ads:'Реклама',free:'Бесплатно'},BI_CUR={USD:'$',KZT:'₸',EUR:'€'};
+function biMoney(n,cur){if(n===''||n==null)return'';const s=(Math.round(n*100)/100).toLocaleString('ru',{maximumFractionDigits:2});return cur==='KZT'?s+' ₸':(BI_CUR[cur]||'')+s}
+function biDays(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)}
+function biDate(d){return d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(0,4):''}
+function biCalc(s,today){const o={cls:'',big:'',line:'',est:'',month:''};
+ if(s.kind==='prepay'){if(s.bal===''){o.big='—';o.line='Остаток не вписан';o.cls='warn';return o}
+  let left=s.bal,est=false;if(s.spend!==''&&s.balAt){const d=Math.max(0,biDays(s.balAt,today));if(d>0){left=Math.max(0,s.bal-s.spend*d/30);est=true}}
+  o.big=(est?'≈ ':'')+biMoney(left,s.cur);o.est='Вписано '+biMoney(s.bal,s.cur)+' на '+biDate(s.balAt)+(est?'. Сейчас — оценка по расходу.':'');
+  if(s.spend!==''&&s.spend>0){const dl=Math.floor(left/(s.spend/30));o.month=s.spend;o.line=dl<=0?'Остаток, скорее всего, кончился':'Хватит примерно на '+(dl>=60?Math.round(dl/30)+' мес.':dl+' дн.');o.cls=dl<=7?'bad':dl<=21?'warn':'ok';if(dl<=7)o.lc='bad';else if(dl<=21)o.lc='warn'}
+  else{o.line='Расход в месяц не вписан';o.cls='ok'}return o}
+ if(s.kind==='free'){o.big='Бесплатно';o.cls='ok';return o}
+ if(s.kind==='ads'&&s.sum===''&&!s.next){o.big='—';o.line=s.note||'Не подключено';return o}
+ o.big=s.sum===''?'—':biMoney(s.sum,s.cur);o.per=s.per==='year'?'в год':s.per==='month'?'в месяц':'';
+ if(s.sum!=='')o.month=s.per==='year'?s.sum/12:s.sum;
+ if(s.next){let nx=s.next,g=0;while(nx<today&&s.per&&g++<240){const d=new Date(nx+'T00:00:00');if(s.per==='year')d.setFullYear(d.getFullYear()+1);else d.setMonth(d.getMonth()+1);nx=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  const dl=biDays(today,nx);o.line=dl<0?'Срок прошёл '+biDate(nx):dl===0?'Оплата сегодня':'Следующая оплата '+biDate(nx)+' — через '+dl+' дн.';o.cls=dl<=3?'bad':dl<=10?'warn':'ok';if(dl<=3)o.lc='bad';else if(dl<=10)o.lc='warn';o.dl=dl;o.nx=nx}
+ else{o.line='Дата оплаты не вписана';o.cls=s.sum===''?'warn':''}
+ if(s.sum==='')o.cls=o.cls||'warn';return o}
+function biDraw(){const L=BI.list,t=BI.today,C=L.map(s=>biCalc(s,t));const box=$('#bib');if(!box)return;
+ const mon={};L.forEach((s,i)=>{if(C[i].month)mon[s.cur]=(mon[s.cur]||0)+C[i].month});
+ const monT=Object.keys(mon).map(k=>'≈ '+biMoney(mon[k],k)).join(' + ')||'—';
+ const soon=L.map((s,i)=>({s:s,c:C[i]})).filter(x=>x.c.dl!=null&&x.c.dl>=0).sort((a,b)=>a.c.dl-b.c.dl)[0];
+ const att=C.filter(c=>c.cls==='bad'||c.cls==='warn').length,empty=L.filter((s,i)=>s.kind!=='free'&&s.kind!=='ads'&&((s.kind==='prepay'&&(s.bal===''||s.spend===''))||(s.kind==='sub'&&(s.sum===''||!s.next)))).length;
+ let h='<div class="bisum"><div><small>Уходит в месяц</small><b>'+esc(monT)+'</b><em>по вписанным суммам</em></div><div><small>Ближайшая оплата</small><b>'+(soon?esc(biDate(soon.c.nx)):'—')+'</b><em>'+(soon?esc(soon.s.name)+' · через '+soon.c.dl+' дн.':'даты не вписаны')+'</em></div><div><small>Требуют внимания</small><b style="color:'+(att?'var(--bad)':'var(--ok)')+'">'+att+'</b><em>'+(empty?'не заполнено: '+empty:'всё заполнено')+'</em></div></div>';
+ h+='<div class="bigrid">'+L.map((s,i)=>{const c=C[i];return'<div class="bic '+c.cls+'"><h3>'+esc(s.name)+'</h3><p class="biw">'+esc(s.what||BI_KIND[s.kind]||'')+'</p><div class="bin">'+esc(c.big)+(c.per?' <small>'+c.per+'</small>':s.kind==='prepay'?' <small>остаток</small>':'')+'</div>'+(c.line?'<div class="bil '+(c.lc||'')+'">'+esc(c.line)+'</div>':'')+(c.est?'<div class="bie">'+esc(c.est)+'</div>':'')+(s.note&&c.line!==s.note?'<div class="bie">'+esc(s.note)+'</div>':'')+
+  '<div class="bia">'+(s.url?'<a class="btn'+(s.kind==='prepay'?' main':'')+'" href="'+esc(s.url)+'" target="_blank" rel="noopener">'+(s.kind==='prepay'?'💳 Пополнить ↗':'Кабинет ↗')+'</a>':'')+(s.kind==='prepay'?'<button class="btn" data-bib="'+i+'">Обновить остаток</button>':'')+'<button class="btn ghost" data-bie="'+i+'">✎ Изменить</button></div></div>'}).join('')+'</div>';
+ h+='<div class="row" style="margin-top:16px"><button class="btn main" id="biadd">＋ Добавить сервис</button></div><p class="mu" style="font-size:13px;margin:14px 0 0">Остаток предоплаты админка сама из кабинета не читает. Вы вписываете его кнопкой «Обновить остаток», дальше она уменьшает его по расходу в месяц — это оценка, знак «≈». Дни до оплаты считаются сами.</p>';
+ box.innerHTML=h;
+ box.querySelectorAll('[data-bie]').forEach(b=>b.onclick=()=>biEdit(L[+b.dataset.bie]));box.querySelectorAll('[data-bib]').forEach(b=>b.onclick=()=>biBal(L[+b.dataset.bib]));$('#biadd').onclick=()=>biEdit(null)}
+function biBal(s){dlg('<h2>'+esc(s.name)+' — остаток</h2><p class="mu" style="margin:0 0 8px">Откройте кабинет, посмотрите остаток и впишите сюда.</p>'+(s.url?'<a class="btn" href="'+esc(s.url)+'" target="_blank" rel="noopener" style="margin-bottom:6px">Открыть кабинет ↗</a>':'')+'<label class="f">Остаток сейчас, '+esc(s.cur)+'</label><input class="t" id="bb1" inputmode="decimal" value="'+esc(s.bal)+'"><label class="f">Расход в месяц, '+esc(s.cur)+' <small>примерно</small></label><input class="t" id="bb2" inputmode="decimal" value="'+esc(s.spend)+'"><div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn ghost" onclick="close_()">Отмена</button><button class="btn main" id="bbs">Сохранить</button></div>');
+ $('#bbs').onclick=async()=>{const b=$('#bbs');b.disabled=true;try{BI=await call('api_billSave',Object.assign({},s,{bal:$('#bb1').value,spend:$('#bb2').value,balAt:BI.today}));close_();toast('Остаток обновлён ✓');biDraw()}catch(e){b.disabled=false;err(e)}}}
+function biEdit(s){const n=!s;s=s||{id:'',name:'',what:'',kind:'sub',sum:'',cur:'USD',per:'month',next:'',bal:'',balAt:'',spend:'',url:'',note:''};
+ const sel=(id,opts,v)=>'<select class="t" id="'+id+'">'+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+ dlg('<h2>'+(n?'Новый сервис':'Изменить: '+esc(s.name))+'</h2><div class="bif"><div class="gw"><label class="f">Название</label><input class="t" id="be1" value="'+esc(s.name)+'"></div><div class="gw"><label class="f">Для чего</label><input class="t" id="be2" value="'+esc(s.what)+'"></div>'+
+  '<div><label class="f">Вид</label>'+sel('be3',[['sub','Подписка'],['prepay','Предоплата (остаток)'],['ads','Реклама'],['free','Бесплатно']],s.kind)+'</div><div><label class="f">Валюта</label>'+sel('be4',[['USD','$ доллар'],['KZT','₸ тенге'],['EUR','€ евро']],s.cur)+'</div>'+
+  '<div><label class="f">Сумма оплаты</label><input class="t" id="be5" inputmode="decimal" value="'+esc(s.sum)+'"></div><div><label class="f">Как часто</label>'+sel('be6',[['month','каждый месяц'],['year','раз в год'],['','—']],s.per)+'</div>'+
+  '<div><label class="f">Следующая оплата</label><input class="t" id="be7" type="date" value="'+esc(s.next)+'"></div><div><label class="f">Остаток <small>для предоплаты</small></label><input class="t" id="be8" inputmode="decimal" value="'+esc(s.bal)+'"></div>'+
+  '<div><label class="f">Расход в месяц <small>для предоплаты</small></label><input class="t" id="be9" inputmode="decimal" value="'+esc(s.spend)+'"></div><div class="gw"><label class="f">Ссылка на кабинет оплаты</label><input class="t" id="be10" placeholder="https://…" value="'+esc(s.url)+'"></div>'+
+  '<div class="gw"><label class="f">Заметка</label><input class="t" id="be11" value="'+esc(s.note)+'"></div></div><div class="row" style="margin-top:16px">'+(n?'':'<button class="btn ghost" id="bed" style="color:var(--bad)">🗑 Убрать</button>')+'<span class="sp"></span><button class="btn ghost" onclick="close_()">Отмена</button><button class="btn main" id="bes">Сохранить</button></div>');
+ $('#dlg').style.maxHeight='92vh';$('#dlg').style.overflowY='auto';
+ $('#bes').onclick=async()=>{const b=$('#bes');b.disabled=true;const balNew=$('#be8').value;try{BI=await call('api_billSave',{id:s.id,name:$('#be1').value,what:$('#be2').value,kind:$('#be3').value,cur:$('#be4').value,sum:$('#be5').value,per:$('#be6').value,next:$('#be7').value,bal:balNew,balAt:String(balNew)!==String(s.bal)?BI.today:s.balAt,spend:$('#be9').value,url:$('#be10').value,note:$('#be11').value});close_();toast('Сохранено ✓');biDraw()}catch(e){b.disabled=false;err(e)}};
+ const d=$('#bed');if(d)d.onclick=async()=>{if(!confirm('Убрать «'+s.name+'» из списка?'))return;try{BI=await call('api_billDel',s.id);close_();toast('Убрано ✓');biDraw()}catch(e){err(e)}}}
+async function vBill(){m.innerHTML='<div class="view"><h1>💳 Платные сервисы</h1><p class="lead">Всё, за что вы платите: сколько осталось, когда следующая оплата, сколько уходит в месяц.</p><div id="bib"><div class="skel"></div></div></div>';
+ try{BI=await call('api_bills')}catch(e){return err(e)}if(view!=='bill')return;biDraw()}
+
 /* ---------- Ключ ---------- */
 function vKey(){m.innerHTML=`<div class="view"><h1>Ключ GitHub${qb('key')}</h1><p class="lead">Нужен один раз: через него админка сохраняет изменения на сайт.</p>
  <div class="card"><ol style="margin:0 0 10px;padding-left:20px;line-height:1.8"><li>github.com → аккаунт kingwingstravel → Settings → Developer settings → Fine-grained tokens → <b>Generate new token</b></li>
@@ -731,7 +796,7 @@ function vKey(){m.innerHTML=`<div class="view"><h1>Ключ GitHub${qb('key')}</
  <div class="hint">Ключ хранится только в вашем Google-скрипте. Когда срок закончится, админка попросит новый.</div></div></div>`;
  $('#tks').onclick=async()=>{$('#tks').disabled=true;try{await call('api_setToken',$('#tk').value);toast('Ключ принят ✓');S=null;go('home')}catch(e){err(e)}$('#tks').disabled=false}}
 /* ================= Версия 2: пульт всех сайтов ================= */
-const MORE=[['mainsite','🏛','Главный веб-сайт — kingwingstravel-dmc.com'],['sites','◫','Наши сайты — турпакеты, галерея, путеводители, меню, карта'],['bookings','📋','Брони — заявки с сайта, архив'],['prep','✅','Готовность (старая)'],['prices','$','Цены турпакетов'],['progs','▤','Турпакеты'],['groups','✈','Путеводители'],['gallery','📸','Галерея'],['home','◎','Обзор сайта турпакетов'],['pins','🔑','PIN агентов'],['sales','✓','Цена и бронь'],['google','G','Google'],['key','⚙︎','Ключ GitHub']];
+const MORE=[['bill','💳','Платные сервисы — остатки, подписки, оплаты'],['mainsite','🏛','Главный веб-сайт — kingwingstravel-dmc.com'],['sites','◫','Наши сайты — турпакеты, галерея, путеводители, меню, карта'],['bookings','📋','Брони — заявки с сайта, архив'],['prep','✅','Готовность (старая)'],['prices','$','Цены турпакетов'],['progs','▤','Турпакеты'],['groups','✈','Путеводители'],['gallery','📸','Галерея'],['home','◎','Обзор сайта турпакетов'],['pins','🔑','PIN агентов'],['sales','✓','Цена и бронь'],['google','G','Google'],['key','⚙︎','Ключ GitHub']];
 const HELP={
  prep:['Готовность групп','Все предстоящие группы и 6 пунктов: гостиница, рестораны, гид, водитель с машиной, вода, особые места. Админка сама ставит «Готово», если в карточке брони всё подтверждено (отели ✓, рестораны забронированы, гид и транспорт назначены). Нажмите на любой пункт, чтобы поставить вручную: Готово, В работе, Нет, Делает партнёр или Не нужно. «Делает партнёр» и «Не нужно» — серые и не считаются в «не готово». «Авто» — вернуть как считает админка.'],
  ana:['Аналитика','<b>Наш сайт</b> — кто заходит на kingwingstravel-dmc.com: сколько посетителей за 7 и 28 дней, откуда пришли (Google, ChatGPT, Instagram), из каких стран, какие страницы смотрят, по каким словам нас показывает Google, кто нажал WhatsApp и скачал файл. Зелёная стрелка — стало больше, чем в прошлый такой же период. Цифры собирает робот Google раз в час, сам. «Обновить» — робот обновит за 5 минут.<br><br><b>Конкуренты и цены.</b> Нажмите на рынок (Индонезия, Малайзия, Сингапур, DMC) — внизу список турфирм: сколько туров, какие страны, цена, где рекламируют (сайт, Instagram, TikTok, Facebook, YouTube). Данные из таблицы «Конкуренты»: Claude обновляет по четвергам, если Claude молчит — робот Gemini по пятницам. Строки «робот (Gemini)» — проверяйте. Ниже — цены отелей: наша цена против самой дешёвой на сайтах (Booking, Agoda, Trip.com…). Плюс — мы дешевле. Карточка «Местные B2C» — гиды и турфирмы из Instagram, TikTok, YouTube, которые продают туристам напрямую: кто опасен, как их обыграть, тактика и план на 90 дней. Робот проверяет их по пятницам.'],
