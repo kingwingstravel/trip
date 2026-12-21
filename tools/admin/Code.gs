@@ -543,6 +543,16 @@ function bkEnsureRobot_() {
    Заполняет ТОЛЬКО пустое: рейсы, гостей, гида, водителя, отели (по колонке «Ночлег»), обеды и ужины (без «?»), программу по дням.
    То, что уже внесено в админке руками, не трогает. */
 function gTime_(t) { var m = String(t).match(/\b(\d{1,2}):(\d{2})\b/); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; }
+/* v74 (19.12.2026): в «Прилёт» бывает несколько рейсов подряд («Jakarta → Bangkok 09:25; Bangkok → Almaty 16:55 … 23:05»).
+   Время прилёта — ПОСЛЕДНЕЕ время в строке (посадка у нас), дата — последняя дата; если последний рейс садится после полуночи
+   (время посадки меньше времени вылета) — дата +1 день. Раньше бралось первое время — вылет из первого города. */
+function gArr_(t) {
+  t = String(t || '');
+  var ds = t.match(/\d{1,2}\.\d{1,2}\.\d{4}/g) || [], tm = (t.replace(/\d{1,2}\.\d{1,2}\.\d{4}/g, ' ').match(/\b\d{1,2}:\d{2}\b/g) || []).map(function (x) { return ('0' + x).slice(-5); });
+  var date = ds.length ? gDate_(ds[ds.length - 1]) : '', time = tm.length ? tm[tm.length - 1] : '';
+  if (date && tm.length >= 2 && time < tm[tm.length - 2]) date = Utilities.formatDate(new Date(new Date(date + 'T12:00:00').getTime() + 864e5), 'Asia/Almaty', 'yyyy-MM-dd');
+  return { date: date, time: time };
+}
 function gDate_(t) { var m = String(t).match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; }
 function gDayType_(title, k, last) {
   var t = String(title).toLowerCase();
@@ -579,19 +589,26 @@ function fromGuide_(d, url) {
   // рейсы
   [['arr', 'Прилёт'], ['dep', 'Вылет']].forEach(function (p) {
     var t = get(p[1]); d.trip[p[0]] = d.trip[p[0]] || {};
-    put(p[0], d.trip[p[0]], !d.trip[p[0]].flight, t ? { date: gDate_(t), time: gTime_(t.replace(/\d{1,2}\.\d{1,2}\.\d{4}/, '')), flight: t.slice(0, 300) } : null,
+    var at = p[0] === 'arr' ? gArr_(t) : { date: gDate_(t), time: gTime_(t.replace(/\d{1,2}\.\d{1,2}\.\d{4}/, '')) };
+    put(p[0], d.trip[p[0]], !d.trip[p[0]].flight, t ? { date: at.date, time: at.time, flight: t.slice(0, 300) } : null,
       function (x) { d.trip[p[0]] = x; }, p[1].toLowerCase());
   });
   // гид, водитель. v64: что вписано или убрано руками в админке (d.teamHand) — робот не трогает; «гид-водитель» — это не имя гида
   var dg = /driver[\s-]*guide|guide[\s-]*driver|гид[\s-]*водит|водител[ья][\s-]*гид/i;
   if (d.auto.guide && dg.test(d.guide.name || '') && canon(d.guide) === d.auto.guide) { d.guide = {}; delete d.auto.guide; }   // убрать то, что робот v63 ошибочно записал
-  if (!d.teamHand && dg.test(get('Гид')) && !d.guide.name && !(d.na || {}).guide) { d.na = d.na || {}; d.na.guide = 1; d.gd = 1; done.push('гид не нужен (гид-водитель)'); }
-  if (!d.teamHand && !(d.na || {}).guide)
-  put('guide', d.guide, !d.guide.name, bad(get('Гид')) ? null : { name: get('Гид').slice(0, 200), phone: get('Телефон гида') }, function (x) { d.guide = x; }, 'гид');
-  // v69: у гида-водителя своё место (d.gdv) — не водитель
-  var tk = ((d.na || {}).guide && d.gd) ? 'gdv' : 'transport';
-  if (!d.teamHand && !dg.test(get('Водитель')))
-  put(tk, d[tk], !d[tk].name, bad(get('Водитель')) ? null : { name: get('Водитель').slice(0, 200), car: '', phone: '' }, function (x) { d[tk] = x; }, tk === 'gdv' ? 'гид-водитель' : 'водитель');
+  /* v73 (19.12.2026, владелец): три отдельные позиции — Гид (d.guide), Гид-водитель (d.gdv), Водитель (d.transport). Режимов нет.
+     В путеводителе «Гид = Driver-guide» значит: тот, кто записан водителем, и есть гид-водитель → он идёт в d.gdv, а не в водители. */
+  if (d.gd) { delete d.gd; if (d.na) delete d.na.guide; }                       // старые карточки с режимом «гид-водитель»
+  if (!d.teamHand) {
+    var gT = get('Гид'), dT = get('Водитель'), isDG = dg.test(gT), dOk = !bad(dT) && !dg.test(dT);
+    if (isDG) {
+      if (dOk && d.auto.transport && canon(d.transport) === d.auto.transport) { d.transport = {}; delete d.auto.transport; }   // робот раньше записал его водителем — переносим
+      put('gdv', d.gdv, !d.gdv.name, dOk ? { name: dT.slice(0, 200), car: '', phone: bad(get('Телефон гида')) ? '' : get('Телефон гида') } : null, function (x) { d.gdv = x; }, 'гид-водитель');
+    } else {
+      put('guide', d.guide, !d.guide.name, bad(gT) ? null : { name: gT.slice(0, 200), phone: get('Телефон гида') }, function (x) { d.guide = x; }, 'гид');
+      put('transport', d.transport, !d.transport.name, dOk ? { name: dT.slice(0, 200), car: '', phone: '' } : null, function (x) { d.transport = x; }, 'водитель');
+    }
+  }
   if (hdr < 0) return done.join(', ');
   var days = []; for (var i = hdr + 1; i < v.length; i++) { var r = v[i]; if (!/^\d+$/.test(String(r[0]).trim())) break; days.push(r); }
   var guests = d.trip.adults || pax || '';
@@ -749,6 +766,220 @@ function api_guideNote(id, text, when, who) {
   } finally { lock.releaseLock(); }
 }
 
+/* ================= ✏️ РЕДАКТОР ПУТЕВОДИТЕЛЯ (v78, 22.12.2026, владелец) =================
+   Владелец: «путеводитель как таблица — работать трудно; нужен идеальный экран в админке».
+   Экран «Путеводитель группы» читает и пишет ТУ ЖЕ таблицу «Путеводитель» в папке группы (листы «Путеводитель» и «Туристы»).
+   Таблица остаётся главным хранилищем: робот GitHub (Guide autopilot), бот Ops и сайт читают её как раньше. Claude не нужен.
+   Клетки (как в tools/autopilot/autoguide.py): B5 группа, B6 партнёр, B7 даты, B8 язык, B9 логотип, B10 файл логотипа, B11 руководитель,
+   B12 прилёт, B13 вылет, B14 отель, B15 бронь, B18 ✓ телефон гида, B20 ✓ телефон водителя, B21 дежурный, J23 ✓ питание.
+   B16/B17/B19 (гид, водитель) здесь НЕ правятся — их пишет карточка группы (bkTeamToGuide_). B22–B26 (коды, статус, ссылка) — только робот.
+   Дни: строка «День | Дата», ниже строки с номером в A. Колонки: B дата, C название, D время, E место, F план, G важно, H ночлег,
+   I сбор обратно, J обед, K ужин, L другое; M–T — то же на языке группы (M название, N место, O план, P важно, Q ночлег, R обед, S ужин, T другое).
+   Лист «Туристы»: строка 4 — заголовки, с 5-й — люди: A №, B имя, C–H комнаты (по отелям), I билеты, J сообщение EN, K сообщение на языке группы.
+   Сохранение: по каждой клетке приходит «было → стало»; если в таблице уже не «было» (робот или владелец в таблице) — клетка не пишется, возвращается в conf. */
+var GE_TOP = { group: 5, agent: 6, dates: 7, lang: 8, logo: 9, logoFile: 10, leader: 11, arrive: 12, depart: 13, hotel: 14, hbook: 15, support: 21 };
+var GE_FLAG = { gshow: 'B18', dshow: 'B20', meals: 'J23' };
+var GE_TR = { 2: 12, 4: 13, 5: 14, 6: 15, 7: 16, 9: 17, 10: 18, 11: 19 };   // колонка EN → колонка языка группы (номера с 0)
+var GE_LANGS = ['English', 'Bahasa Indonesia', 'Bahasa Melayu', 'Русский', 'Turkish', 'Arabic', 'Korean', 'Chinese', 'Spanish', 'Hindi'];
+var GE_LOGOS = ['King Wings', 'Логотип агентства', 'Два агентства', 'King Wings + агентство', 'Без логотипа'];
+/* Владелец 22.12.2026: «стёр поле — могу забыть поставить прочерк». Стёртое в админке поле получает примечание к клетке
+   «Убрано владельцем…»; робот автозаполнения (KW_Guide_Feed.gs, функция put) такие клетки не заполняет. Вписали текст — примечание снимается. */
+var GE_LOCK = /убрано владельцем/i;
+function geLock_(sh, row, col, on) {
+  try { var rg = sh.getRange(row, col), had = GE_LOCK.test(String(rg.getNote() || ''));
+    if (on && !had) rg.setNote('Убрано владельцем в админке ' + Utilities.formatDate(new Date(), 'Asia/Almaty', 'dd.MM.yyyy') + '. Робот это поле не заполняет.');
+    else if (!on && had) rg.setNote('');
+  } catch (e) {}
+}
+function geLc_(lang) { return NOTE_LANG[String(lang || '').trim().toLowerCase()] || 'en'; }
+function geList_(sh, a1, def) {   // варианты выпадающего списка клетки (как в таблице); нет списка — запасные
+  try {
+    var dv = sh.getRange(a1).getDataValidation(); if (!dv) return def;
+    var t = String(dv.getCriteriaType()), cv = dv.getCriteriaValues();
+    if (t === 'VALUE_IN_LIST') { var L = (cv[0] || []).map(String).filter(String); return L.length ? L : def; }
+    if (t === 'VALUE_IN_RANGE') { var R = [].concat.apply([], cv[0].getDisplayValues()).filter(String); return R.length ? R : def; }
+  } catch (e) {}
+  return def;
+}
+function geOpen_(id) {
+  var x = api_booking(id), g = guideInfo_((x.d || {}).src);
+  if (g.none) throw new Error(g.why || 'У группы ещё нет таблицы «Путеводитель». Она появляется сама, когда в папке группы есть итинерари.');
+  var ss = SpreadsheetApp.openById(g.id), sh = ss.getSheetByName('Путеводитель');
+  return { x: x, g: g, ss: ss, sh: sh, tu: ss.getSheetByName('Туристы') };
+}
+function geHdr_(v) { for (var j = 0; j < v.length; j++) if (String(v[j][0]).trim() === 'День' && String(v[j][1]).trim() === 'Дата') return j; return -1; }
+function geRead_(o) {
+  var sh = o.sh, g = o.g, last = Math.max(sh.getLastRow(), 30);
+  var v = sh.getRange(1, 1, last, 20).getDisplayValues(), hdr = geHdr_(v), top = {}, k, locks = [], N = [];
+  try { N = sh.getRange(1, 1, last, 20).getNotes(); } catch (e) { N = []; }
+  var lk = function (r, c) { return GE_LOCK.test(String((N[r] || [])[c] || '')) && !String(v[r][c] || '').trim(); };
+  for (k in GE_TOP) { top[k] = String(v[GE_TOP[k] - 1][1] || ''); if (lk(GE_TOP[k] - 1, 1)) locks.push('top:' + k); }
+  var T = function (s) { return String(s).toUpperCase() === 'TRUE'; };
+  var days = [];
+  if (hdr >= 0) for (var r = hdr + 1; r < v.length; r++) {
+    var n = String(v[r][0]).trim(); if (!/^\d{1,2}$/.test(n)) { if (days.length) break; else continue; }
+    days.push({ r: r + 1, n: n, c: v[r].slice(0, 20).map(String) });
+    for (var c0 = 1; c0 <= 11; c0++) if (lk(r, c0)) locks.push('day:' + (r + 1) + ':' + c0);
+  }
+  var hrow = hdr >= 0 ? v[hdr] : [], hasTr = false; for (k in GE_TR) if (String(hrow[GE_TR[k]] || '').trim()) hasTr = true;
+  var trName = (String(hrow[12] || '').match(/\(([^)]+)\)\s*$/) || ['', ''])[1];
+  var people = [], rooms = [], tuOk = false;
+  if (o.tu) {
+    var tl = Math.max(o.tu.getLastRow(), 4), t = o.tu.getRange(1, 1, tl, 11).getDisplayValues();
+    tuOk = String(t[3][0]).trim() === '№' || /имя/i.test(String(t[3][1]));
+    if (tuOk) {
+      for (var c = 2; c <= 7; c++) if (String(t[3][c]).trim()) rooms.push({ c: c, t: String(t[3][c]).trim() });
+      for (var i = 4; i < t.length; i++) if (String(t[i][1]).trim() || String(t[i][0]).trim()) people.push({ r: i + 1, c: t[i].slice(0, 11).map(String) });
+    }
+  }
+  return { id: o.x.id, sid: g.id, sheet: g.sheet, title: g.title, link: g.link, publish: g.publish, last: g.last, ready: g.ready,
+    top: top, flags: { gshow: T(v[17][1]), dshow: T(v[19][1]), meals: T(v[22][9]) },
+    team: { guide: String(v[15][1] || ''), gphone: String(v[16][1] || ''), driver: String(v[18][1] || '') },
+    opts: { lang: geList_(sh, 'B8', GE_LANGS), logo: geList_(sh, 'B9', GE_LOGOS) },
+    days: days, locks: locks, hasTr: hasTr, trName: trName || top.lang, lc: geLc_(top.lang),
+    people: people, rooms: rooms, tuOk: tuOk, status: String(v[23][1] || '').slice(-1500) };
+}
+function api_guideEdit(id) { return geRead_(geOpen_(id)); }
+function geCyr_(s) { return /[А-Яа-яЁё]/.test(String(s || '')); }
+function geTr_(s, from, to) { s = String(s || ''); if (!s.trim() || from === to) return s; try { return LanguageApp.translate(s, from, to) || s; } catch (e) { return s; } }
+function geSet_(sh, row, col, val) {   // всегда текстом: телефон «+7…» иначе превращается в формулу и даёт #ERROR!
+  var rg = sh.getRange(row, col); rg.setNumberFormat('@'); rg.setValue(String(val == null ? '' : val));
+}
+/* p = { top:{ключ:{o,v}}, flags:{ключ:bool}, days:[{r,n,dt,c,o,v}] (dt — дата дня в колонке B: сверка, что строка та же), unlock:[{top} | {r,n,dt,c}], people:[{r,name,c,o,v}], tr:true } → { m: свежие данные, saved, conf:[{k,mine,now}], auto } */
+function api_guideEditSave(id, p) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var o = geOpen_(id), sh = o.sh, saved = 0, auto = 0, conf = [], what = [], k, i;
+    p = p || {};
+    var last = Math.max(sh.getLastRow(), 30), v = sh.getRange(1, 1, last, 20).getDisplayValues(), hdr = geHdr_(v);
+    var same = function (a, b) { return String(a == null ? '' : a).replace(/\r/g, '').trim() === String(b == null ? '' : b).replace(/\r/g, '').trim(); };
+    var clean = function (s) { return String(s == null ? '' : s).replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim().slice(0, 6000); };
+    for (k in (p.top || {})) {
+      if (!GE_TOP[k]) continue;
+      var row = GE_TOP[k], e = p.top[k], val = clean(e.v), now = v[row - 1][1];
+      if (same(now, val)) continue;
+      if (!same(now, e.o)) { conf.push({ k: 'top:' + k, mine: val, now: String(now) }); continue; }
+      if (k === 'lang' || k === 'logo') { var L = geList_(sh, 'B' + row, k === 'lang' ? GE_LANGS : GE_LOGOS); if (val && L.indexOf(val) < 0) throw new Error('Такого варианта нет в списке: ' + val); }
+      try { if (k === 'lang' || k === 'logo') sh.getRange(row, 2).setValue(val); else { geSet_(sh, row, 2, val); geLock_(sh, row, 2, !val); } }
+      catch (er) { throw new Error('Таблица не приняла значение «' + val.slice(0, 60) + '»: ' + (er.message || er)); }
+      saved++; what.push(String(v[row - 1][0]).split('(')[0].trim());
+    }
+    for (k in (p.flags || {})) {
+      if (!GE_FLAG[k]) continue;
+      var rg = sh.getRange(GE_FLAG[k]), on = !!p.flags[k];
+      if ((String(rg.getDisplayValue()).toUpperCase() === 'TRUE') === on) continue;
+      rg.setValue(on); saved++; what.push({ gshow: 'телефон гида', dshow: 'телефон водителя', meals: 'питание' }[k] + (on ? ' — показывать' : ' — скрыть'));
+    }
+    var lc = geLc_(v[GE_TOP.lang - 1][1]), hrow = hdr >= 0 ? v[hdr] : [], sent = {}, dn = {};
+    (p.days || []).forEach(function (d) { sent[d.r + ':' + d.c] = 1; });
+    (p.days || []).forEach(function (d) {
+      var r = +d.r, c = +d.c; if (hdr < 0 || r <= hdr + 1 || r > v.length || c < 1 || c > 19) return;
+      if (String(v[r - 1][0]).trim() !== String(d.n) || (c !== 1 && d.dt != null && !same(v[r - 1][1], d.dt))) { conf.push({ k: 'day:' + d.n + ':' + c, mine: clean(d.v), now: '', moved: 1 }); return; }
+      var val = clean(d.v), now = v[r - 1][c];
+      if (same(now, val)) return;
+      if (!same(now, d.o)) { conf.push({ k: 'day:' + d.n + ':' + c, mine: val, now: String(now) }); return; }
+      var tc = GE_TR[c];
+      if (tc && val && geCyr_(val) && c !== 7) { val = geTr_(val, 'ru', 'en'); auto++; }   // написал по-русски → в таблицу по-английски (ночлег не трогаем: названия)
+      geSet_(sh, r, c + 1, val); geLock_(sh, r, c + 1, !val); saved++; dn[d.n] = 1;
+      if (tc && p.tr !== false && lc !== 'en' && String(hrow[tc] || '').trim() && !sent[r + ':' + tc]) {   // перевод на язык группы — сам
+        geSet_(sh, r, tc + 1, val ? (c === 7 ? val : geTr_(val, 'en', lc)) : ''); geLock_(sh, r, tc + 1, !val); auto++;
+      }
+    });
+    (p.unlock || []).forEach(function (u) {   // «вернуть роботу»: снять пометку с пустого поля
+      if (u.top && GE_TOP[u.top]) { geLock_(sh, GE_TOP[u.top], 2, false); saved++; return; }
+      var r = +u.r, c = +u.c; if (hdr < 0 || r <= hdr + 1 || r > v.length || c < 1 || c > 11) return;
+      if (String(v[r - 1][0]).trim() !== String(u.n) || (c !== 1 && !same(v[r - 1][1], u.dt))) return;
+      geLock_(sh, r, c + 1, false); if (GE_TR[c]) geLock_(sh, r, GE_TR[c] + 1, false); saved++;
+    });
+    var dl = Object.keys(dn); if (dl.length) what.push('дни: ' + dl.join(', '));
+    if (o.tu && (p.people || []).length) {
+      var tu = o.tu, tl = Math.max(tu.getLastRow(), 4), t = tu.getRange(1, 1, tl, 11).getDisplayValues(), pn = 0, sentP = {};
+      p.people.forEach(function (d) { sentP[d.r + ':' + d.c] = 1; });
+      p.people.forEach(function (d) {
+        var r = +d.r, c = +d.c; if (r < 5 || r > t.length || c < 1 || c > 10) return;
+        var val = clean(d.v), now = t[r - 1][c];
+        if (c !== 1 && !same(t[r - 1][1], d.name)) { conf.push({ k: 'p:' + r + ':' + c, mine: val, now: '', moved: 1 }); return; }
+        if (same(now, val)) return;
+        if (!same(now, d.o)) { conf.push({ k: 'p:' + r + ':' + c, mine: val, now: String(now) }); return; }
+        if (c === 9 && val && geCyr_(val)) { val = geTr_(val, 'ru', 'en'); auto++; }
+        geSet_(tu, r, c + 1, val); saved++; pn++;
+        if (c === 9 && p.tr !== false && lc !== 'en' && String(t[3][10] || '').trim() && !sentP[r + ':10']) { geSet_(tu, r, 11, val ? geTr_(val, 'en', lc) : ''); auto++; }
+      });
+      if (pn) what.push('туристы: ' + pn);
+    }
+    SpreadsheetApp.flush();
+    var run = null;
+    if (p.pub && (saved || p.force)) {
+      var g2 = guideInfo_((o.x.d || {}).src);
+      if (!g2.ready) run = { started: false, why: 'сначала заполните: ' + g2.must.join('; '), notReady: 1 };
+      else { sh.getRange('B23').setValue(true); run = guideRun_(g2); }
+    }
+    if (saved) { try { var s = bkSheets_(); bkLog_(s.h, id, 'Путеводитель (редактор): ' + what.join('; ') + (run ? (run.started ? ' — сборка запущена ' + run.stamp : ' — выйдет со следующей сборкой') : '')); } catch (e2) {} }
+    return { m: geRead_(geOpen_(id)), saved: saved, auto: auto, conf: conf, run: run };
+  } finally { lock.releaseLock(); }
+}
+var GE_WD = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+/* op: 'add' (после строки row; row = 0 → в конец) | 'del' (строка row с номером n) */
+function api_guideDay(id, op, row, n) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var o = geOpen_(id), sh = o.sh, m = geRead_(o), v = sh.getRange(1, 1, Math.max(sh.getLastRow(), 30), 2).getDisplayValues(), hdr = geHdr_(v);
+    if (hdr < 0) throw new Error('В таблице нет строки «День | Дата».');
+    var D = m.days, lastD = D[D.length - 1];
+    if (op === 'add') {
+      var after = row ? +row : (lastD ? lastD.r : hdr + 1), cur = D.filter(function (d) { return d.r === after; })[0];
+      if (row && (!cur || cur.n !== String(n))) throw new Error('Таблица изменилась. Нажмите «↻ Обновить» и повторите.');
+      sh.insertRowAfter(after);
+      var nr = after + 1; sh.getRange(nr, 1, 1, 20).clearContent().setNumberFormat('@');
+      var date = '';
+      if (!row && lastD) {   // новый последний день — дата следующая за последней
+        var mm = String(lastD.c[1]).match(/(\d{1,2})\.(\d{1,2})/), yr = (String(m.top.dates).match(/20\d\d/g) || [String(new Date().getFullYear())]).pop();
+        if (mm) { var dt = new Date(+yr, +mm[2] - 1, +mm[1] + 1); date = ('0' + dt.getDate()).slice(-2) + '.' + ('0' + (dt.getMonth() + 1)).slice(-2) + ' ' + GE_WD[dt.getDay()]; }
+      }
+      sh.getRange(nr, 1).setValue(String((cur ? +cur.n : D.length) + 1)); if (date) sh.getRange(nr, 2).setValue(date);
+      SpreadsheetApp.flush(); geRenumAll_(sh, hdr);
+      try { bkLog_(bkSheets_().h, id, 'Путеводитель (редактор): добавлен день'); } catch (e) {}
+    } else if (op === 'del') {
+      var d0 = D.filter(function (d) { return d.r === +row; })[0];
+      if (!d0 || d0.n !== String(n)) throw new Error('Таблица изменилась. Нажмите «↻ Обновить» и повторите.');
+      if (D.length < 2) throw new Error('Последний день удалить нельзя.');
+      sh.deleteRow(+row); SpreadsheetApp.flush(); geRenumAll_(sh, hdr);
+      try { bkLog_(bkSheets_().h, id, 'Путеводитель (редактор): удалён день ' + n + ' (' + d0.c[1] + ' ' + d0.c[2] + ')'); } catch (e) {}
+    } else throw new Error('Неизвестное действие');
+    SpreadsheetApp.flush();
+    return geRead_(geOpen_(id));
+  } finally { lock.releaseLock(); }
+}
+function geRenumAll_(sh, hdr) {   // после вставки/удаления: дни идут подряд от строки под заголовком, пока в A число
+  var last = sh.getLastRow(); if (last < hdr + 2) return;
+  var a = sh.getRange(hdr + 2, 1, last - hdr - 1, 1).getDisplayValues(), n = 0;
+  for (var i = 0; i < a.length; i++) {
+    var s = String(a[i][0]).trim(); if (!/^\d{1,2}$/.test(s)) break;
+    n++; if (s !== String(n)) sh.getRange(hdr + 2 + i, 1).setNumberFormat('@').setValue(String(n));
+  }
+}
+/* op: 'add' (имя) | 'del' (строка row, имя name для сверки) */
+function api_guidePerson(id, op, row, name) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var o = geOpen_(id), tu = o.tu; if (!tu) throw new Error('В таблице нет листа «Туристы».');
+    var tl = Math.max(tu.getLastRow(), 4), t = tu.getRange(1, 1, tl, 2).getDisplayValues();
+    if (op === 'add') {
+      name = String(name || '').trim().slice(0, 120); if (!name) throw new Error('Впишите имя.');
+      var lastP = 4, mx = 0; for (var i = 4; i < t.length; i++) if (String(t[i][1]).trim()) { lastP = i + 1; mx = Math.max(mx, parseInt(t[i][0], 10) || 0); }
+      var nr = lastP + 1; if (nr <= tl && String(t[nr - 1][1]).trim()) throw new Error('Не нашёл свободную строку в листе «Туристы».');
+      geSet_(tu, nr, 1, String(mx + 1)); geSet_(tu, nr, 2, name.toUpperCase());
+      try { bkLog_(bkSheets_().h, id, 'Путеводитель (редактор): добавлен турист ' + name); } catch (e) {}
+    } else if (op === 'del') {
+      row = +row; if (row < 5 || row > t.length || String(t[row - 1][1]).trim() !== String(name || '').trim()) throw new Error('Таблица изменилась. Нажмите «↻ Обновить» и повторите.');
+      tu.deleteRow(row);
+      try { bkLog_(bkSheets_().h, id, 'Путеводитель (редактор): убран турист ' + name); } catch (e) {}
+    } else throw new Error('Неизвестное действие');
+    SpreadsheetApp.flush();
+    return geRead_(geOpen_(id));
+  } finally { lock.releaseLock(); }
+}
+
 /* ================= ЗАЯВКИ ПОСТАВЩИКАМ (27.11.2026) ================= */
 // Текст заявки готовит страница (по данным карточки). Здесь — сохранить его файлом Word в папку группы:
 // <группа> / Personal / Hotel (отели) · Personal / Restaurant (рестораны) · Personal / Transport & Guides (гид, водитель).
@@ -868,11 +1099,12 @@ function bkRefill_(id, fid) {
 function bkTeamToGuide_(d) {
   var id = (String(d && d.sheet || '').match(/\/d\/([\w-]+)/) || [])[1]; if (!id) return '';
   var sh = SpreadsheetApp.openById(id).getSheetByName('Путеводитель'); if (!sh) return '';
-  var g = d.guide || {}, gdOn = !!((d.na || {}).guide && d.gd), t = gdOn ? (d.gdv || {}) : (d.transport || {});   // v69: гид-водитель хранится отдельно
-  if (gdOn) { sh.getRange('B16').setValue('Driver-guide' + (t.name ? ' — ' + t.name : '')); sh.getRange('B17').setValue(t.phone || ''); }   // v64: гид-водитель
-  else if ((d.na || {}).guide) { sh.getRange('B16').setValue(''); sh.getRange('B17').setValue(''); }   // v66: только водитель — гида нет
-  else { sh.getRange('B16').setValue(g.name || ''); sh.getRange('B17').setValue(g.name ? (g.phone || '') : ''); }
-  sh.getRange('B19').setValue(t.name ? t.name + (t.car ? ' (' + t.car + ')' : '') + (t.phone ? ' — ' + t.phone : '') : '');   // v64: водителя убрали → пусто, без «(машина) — телефон»
+  // v73: три позиции без режимов. B16/B17 — кто ведёт группу (гид; если гида нет — гид-водитель). B19 — кто за рулём (водитель и/или гид-водитель).
+  var g = d.guide || {}, v = d.gdv || {}, t = d.transport || {};
+  var fmt = function (x) { return x.name + (x.car ? ' (' + x.car + ')' : '') + (x.phone ? ' — ' + x.phone : ''); };
+  sh.getRange('B16').setValue(g.name ? g.name : v.name ? 'Driver-guide — ' + v.name : '');
+  sh.getRange('B17').setValue(g.name ? (g.phone || '') : v.name ? (v.phone || '') : '');
+  sh.getRange('B19').setValue([t, v].filter(function (x) { return x.name; }).map(fmt).join('; '));
   return 'ok';
 }
 // o: {id?, st, agent, pin, slug, title, n, start, end, total, dep, depPaid, balPaid, owner, d}; what — текст для истории
@@ -1119,7 +1351,12 @@ function opsAutoComplete_(all) {
 /** Раз в сутки (≈03:40) — то же самое, даже если админку не открывали. */
 function opsAutoDaily() { opsAutoComplete_(); }
 /** v42: каждые 30 минут робот сам обходит Диск, переносит закончившиеся туры и кладёт свежий список в кэш — админка открывается сразу. Без Claude. */
-function opsWarm() { opsAutoComplete_(scanOps_(true).map(opsDates_)); }
+/* v76 (19.12.2026, полная проверка): «Калькулятор групп» открывался 20+ секунд — список папок жил в памяти 5 минут.
+   Теперь тот же робот раз в 30 минут заранее обходит папки и для калькулятора. Перенос/новый расчёт в админке память сбрасывают сразу. */
+function opsWarm() {
+  opsAutoComplete_(scanOps_(true).map(opsDates_));
+  try { scanCalc_(true); } catch (e) { console.error('opsWarm calc: ' + e); }
+}
 function opsEnsureWarm_() {
   var P = PropertiesService.getScriptProperties(); if (P.getProperty('opsWarmTrig')) return;
   var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'opsWarm'; });
@@ -1334,7 +1571,7 @@ function api_opsGroup(id) {
   try { res.calc = cf ? opsCalcInfo_(cf.calc[0]) : null; } catch (e) { res.calc = null; console.error('calc info: ' + e); }
   if (res.sid) {
     try {
-      var st = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
+      var botSS = SpreadsheetApp.openById(BOT_SS_), st = botSS.getSheetByName('Настройки бота'), url = String(st.getRange('B1').getValue()), k = String(st.getRange('B2').getValue());
       if (url && k) {
         res.botFrame = url + '?a=opsf&k=' + encodeURIComponent(k) + '&gs=' + encodeURIComponent(res.sid);   // не «sid»: Google сам перехватывает этот параметр   // v20.7: с сервера Google отвечает 400 — данные бота забирает браузер (как путеводитель)
       } else res.botErr = 'Бот ещё не передал ключ для админки (обновится сам после версии 4.83).';
@@ -1343,12 +1580,39 @@ function api_opsGroup(id) {
   // расчёты: подтверждённые записи журнала, где группа совпадает с названием quotation или папки
   try {
     var names = [g.name.toLowerCase()].concat(res.quotes.map(function (q) { var p = q.name.split(/\s+_\s+/); return (p[1] || '').toLowerCase().trim(); })).filter(String);
-    var j = SpreadsheetApp.openById(BOT_SS_).getSheetByName('Журнал').getDataRange().getDisplayValues(), got = 0, wait = 0, n = 0;
+    var j = (botSS || SpreadsheetApp.openById(BOT_SS_)).getSheetByName('Журнал').getDataRange().getDisplayValues(), got = 0, wait = 0, n = 0;   // v77: таблицу бота открываем один раз
     j.slice(1).forEach(function (r) { var grp = String(r[4]).toLowerCase().trim(); if (!grp || names.indexOf(grp) < 0) return; n++;
       var usd = +String(r[7]).replace(/[^\d.]/g, '') || 0; if (/подтвержд/i.test(r[12])) { if (/плат/i.test(r[3])) got += usd; } else if (!/спор|отмен/i.test(r[12])) wait++; });
     res.money = { quote: res.quotes.reduce(function (s, q) { return s + q.usd; }, 0), got: got, wait: wait, rows: n };
   } catch (e) { res.money = null; }
+  try { res.read = opsRead_(id, g, res, cf); } catch (e) { res.read = { at: new Date().toISOString(), err: String(e && e.message || e).slice(0, 150) }; }
   return res;
+}
+/* v74 (19.12.2026, владелец: «админка должна идеально читать Диск»): карточка честно показывает, что она сейчас прочитала из папки группы —
+   когда, сколько файлов в папке и что нашла / не нашла. Папка читается при каждом открытии карточки (файлы считаются не чаще раза в 2 минуты). */
+function opsCount_(fid) {
+  var c = CacheService.getScriptCache(), k = 'fcnt_' + fid, got = c.get(k); if (got) return JSON.parse(got);
+  var n = 0, last = 0, lastName = '', cap = false;
+  (function walk(f, depth) {
+    var it = f.getFiles();
+    while (it.hasNext()) { if (n >= 600) { cap = true; return; } var x = it.next(), u = x.getLastUpdated().getTime(); n++; if (u > last) { last = u; lastName = x.getName(); } }
+    if (depth < 4) { var fs = f.getFolders(); while (fs.hasNext() && !cap) walk(fs.next(), depth + 1); }
+  })(DriveApp.getFolderById(fid), 0);
+  var out = { n: n, cap: cap, last: last ? new Date(last).toISOString() : '', lastName: lastName.slice(0, 80) };
+  try { c.put(k, JSON.stringify(out), 120); } catch (e) {}
+  return out;
+}
+function opsRead_(id, g, res, cf) {
+  var out = { at: new Date().toISOString(), parts: [] }, add = function (k, ok, note) { out.parts.push({ k: k, ok: ok, note: note || '' }); };
+  try { var c = opsCount_(id); out.files = c.n; out.cap = c.cap; out.last = c.last; out.lastName = c.lastName; } catch (e) { out.filesErr = String(e && e.message || e).slice(0, 120); }
+  add('Путеводитель', !!res.sid, res.sid ? '' : 'таблицы нет в папке');
+  add('Итинерари', !!(res.itf && !res.itf.none), res.itf === null ? 'не удалось прочитать' : (res.itf && res.itf.none) ? 'файла нет' : '');
+  add('Калькулятор', !!res.calc, res.calc ? '' : (cf && cf.calc && cf.calc.length) ? 'файл есть, но не прочитался' : 'файла нет');
+  var hd = []; try { hd = hotelDocs_(g.folder); } catch (e) {}
+  add('Файлы отеля', hd.length > 0, hd.length ? String(hd.length) : 'в Personal / Hotel пусто');
+  add('Quotation', (res.quotes || []).length > 0, (res.quotes || []).length ? '' : 'PDF нет');
+  if (res.sid) add('Бот (руминг, питание)', !!res.botFrame, res.botErr || '');
+  return out;
 }
 
 // ===== v21 (06.12.2026): «Отправить» у файлов руминга — Email (с вложением) и запоминание адресов/номеров =====
@@ -1404,7 +1668,7 @@ function scanCalc_(fresh) {
     })(root, [], 0);
   });
   out.sort(function (a, b) { return b.upd - a.upd; });
-  try { c.put('calc1', JSON.stringify(out), 300); } catch (e) {}
+  try { c.put('calc1', JSON.stringify(out), 2400); } catch (e) {}   // v76: 40 минут; opsWarm обновляет каждые 30 — экран «Калькулятор» открывается сразу
   return out;
 }
 function calcStageGroups_(stF, st, R, path, year, out) {
@@ -1767,6 +2031,16 @@ function api_finRaschet(partner, only) {
   var pdf = HtmlService.createHtmlOutput(FIN_CORE.raschetHtml_(acc, p.lang, only || '', day)).getBlob().getAs('application/pdf');
   return { text: FIN_CORE.raschet_(acc, p.lang, only || '', day), name: (FIN_CORE.W[p.lang] || FIN_CORE.W.ru).title + ' ' + FIN_CORE.dm_(day) + ' — ' + p.name + '.pdf', pdf: Utilities.base64Encode(pdf.getBytes()), files: files };
 }
+/* v77 (19.12.2026, полная проверка: Partner Bot открывался 13 с): Quotation-файлы законченных групп (Completed) почти не меняются —
+   их список помним 6 часов; у идущих групп (Confirmed) читаем каждый раз. «↻ Обновить» читает всё заново. Деньги из журнала бота — как раньше. */
+function pbQuotes_(g, c, fresh) {
+  if (g.stage !== 'done') return opsQuotes_(g.id);
+  var k = 'pq_' + g.id, h = fresh ? null : c.get(k);
+  if (h) { try { return JSON.parse(h); } catch (e) {} }
+  var q = opsQuotes_(g.id);
+  try { c.put(k, JSON.stringify(q), 21600); } catch (e) {}
+  return q;
+}
 function api_pbot(fresh) {
   var c = CacheService.getScriptCache();
   if (!fresh) { var h = c.get('pbot1'); if (h) return JSON.parse(h); }
@@ -1789,7 +2063,7 @@ function api_pbot(fresh) {
   scanOps_(false).forEach(function (g) {
     if (g.kind !== 'B2B' || !pk[key(g.who)]) return;
     var m0 = mon_(g.month); if (m0 < 0) return;
-    try { opsQuotes_(g.id).forEach(function (q) { quotes.push({ p: pk[key(g.who)], ym: (g.year || new Date().getFullYear()) + '-' + ('0' + (m0 + 1)).slice(-2), grp: g.name, gid: g.id, stage: g.stage, name: q.name, usd: q.usd, url: q.url }); }); } catch (e) {}
+    try { pbQuotes_(g, c, fresh).forEach(function (q) { quotes.push({ p: pk[key(g.who)], ym: (g.year || new Date().getFullYear()) + '-' + ('0' + (m0 + 1)).slice(-2), grp: g.name, gid: g.id, stage: g.stage, name: q.name, usd: q.usd, url: q.url }); }); } catch (e) {}
   });
   var out = { at: Date.now(), partners: Object.keys(parts).sort(), rows: rows, quotes: quotes };
   try { c.put('pbot1', JSON.stringify(out), 600); } catch (e) {}
@@ -1914,3 +2188,108 @@ var FIN_CORE = (function () {
   return { parse_: parse_, account_: account_, profit_: profit_, raschet_: raschet_, raschetHtml_: raschetHtml_, usd_: usd_, kzt_: kzt_, dm_: dm_, r2: r2, W: W };
 })();
 /* FIN-CORE:END */
+
+/* ===================== АНАЛИТИКА → «Наш сайт» (v71, 18.12.2026) =====================
+ * Цифры сайта (Google Analytics, Search Console, Яндекс Метрика, Clarity) собирает ОТДЕЛЬНЫЙ робот
+ * (galeri: apps-script/site-robot, свой проект Apps Script, раз в час, без Claude) и кладёт в таблицу SITE_SS_.
+ * Админка только читает таблицу — новых разрешений Google ей не нужно. */
+var SITE_SS_ = '1pNOyQJvWGzUjoQZ6CCf7e0ikgUEOUWttqBm_Fo8-I5Q', YM_COUNTER_ = '114264701';
+function siteSet_() { return SpreadsheetApp.openById(SITE_SS_).getSheetByName('Настройки'); }
+function api_site() {
+  var ss = SpreadsheetApp.openById(SITE_SS_), d = ss.getSheetByName('data'), n = d ? d.getLastRow() : 0, out = null;
+  if (n) { try { out = JSON.parse(d.getRange(1, 1, n, 1).getValues().map(function (r) { return r[0]; }).join('')); } catch (e) { out = null; } }
+  if (!out) out = { at: '', empty: true };
+  var s = ss.getSheetByName('Настройки').getRange('B2:B4').getValues();
+  out.pending = !!s[0][0]; out.hasYm = !!String(s[1][0] || '').trim(); out.hasCl = !!String(s[2][0] || '').trim();
+  out.sheet = ss.getUrl();
+  return out;
+}
+/** «Обновить»: ставим отметку, робот увидит её за 5 минут. */
+function api_siteRefresh() { siteSet_().getRange('B2').setValue(new Date().toISOString()); return true; }
+/** Ключ Метрики или Clarity. Ключ на страницу обратно не отдаём. */
+function api_siteKey(kind, token) {
+  siteOwner_();
+  token = String(token || '').trim().replace(/^(OAuth|Bearer)\s+/i, '');
+  if (!token) throw new Error('Пустой ключ');
+  if (/\s/.test(token)) throw new Error('В ключе не должно быть пробелов — скопируйте его целиком, одной строкой.');
+  if (kind === 'ym') {
+    var r = UrlFetchApp.fetch('https://api-metrika.yandex.net/stat/v1/data?ids=' + YM_COUNTER_ + '&metrics=ym:s:visits&date1=yesterday&date2=yesterday',
+      { muteHttpExceptions: true, headers: { Authorization: 'OAuth ' + token } }), c = r.getResponseCode();
+    if (c === 401 || c === 403) throw new Error('Метрика не приняла ключ. Проверьте, что вошли в Яндекс под тем аккаунтом, где счётчик сайта.');
+    if (c >= 300) throw new Error('Метрика ответила ' + c + ' — попробуйте ещё раз через минуту.');
+    siteSet_().getRange('B3').setValue(token);
+  } else if (kind === 'cl') {
+    if (token.split('.').length !== 3) throw new Error('Это не похоже на ключ Clarity. Он длинный и состоит из трёх частей через точку.');
+    siteSet_().getRange('B4').setValue(token);
+  } else throw new Error('Неизвестный ключ');
+  api_siteRefresh();
+  return true;
+}
+function siteOwner_() {
+  var me = '', own = '';
+  try { me = String(Session.getActiveUser().getEmail() || '').toLowerCase(); own = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (e) {}
+  if (!me || !own || me !== own) throw new Error('Ключи меняет только владелец.');
+}
+
+/* ================= 🏛 ГЛАВНЫЙ ВЕБ-САЙТ: тексты и Google (v77, 19.12.2026, владелец: «чаще всего тексты и SEO») =================
+   Админка меняет на kingwingstravel-dmc.com только тексты страниц и заголовок/описание для Google — через маленькую добавку
+   на сайте (wordpress/kw-admin-api, адреса /wp-json/kw/v1/…). Фото, дизайн, меню, плагины ей недоступны.
+   Ключ создаётся в WordPress («Инструменты → King Wings Admin»), вставляется сюда один раз и лежит в свойствах скрипта
+   (как ключ GitHub). Работает без Claude. Каждая правка пишется в журнал на сайте — её можно вернуть кнопкой. */
+var WP_SITE_ = 'https://kingwingstravel-dmc.com';
+function wpKey_() { return String(PropertiesService.getScriptProperties().getProperty('wpKey') || ''); }
+function wpFetch_(path, body, key) {
+  key = key || wpKey_();
+  if (!key) throw new Error('WP_NO_KEY');
+  var opt = { muteHttpExceptions: true, headers: { 'X-KW-Key': key, 'Accept': 'application/json' }, method: body ? 'post' : 'get', followRedirects: true };
+  if (body) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(body); }
+  var r, t0 = Date.now();
+  try { r = UrlFetchApp.fetch(WP_SITE_ + '/wp-json/kw/v1' + path, opt); }
+  catch (e) { throw new Error('Сайт не ответил. Попробуйте ещё раз через минуту. (' + String(e && e.message || e).slice(0, 120) + ')'); }
+  var code = r.getResponseCode(), txt = r.getContentText(), j = null;
+  try { j = JSON.parse(txt); } catch (e) {}
+  if (code >= 200 && code < 300 && j) return j;
+  if (j && j.code === 'kw_bad_key') throw new Error('Сайт не принял ключ. Создайте новый в WordPress (Инструменты → King Wings Admin) и вставьте его здесь.');
+  if (j && j.code === 'kw_no_key') throw new Error('На сайте ключ отключён. Создайте новый в WordPress (Инструменты → King Wings Admin).');
+  if (j && j.code === 'kw_locked') throw new Error('Сайт поставил паузу на 15 минут: было много неверных ключей. Подождите и попробуйте снова.');
+  if (j && j.code === 'rest_no_route') throw new Error('На сайте нет добавки King Wings Admin (файл kw-admin-api.php в wp-content/mu-plugins). Её ставят один раз.');
+  if (j && j.message) throw new Error(String(j.message));
+  if (code === 403 || code === 503 || code === 429) throw new Error('Защита сайта не пустила админку (ответ ' + code + '). Это настройка защиты на сайте — её меняет Dreamworks.');
+  throw new Error('Сайт ответил ' + code + '. Попробуйте ещё раз через минуту.');
+}
+/** Список страниц сайта. Нет ключа — { need: true }: экран покажет, как подключить. */
+function api_wp() {
+  if (!wpKey_()) return { need: true };
+  var r = wpFetch_('/pages');
+  return { pages: r.pages || [], at: Date.now() };
+}
+function api_wpPage(id) { return wpFetch_('/page/' + (+id)); }
+/** Сохраняет правки одной страницы. patch: { base, title?, content?, seo?: {title, description}, fields?: {путь: текст} }. */
+function api_wpSave(id, patch) {
+  siteOwner_();
+  patch = patch || {};
+  var who = ''; try { who = String(Session.getActiveUser().getEmail() || ''); } catch (e) {}
+  var body = { base: String(patch.base || ''), who: who || 'админка' };
+  if (patch.title != null) body.title = String(patch.title);
+  if (patch.content != null) body.content = String(patch.content);
+  if (patch.seo) body.seo = patch.seo;
+  if (patch.fields) body.fields = patch.fields;
+  var r = wpFetch_('/page/' + (+id), body);
+  // «как видит Google» читаем новым запросом: плагин SEO на сайте помнит старое значение до конца своего запроса
+  var fresh = wpFetch_('/page/' + (+id)); fresh.saved = r.saved; fresh.logN = r.logN;
+  return fresh;
+}
+function api_wpLog(id) { return wpFetch_('/log' + (id ? '?post=' + (+id) : '')).log || []; }
+function api_wpUndo(n) { siteOwner_(); var r = wpFetch_('/undo/' + (+n), { undo: 1 }); return wpFetch_('/page/' + r.id); }
+/** Ключ сайта: проверяем живым запросом и только потом запоминаем. Сам ключ обратно на экран не отдаётся. */
+function api_wpKey(key) {
+  siteOwner_();
+  key = String(key || '').trim();
+  if (!key) throw new Error('Пустой ключ');
+  if (/\s/.test(key)) throw new Error('В ключе не должно быть пробелов — скопируйте его целиком, одной строкой.');
+  var r = wpFetch_('/ping', null, key);
+  if (!r || !r.ok) throw new Error('Сайт не подтвердил ключ.');
+  PropertiesService.getScriptProperties().setProperty('wpKey', key);
+  return { ok: true, version: r.version, carbon: !!r.carbon, aioseo: !!r.aioseo, polylang: !!r.polylang };
+}
+function api_wpKeyOff() { siteOwner_(); PropertiesService.getScriptProperties().deleteProperty('wpKey'); return true; }
