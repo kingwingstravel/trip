@@ -238,7 +238,7 @@ function api_groups() {
       if (!f) {   // путеводителя ещё нет — группа всё равно видна (даты из названия папки)
         var a0 = sg.start ? new Date(sg.start) : null, b0 = sg.end ? new Date(sg.end) : null;
         out.push({ name: sg.name, agent: sg.agent, dates: '', start: sg.start, end: sg.end, now: !!(a0 && b0 && a0 <= today && today <= b0),
-          guests: '', lang: '', publish: false, link: '', pin: '', staff: '', partner: '', sheet: '', folder: sg.folder, noGuide: true });
+          guests: '', lang: '', publish: false, link: '', pin: '', staff: '', partner: '', sheet: '', folder: sg.folder, fid: sg.id, noGuide: true });
         return;
       }
       var v = SpreadsheetApp.openById(f.getId()).getSheetByName('Путеводитель').getRange('A1:B26').getDisplayValues();
@@ -248,7 +248,7 @@ function api_groups() {
       var link = (v[24][1].match(/https:\/\/\S+\/g\/[a-z0-9]{8}\//) || [''])[0], pin = (v[24][1].match(/PIN\s*(\d{6})/) || ['', ''])[1];
       out.push({ name: gf.getName(), agent: sg.agent, dates: m ? m[0] : v[6][1], start: a ? a.getTime() : sg.start, end: b ? b.getTime() : sg.end,
         now: !!(a && b && a <= today && today <= b), guests: v[4][1], lang: v[7][1], publish: v[22][1] === 'TRUE',
-        link: link, pin: pin, staff: v[25][1], partner: String(v[21][1] || '').replace(/\D/g, ''), sheet: f.getUrl(), folder: gf.getUrl() });
+        link: link, pin: pin, staff: v[25][1], partner: String(v[21][1] || '').replace(/\D/g, ''), sheet: f.getUrl(), folder: gf.getUrl(), fid: sg.id });
     } catch (e) {}
   });
   out.sort(function (x, y) { return x.start - y.start; });

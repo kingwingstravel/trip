@@ -472,12 +472,15 @@ function vGoogle(){const st=S.settings.data,P=S.programs.filter(p=>!p.hidden),pr
   if(st.ga4_id&&!/^G-[A-Z0-9]{6,}$/.test(st.ga4_id))throw new Error('Номер GA4 выглядит так: G-ABC123XYZ')},'Google')}
 
 /* ---------- Группы ---------- */
-async function vGroups(){m.innerHTML='<div class="view"><h1>Путеводители'+qb('groups')+'</h1><p class="lead">Текущие и будущие группы из папок Confirmed (у всех агентов). Только просмотр.</p><div class="skel"></div></div>';
+async function vGroups(){m.innerHTML='<div class="view"><h1>Путеводители групп'+qb('groups')+'</h1><p class="lead">Текущие и будущие группы из папок Confirmed. Нажмите «Заполнить и править» — откроется путеводитель этой группы.</p><div class="skel"></div></div>';
  let G;try{G=await call('api_groups')}catch(e){return err(e)}
  m.querySelector('.skel').outerHTML=G.length?`<div class="card list">${G.map(g=>`<div class="item"><div style="flex:1;min-width:0"><div class="row" style="gap:8px">${g.now?'<span class="pill ok"><span class="dot live"></span>в пути</span>':''}<span class="tt">${esc(g.name)}</span></div>
   <small>${esc([g.dates||(g.start?new Date(g.start).toLocaleDateString('ru',{day:'numeric',month:'short'})+(g.end?' – '+new Date(g.end).toLocaleDateString('ru',{day:'numeric',month:'short'}):''):''),g.agent,g.guests,g.lang].filter(Boolean).join(' · '))}</small>
   <div style="margin-top:6px">${g.link?`<a href="${esc(g.link)}" target="_blank">Путеводитель ↗</a> · PIN <b>${esc(g.pin)}</b>${g.staff?' · код команды <b>'+esc(g.staff)+'</b>':''}`:g.noGuide?'<span class="pill off">путеводителя ещё нет</span>':`<span class="pill ${g.publish?'warn':'off'}">${g.publish?'опубликуется утром':'не опубликован'}</span>`}</div></div>
-  ${g.sheet?`<a class="btn ghost" href="${esc(g.sheet)}" target="_blank">Таблица</a>`:`<a class="btn ghost" href="${esc(g.folder)}" target="_blank">Папка</a>`}</div>`).join('')}</div>`:'<div class="card">Текущих групп нет.</div>'}
+  ${g.sheet&&g.fid?`<button class="btn dark" data-ged="${esc(g.fid)}">✏️ Заполнить и править</button>`:`<a class="btn ghost" href="${esc(g.folder)}" target="_blank">Папка</a>`}</div>`).join('')}</div>`:'<div class="card">Текущих групп нет.</div>';
+ m.querySelectorAll('[data-ged]').forEach(b=>b.onclick=async()=>{const was=b.textContent;b.disabled=true;b.textContent='Открываю…';let x=null;try{x=await call('api_bookingByFolder',b.dataset.ged)}catch(e){err(e)}
+  if(!x||!x.id){b.disabled=false;b.textContent=was;if(x===null)toast('Не нашёл карточку этой группы. Откройте её один раз в «Операционке».',1);return}
+  GE_BACK='groups';go('ge:'+x.id)})}
 
 /* ---------- Путеводитель в карточке группы (27.11.2026): готовность, «Опубликовать», ссылки, PIN и коды ---------- */
 async function guideCard(x,wait){const box=$('#gcard');if(!box)return;let g;try{g=await call('api_guide',x.id)}catch(e){box.innerHTML='<h2>📲 Путеводитель</h2><p style="color:var(--bad)">'+esc(e.message||e)+'</p>';return}
@@ -710,7 +713,7 @@ function geDraw(){const m=GE.m,c=$('#gec');if(!c)return;const y=window.scrollY;
  $('#gepub').onclick=()=>{if(!confirm(m.link?'Обновить путеводитель у туристов сейчас? Ссылка и PIN останутся те же.'+(Object.keys(GE.ed).length?'\n\nНесохранённые правки сохранятся.':''):'Опубликовать путеводитель группы? Появятся ссылка, PIN и коды.'))return;geSave(true)};
  geBar();geTodo();window.scrollTo(0,y)}
 async function vGe(id){const back=GE&&GE.id===id?GE.back:(GE_BACK||'ops');
- m.innerHTML='<div class="view"><button class="btn ghost" id="geback">← Назад к группе</button><div id="gec" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:300px"></div></div></div>';
+ m.innerHTML='<div class="view"><button class="btn ghost" id="geback">← Назад</button><div id="gec" style="margin-top:14px"><div class="skel"></div><div class="skel" style="margin-top:14px;height:300px"></div></div></div>';
  $('#geback').onclick=()=>go(back);
  let d;try{d=await call('api_guideEdit',id)}catch(e){if(view!=='ge:'+id)return;$('#gec').innerHTML='<div class="gecard"><h2>✏️ Путеводитель группы</h2><p style="color:var(--bad)">'+esc(e.message||e)+'</p></div>';return}
  if(view!=='ge:'+id)return;
@@ -790,7 +793,7 @@ function siteCard(x){return`<div class="site" style="--c:${esc(x.color||'#4EB1C1
   <div class="hd"><div class="em">${esc(x.emoji||'◫')}</div><div><h3>${esc(x.name)}</h3><div class="meta" style="margin-top:4px">${sitePill(x)}${googlePill(x)}</div></div></div>
   <p class="ab">${esc(x.about||x.error||'')}</p>
   ${x.changed?`<div class="ch">✎ изменено ${ago(x.changed.at)}${esc(chMsg(x.changed.msg))}</div>`:''}
-  <div class="acts">${x.url?`<a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">Открыть ↗</a>`:''}<button class="btn dark" data-go="${manage(x)}">Управлять →</button></div></div></div>`}
+  <div class="acts">${x.url&&x.kind!=='guides'?`<a class="btn ghost" href="${esc(x.url)}" target="_blank" rel="noopener">Открыть ↗</a>`:''}<button class="btn dark" data-go="${manage(x)}">${x.kind==='guides'?'Открыть группы →':'Управлять →'}</button></div></div></div>`}
 function todoAll(){const t=[];H.sites.forEach(x=>{
   if(x.build&&x.build.result&&x.build.result!=='success')t.push(['🔴','#FCE8E6',x.name+': последняя сборка не прошла','Откройте и посмотрите причину',x.build.url,1]);
   if(x.error)t.push(['⚠️','#FFF4DA',x.name+': паспорт сайта с ошибкой',x.error,'sites']);
