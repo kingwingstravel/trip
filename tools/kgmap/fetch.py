@@ -101,23 +101,51 @@ def route_geom(wps):
                 return r['geometry']['coordinates'], r['distance'], r['duration']
         except Exception:
             pass
-    return list(wps), sum(hav(wps[i], wps[i + 1]) for i in range(len(wps) - 1)) * 1.3, None
+    return None
+
+def load_old():
+    """Прошлый kgmap/osm.js — запас на случай, когда серверы карт не отвечают."""
+    try:
+        s = open(os.path.join(OUT, 'osm.js'), encoding='utf8').read().strip()
+        return json.loads(s[s.index('{'):s.rindex('}') + 1])
+    except Exception:
+        return {}
 
 OVERPASS = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter',
             'https://overpass-api.de/api/interpreter',
             'https://overpass.kumi.systems/api/interpreter',
             'https://overpass.private.coffee/api/interpreter']
 
+class OverpassDown(Exception):
+    pass
+
+STAT = {'ok': 0, 'fail': 0, 'row': 0}   # сколько запросов прошло / не прошло / подряд не прошло
+
 def overpass(q):
-    for rnd in range(3):
+    if STAT['row'] >= 3:                 # серверы лежат — не ждём по 5 минут на каждый кусок
+        STAT['row'] += 1
+        if STAT['row'] % 8:              # но каждый 8-й кусок пробуем снова: вдруг ожили
+            STAT['fail'] += 1; raise OverpassDown('skip')
+    for rnd in range(2):
         for u in OVERPASS:
             try:
                 raw = get(u, urllib.parse.urlencode({'data': q}).encode(), tries=2)
-                return json.loads(raw)['elements']
+                el = json.loads(raw)['elements']
+                STAT['ok'] += 1; STAT['row'] = 0
+                return el
             except Exception as e:
                 print('  overpass fail', u, e, file=sys.stderr)
         time.sleep(60)
-    raise SystemExit('overpass: all mirrors failed')
+    STAT['fail'] += 1; STAT['row'] += 1
+    raise OverpassDown('all mirrors failed')
+
+def overpass_safe(q, what):
+    """Кусок не скачался — идём дальше; места этого куска останутся из прошлого сбора."""
+    try:
+        return overpass(q)
+    except OverpassDown as e:
+        print('  ПРОПУСК', what, e, file=sys.stderr)
+        return []
 
 FILTERS = [
   'nwr["tourism"~"^(guest_house|hostel|hotel|motel|camp_site|chalet|apartment|alpine_hut|wilderness_hut)$"]',
@@ -161,8 +189,16 @@ def phone_norm(p):
 
 def main():
     routes, allpts = [], []
+    old = load_old()
+    old_routes = {r['id']: r for r in old.get('routes', [])}
     for rid, name, col, main_, wps in ROUTES:
-        g, dist, dur = route_geom(wps)
+        rg = route_geom(wps)
+        if rg is None and rid in old_routes:      # OSRM не ответил — оставляем прошлую дорогу
+            o = dict(old_routes[rid]); o.update({'name': name, 'color': col, 'main': main_})
+            routes.append(o); print(rid, 'OSRM не ответил — прошлая дорога', file=sys.stderr); continue
+        if rg is None:
+            rg = (list(wps), sum(hav(wps[i], wps[i + 1]) for i in range(len(wps) - 1)) * 1.3, None)
+        g, dist, dur = rg
         g = rdp([tuple(p) for p in g], 25)
         print(rid, len(g), 'pts', round(dist / 1000), 'km', file=sys.stderr)
         cum = [0]
@@ -184,11 +220,11 @@ def main():
             if len(chunk) < 2: continue
             line = ','.join('%.5f,%.5f' % (p[0], p[1]) for p in chunk)
             q = '[out:json][timeout:180];(' + ''.join(f + '(around:%d,%s);' % (CORRIDOR, line) for f in FILTERS) + ');out center tags;'
-            for e in overpass(q): els[e['type'] + str(e['id'])] = e
+            for e in overpass_safe(q, r['id'] + ' chunk %d' % i): els[e['type'] + str(e['id'])] = e
             print(r['id'], 'chunk', i, len(els), file=sys.stderr); time.sleep(2)
     for name, lon, lat, rad in AREAS:
         q = '[out:json][timeout:180];(' + ''.join(f + '(around:%d,%.5f,%.5f);' % (rad, lat, lon) for f in FILTERS) + ');out center tags;'
-        for e in overpass(q): els[e['type'] + str(e['id'])] = e
+        for e in overpass_safe(q, 'area ' + name): els[e['type'] + str(e['id'])] = e
         print('area', name, len(els), file=sys.stderr); time.sleep(2)
     # Кель-Суу: найти озеро по имени
     try:
@@ -198,9 +234,11 @@ def main():
             AREAS.append(('Кель-Суу', c['lon'], c['lat'], 15000))
             q = '[out:json][timeout:180];(' + ''.join(f + '(around:15000,%.5f,%.5f);' % (c['lat'], c['lon']) for f in FILTERS) + ');out center tags;'
             for e in overpass(q): els[e['type'] + str(e['id'])] = e
-    except (SystemExit, Exception):
+    except (SystemExit, OverpassDown, Exception):
         pass
 
+    if not any(x[0] == 'Кель-Суу' for x in AREAS):      # озеро не нашлось в этот раз — оставляем прошлую точку
+        AREAS.extend((x['n'], x['lon'], x['lat'], 15000) for x in old.get('areas', []) if x['n'] == 'Кель-Суу')
     pois = []
     for k, e in els.items():
         t = e.get('tags', {}); cat = classify(t)
@@ -235,6 +273,19 @@ def main():
         elif t.get('tourism') in ('viewpoint', 'museum'): p['sub'] = t['tourism']
         if best and best[0] < 30000: p['r'] = best[1]; p['km'] = round(best[2]); p['off'] = round(best[0])
         pois.append(p)
+    # серверы карт отвечали не на всё: ничего не теряем — добавляем места из прошлого сбора
+    print('overpass ok', STAT['ok'], 'fail', STAT['fail'], file=sys.stderr)
+    if STAT['ok'] == 0:
+        try: age = (time.time() - time.mktime(time.strptime(old.get('updated', ''), '%d.%m.%Y'))) / 86400
+        except Exception: age = 999
+        print('Серверы OpenStreetMap не ответили. Карта остаётся с данными от', old.get('updated'), file=sys.stderr)
+        # тихо ждём следующего запуска; письмо об ошибке — только если данные старше 3 недель
+        sys.exit(1 if age > 21 else 0)
+    if STAT['fail']:
+        have = {p['id'] for p in pois}
+        keep = [p for p in old.get('pois', []) if p['id'] not in have]
+        pois += keep
+        print('из прошлого сбора оставлено', len(keep), file=sys.stderr)
     data = {'updated': time.strftime('%d.%m.%Y'), 'routes': routes,
             'areas': [{'n': a[0], 'lon': a[1], 'lat': a[2]} for a in AREAS], 'pois': pois}
     os.makedirs(OUT, exist_ok=True)

@@ -6,6 +6,7 @@ on:
     paths: ['tools/kgmap/fetch.py', 'tools/kgmap/routes_extra.json']
   schedule:
     - cron: '23 21 * * 0'   # каждую неделю, понедельник 02:23 Алматы (новые места, телефоны, WhatsApp)
+    - cron: '23 21 * * 3'   # запасной запуск, четверг 02:23 Алматы (если в понедельник серверы карт не ответили)
 concurrency: { group: kgmap, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
@@ -13,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: python3 tools/kgmap/fetch.py
       - name: Commit
         run: |
