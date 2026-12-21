@@ -2300,21 +2300,23 @@ function api_wpKeyOff() { siteOwner_(); PropertiesService.getScriptProperties().
    Лист «Платные сервисы» в таблице админки: одна строка — один сервис. Админка сама считает: дней до оплаты, на сколько хватит остатка,
    сколько уходит в месяц. Остаток предоплаты (Gemini и т.п.) сам из кабинета НЕ читается — его вписывает владелец кнопкой «Обновить остаток»;
    между обновлениями админка уменьшает его по расходу в месяц (оценка, так и подписано). Работает без Claude. */
-var BILL_HEAD = ['ID', 'Название', 'Для чего', 'Вид', 'Сумма', 'Валюта', 'Период', 'Следующая оплата', 'Остаток', 'Остаток на дату', 'Расход в месяц', 'Ссылка', 'Заметка'];
+var BILL_HEAD = ['ID', 'Название', 'Для чего', 'Вид', 'Сумма', 'Валюта', 'Период', 'Следующая оплата', 'Остаток', 'Остаток на дату', 'Расход в месяц', 'Ссылка', 'Заметка', 'Группа'];
+/* Стартовый список — только названия и ссылки на экран оплаты. Суммы, даты и остатки в коде НЕ хранятся (копия кода лежит в открытом
+   репозитории): они живут только в листе «Платные сервисы» таблицы админки. */
+var BILL_APPLE = 'https://apps.apple.com/account/subscriptions';
 var BILL_SEED = [
-  ['gemini', 'Gemini API (Google)', 'Роботы: путеводители, конкуренты, рилсы, подписи', 'prepay', '', 'USD', '', '', 11.59, '2026-12-22', 2, 'https://aistudio.google.com/billing', 'Предоплата. Автопополнение выключено. Пополнить: Buy credits → Other amount.'],
-  ['claude', 'Claude (Anthropic)', 'Помощник: код, почта, путеводители', 'sub', '', 'USD', 'month', '2026-12-24', '', '', '', 'https://claude.ai/settings/billing', 'Подписка заканчивается 24.12.2026. Сумму впишите.'],
-  ['hostinger', 'Hostinger', 'Главный сайт kingwingstravel-dmc.com и домен', 'sub', '', 'USD', 'year', '', '', '', '', 'https://hpanel.hostinger.com/billing', 'Сумму и дату следующей оплаты впишите из кабинета.'],
-  ['workspace', 'Google Workspace', 'Рабочая почта и Диск partnerships@', 'sub', '', 'USD', 'month', '', '', '', '', 'https://admin.google.com/ac/billing', 'Сумму и дату впишите из кабинета.'],
-  ['icloud', 'iCloud', 'Хранилище Apple', 'sub', '', 'KZT', 'month', '', '', '', '', '', 'Сумму и день списания впишите.'],
-  ['meta', 'Meta Ads (реклама)', 'Реклама Instagram / Facebook', 'ads', '', 'USD', '', '', '', '', '', 'https://business.facebook.com/billing_hub', 'Ещё не подключено.']
+  ['gemini', 'Gemini API (Google)', 'Роботы: путеводители, конкуренты, рилсы, подписи', 'prepay', '', 'USD', '', '', '', '', '', 'https://aistudio.google.com/billing', 'Предоплата. На странице: Buy credits → Other amount.', 'Бизнес'],
+  ['workspace', 'Google Workspace', 'Рабочая почта и Диск', 'sub', '', 'USD', 'month', '', '', '', '', 'https://admin.google.com/ac/billing/subscriptions', '', 'Бизнес'],
+  ['hostinger', 'Hostinger — хостинг', 'Главный сайт', 'sub', '', 'USD', 'year', '', '', '', '', 'https://hpanel.hostinger.com/billing/subscriptions', '', 'Бизнес'],
+  ['meta', 'Meta Ads (реклама)', 'Реклама Instagram / Facebook', 'ads', '', 'USD', '', '', '', '', '', 'https://business.facebook.com/billing_hub/payment_settings', 'Ещё не подключено.', 'Бизнес'],
+  ['icloud', 'iCloud+', 'Хранилище Apple', 'sub', '', 'KZT', 'month', '', '', '', '', BILL_APPLE, '', 'Через Apple (App Store)']
 ];
 function billSheet_() {
   var ss = pinSS_(), sh = ss.getSheetByName('Платные сервисы');
   if (!sh) {
     sh = ss.insertSheet('Платные сервисы'); sh.getRange(1, 1, 1, BILL_HEAD.length).setValues([BILL_HEAD]).setFontWeight('bold'); sh.setFrozenRows(1);
     sh.getRange(2, 1, BILL_SEED.length, BILL_HEAD.length).setNumberFormat('@').setValues(BILL_SEED.map(function (r) { return r.map(String); }));
-  }
+  } else if (String(sh.getRange(1, 14).getValue() || '') !== 'Группа') sh.getRange(1, 14).setValue('Группа').setFontWeight('bold');
   return sh;
 }
 function billDay_(x) { return x instanceof Date ? Utilities.formatDate(x, 'Asia/Almaty', 'yyyy-MM-dd') : (String(x || '').match(/^\d{4}-\d{2}-\d{2}/) || [''])[0]; }
@@ -2324,7 +2326,7 @@ function api_bills() {
   for (var i = 1; i < v.length; i++) {
     var r = v[i]; if (!String(r[0] || '').trim()) continue;
     out.push({ id: String(r[0]), name: String(r[1] || ''), what: String(r[2] || ''), kind: String(r[3] || 'sub'), sum: billNum_(r[4]), cur: String(r[5] || 'USD'), per: String(r[6] || ''),
-      next: billDay_(r[7]), bal: billNum_(r[8]), balAt: billDay_(r[9]), spend: billNum_(r[10]), url: String(r[11] || ''), note: String(r[12] || '') });
+      next: billDay_(r[7]), bal: billNum_(r[8]), balAt: billDay_(r[9]), spend: billNum_(r[10]), url: String(r[11] || ''), note: String(r[12] || ''), grp: String(r[13] || '') });
   }
   return { list: out, today: Utilities.formatDate(new Date(), 'Asia/Almaty', 'yyyy-MM-dd') };
 }
@@ -2338,7 +2340,7 @@ function api_billSave(b) {
     var sh = billSheet_(), v = sh.getDataRange().getValues(), row = -1, id = String(b.id || '');
     if (id) for (var i = 1; i < v.length; i++) if (String(v[i][0]) === id) { row = i + 1; break; }
     if (row < 0) { id = 's' + Date.now().toString(36); row = sh.getLastRow() + 1; }
-    var rec = [id, name, String(b.what || '').slice(0, 160), kind, billNum_(b.sum), cur, per, billDay_(b.next), billNum_(b.bal), billDay_(b.balAt), billNum_(b.spend), url, String(b.note || '').slice(0, 300)];
+    var rec = [id, name, String(b.what || '').slice(0, 160), kind, billNum_(b.sum), cur, per, billDay_(b.next), billNum_(b.bal), billDay_(b.balAt), billNum_(b.spend), url, String(b.note || '').slice(0, 300), String(b.grp || '').trim().slice(0, 60)];
     sh.getRange(row, 1, 1, BILL_HEAD.length).setNumberFormat('@').setValues([rec.map(String)]);
     return api_bills();
   } finally { lock.releaseLock(); }
