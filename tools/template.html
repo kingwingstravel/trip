@@ -355,6 +355,7 @@ function phQ(){return "&g="+G.code+"&k="+encodeURIComponent(phKey())+(phSt()?"&s
 async function phFetch(){if(!CLAIM||PH.busy)return;PH.busy=true;try{const r=await fetch(CLAIM+"?a=ph"+phQ());const j=await r.json();PH.items=j&&j.ok?(j.items||[]):[]}catch(e){PH.items=PH.items||[]}PH.busy=false;phFill()}
 async function phGet(id){const r=await fetch(CLAIM+"?a=pf"+phQ()+"&id="+encodeURIComponent(id));const j=await r.json();if(!j||!j.ok)throw new Error("ph");return "data:"+(j.m||"image/jpeg")+";base64,"+j.b}
 function phFill(){
+ stPhDraw();
  if(phSt()&&CLAIM&&!PQ.chk)phResumeCheck();
  const el=document.getElementById("phSlot");if(!el)return;
  const l=L(),after=el.dataset.after==="1",st=phSt();
@@ -450,7 +451,7 @@ async function phRun(resumed){
    if(j&&j.ok){
     await phQDel(k);
     phSig(sg=>{sg[r.sig]=j.item&&j.item.id?j.item.id:"1"});phBAdd({d:1});fails=0;
-    if(j.item){PH.items=PH.items||[];if(!PH.items.some(x=>x.id===j.item.id))PH.items.push(j.item);PH.thumbs[j.item.t]="data:image/jpeg;base64,"+r.th}else PQ.blind=true;
+    if(j.item){PH.items=PH.items||[];if(!PH.items.some(x=>x.id===j.item.id))PH.items.push(j.item);PH.thumbs[j.item.t]="data:image/jpeg;base64,"+r.th;stPhDraw()}else PQ.blind=true;
     if(++cnt%5===0)phFill();
     show();
    }else if(j&&/auth|max|size/.test(j.e||"")){
@@ -1030,8 +1031,14 @@ function stCard(d,l){
  if(Date.now()-ST.at>120000)setTimeout(stFetch,0);
  return `<section class="card" id="stCard" style="border:3px solid ${isStaff()&&stDue()?"var(--red)":"var(--teal)"};display:flex;flex-direction:column;gap:.7rem">${stInner(d,LT())}</section>`;
 }
+/* 22.12.2026: команда видит в отчёте то же свежее фото, что и партнёр (раньше фото появлялось только в карточке фото ниже — гид не понимал, дошло ли) */
+function stPh(l){const it=(PH.items||[]).slice(-1)[0];if(!it)return "";
+ if(PH.thumbs[it.t])return `<div class="small">${l.lastPh}</div><img src="${PH.thumbs[it.t]}" alt="" style="width:100%;border-radius:.8rem;max-height:10rem;object-fit:cover">`;
+ if(!it.bad&&!it.ld){it.ld=1;setTimeout(async()=>{try{PH.thumbs[it.t]=await phGet(it.t)}catch(e){it.bad=1}it.ld=0;stPhDraw()},0)}
+ return ""}
+function stPhDraw(){const el=document.getElementById("stPh");if(el)el.innerHTML=stPh(LT())}
 function stInner(d,l){
- let h=`<div class="small">${isStaff()?"👥":"🤝"} ${modeL(l)}</div><h2 style="margin:0">${l.stT}</h2>${isStaff()&&stDue()?`<div style="color:var(--red);font-weight:700;font-size:1.1rem">${l.stLate}</div>`:""}${stLine(l)}${isStaff()?`<div class="small">${l.stWhy}</div>`:""}`;
+ let h=`<div class="small">${isStaff()?"👥":"🤝"} ${modeL(l)}</div><h2 style="margin:0">${l.stT}</h2>${isStaff()&&stDue()?`<div style="color:var(--red);font-weight:700;font-size:1.1rem">${l.stLate}</div>`:""}${stLine(l)}${isStaff()?`<div id="stPh" style="display:contents">${stPh(l)}</div><div class="small">${l.stWhy}</div>`:""}`;
  if(isStaff()){
   if(ST.ask)h+=`<div style="font-weight:700">${l.whoAmI}</div><button class="btn primary" data-by="g" style="min-height:3.6rem">${l.iGuide}</button><button class="btn ghost" data-by="o">${l.iOffice}</button>`;
   else if(ST.form)h+=`<label for="stTx" style="font-weight:700">${l.helpQ}</label><textarea id="stTx" rows="3" maxlength="500" style="font:inherit;padding:.6rem;border:2px solid var(--line);border-radius:.8rem"></textarea><button class="btn" data-st="send" style="background:var(--red);color:#fff;min-height:3.6rem;font-weight:700"${ST.sending?" disabled":""}>🆘 ${l.helpSend}</button><button class="btn ghost" data-st="cancel">${l.cancel}</button>`;
