@@ -137,6 +137,62 @@ def load(p):
     return bg
 
 
+def is_clip(p):
+    return bool(p.get('video')) or str(p.get('n') or p.get('path') or '').lower().endswith(('.mp4', '.mov', '.clip'))
+
+
+def fit_frame(a):
+    """Кадр видео → ровно 1080×1920: вертикальный — на весь экран, горизонтальный — целиком по ширине на размытом фоне."""
+    h, w = a.shape[:2]
+    s = max(W / w, H / h)
+    cov = cv2.resize(a, (max(W, round(w * s)), max(H, round(h * s))), interpolation=cv2.INTER_AREA if s < 1 else cv2.INTER_LINEAR)
+    x0, y0 = (cov.shape[1] - W) // 2, (cov.shape[0] - H) // 2
+    cov = cov[y0:y0 + H, x0:x0 + W]
+    if w / h < 0.80: return np.ascontiguousarray(cov)
+    small = cv2.GaussianBlur(cv2.resize(cov, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 9)
+    bg = cv2.convertScaleAbs(cv2.resize(small, (W, H), interpolation=cv2.INTER_LINEAR), alpha=0.55)
+    fh = min(H, round(h * W / w))
+    fg = cv2.resize(a, (W, fh), interpolation=cv2.INTER_AREA if W < w else cv2.INTER_LINEAR)
+    y = max(0, min(H - fh, round((H - fh) * 0.46)))
+    bg[y:y + fh] = fg
+    return bg
+
+
+class Clip:
+    """Короткое видео владельца (23.12.2026): берём начало, кадры отдаём по одному (30 к/с), память не копим."""
+    def __init__(self, p):
+        if p.get('b64'):
+            import tempfile
+            f = tempfile.NamedTemporaryFile(suffix='.mp4', delete=False); f.write(base64.b64decode(p['b64'])); f.close()
+            self.path = f.name
+        else:
+            self.path = p['path']
+        cap = cv2.VideoCapture(self.path)
+        ok, fr = cap.read()
+        if not ok: raise ValueError('видео не читается')
+        fps = cap.get(cv2.CAP_PROP_FPS) or 30
+        self.fps = fps if 5 <= fps <= 121 else 30
+        n = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0
+        self.seconds = n / self.fps if n > 1 else 1.0
+        cap.release()
+
+    def frames(self, nf):
+        cap = cv2.VideoCapture(self.path); last = None; idx = 0; out = 0
+        while out < nf:
+            ok, fr = cap.read()
+            if not ok: break
+            t = idx / self.fps; idx += 1
+            cur = None
+            while out < nf and out / FPS <= t + 1e-6:
+                if cur is None: cur = fit_frame(fr)
+                last = cur; out += 1
+                yield cur
+        cap.release()
+        while out < nf and last is not None:      # видео короче, чем нужно — держим последний кадр
+            out += 1
+            yield last
+
+
 def shot(img, t, i):
     """Кадр в момент t∈[0,1]: вертикальное фото — медленный зум, горизонтальное — панорама."""
     h, w = img.shape[:2]
@@ -166,14 +222,24 @@ def ffmpeg_bin():
 
 def render(job, out, kbps=3300):
     photos = [p for p in job.get('photos', []) if p.get('b64') or p.get('path')][:8]
-    if len(photos) < 3: raise ValueError('мало фото: %d' % len(photos))
     hook = clean(job.get('hook')) or 'Ever been to Kazakhstan?'
     lines = [clean(x, 40) for x in (job.get('lines') or [])]
     lines = [x for x in lines if x][:3]
-    imgs = [load(p) for p in photos]
+    imgs = []
+    for p in photos:
+        if is_clip(p):
+            try: imgs.append(Clip(p))
+            except Exception as e: print('clip skipped:', e)
+        else:
+            imgs.append(load(p))
     n = len(imgs)
+    if n < 3: raise ValueError('мало кадров: %d' % n)
     mid = 1.2 if n >= 7 else 1.3
     durs = [2.0] + [mid] * (n - 2) + [2.6]
+    for i, it in enumerate(imgs):              # видео: начало ролика — до 3 с, в середине — до 2,4 с; не длиннее самого видео
+        if isinstance(it, Clip):
+            want = 3.0 if i == 0 else 2.6 if i == n - 1 else 2.4
+            durs[i] = max(durs[i], min(want, max(1.2, it.seconds)))
 
     ov_handle = prep(handle(new_layer()))
     ov_hook = prep(text_block(new_layer(0.22), hook, 640, 124, maxlines=4, stroke=11))
@@ -197,8 +263,9 @@ def render(job, out, kbps=3300):
     total = 0
     for i, img in enumerate(imgs):
         nf = round(durs[i] * FPS)
+        gen = img.frames(nf) if isinstance(img, Clip) else None
         for k in range(nf):
-            fr = shot(img, k / max(1, nf - 1), i)
+            fr = next(gen).copy() if gen is not None else shot(img, k / max(1, nf - 1), i)
             if i == 0:
                 fr = over(fr, ov_hook, min(1.0, (k + 1) / 5))
             elif i == n - 1:
