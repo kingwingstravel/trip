@@ -1,7 +1,7 @@
 """Рилс с хуками из фото — без Claude (16.12.2026).
-Схема владельца (claude/reels-new-scheme-2026-12-14): первые 2 с — самый сильный кадр + крупный текст на малайском;
-смена кадра каждые 1,2–1,3 с, лёгкий зум / панорама, белая вспышка на стыке; конец — «Mahu ke sini bersama keluarga?» + жёлтая
-плашка «Tulis HARGA di DM». 1080×1920, 30 кадров/с, без музыки (тихая дорожка), текст в безопасной зоне y 300–1450.
+Схема владельца (claude/reels-new-scheme-2026-12-14): первые 2 с — самый сильный кадр + крупный текст по-английски;
+смена кадра каждые 1,2–1,3 с, лёгкий зум / панорама, белая вспышка на стыке; конец — «Want to come here with your family?» + жёлтая
+плашка «DM us: PRICE». 1080×1920, 30 кадров/с, без музыки (тихая дорожка), текст в безопасной зоне y 300–1450.
 
 Вызов из tools/rooming/run_queue.py (очередь бота, ключ reels) или вручную:
     python tools/reels/render.py job.json out.mp4
@@ -16,8 +16,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, 'Montserrat-ExtraBold.ttf')
 YELLOW = (255, 212, 0)
 HANDLE = '@king_wings_travel'
-END_Q = 'Mahu ke sini bersama keluarga?'   # 23.12.2026: для туриста из Малайзии (B2C), раньше было для агента
-END_CTA = 'Tulis HARGA di DM'
+END_Q = 'Want to come here with your family?'   # 23.12.2026: для туриста (B2C); текст на видео по-английски — решение владельца
+END_CTA = 'DM us: PRICE'
 SAFE_TOP, SAFE_BOTTOM = 300, 1450
 
 
@@ -167,7 +167,7 @@ def ffmpeg_bin():
 def render(job, out, kbps=3300):
     photos = [p for p in job.get('photos', []) if p.get('b64') or p.get('path')][:8]
     if len(photos) < 3: raise ValueError('мало фото: %d' % len(photos))
-    hook = clean(job.get('hook')) or 'Pernah ke Kazakhstan?'
+    hook = clean(job.get('hook')) or 'Ever been to Kazakhstan?'
     lines = [clean(x, 40) for x in (job.get('lines') or [])]
     lines = [x for x in lines if x][:3]
     imgs = [load(p) for p in photos]
