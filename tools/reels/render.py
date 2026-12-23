@@ -1,6 +1,6 @@
 """Рилс с хуками из фото — без Claude (16.12.2026).
-Схема владельца (claude/reels-new-scheme-2026-12-14): первые 2 с — самый сильный кадр + крупный текст на бахаса;
-смена кадра каждые 1,2–1,3 с, лёгкий зум / панорама, белая вспышка на стыке; конец — «Mau bawa grup ke sini?» + жёлтая
+Схема владельца (claude/reels-new-scheme-2026-12-14): первые 2 с — самый сильный кадр + крупный текст на малайском;
+смена кадра каждые 1,2–1,3 с, лёгкий зум / панорама, белая вспышка на стыке; конец — «Mahu ke sini bersama keluarga?» + жёлтая
 плашка «Tulis HARGA di DM». 1080×1920, 30 кадров/с, без музыки (тихая дорожка), текст в безопасной зоне y 300–1450.
 
 Вызов из tools/rooming/run_queue.py (очередь бота, ключ reels) или вручную:
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, 'Montserrat-ExtraBold.ttf')
 YELLOW = (255, 212, 0)
 HANDLE = '@king_wings_travel'
-END_Q = 'Mau bawa grup ke sini?'
+END_Q = 'Mahu ke sini bersama keluarga?'   # 23.12.2026: для туриста из Малайзии (B2C), раньше было для агента
 END_CTA = 'Tulis HARGA di DM'
 SAFE_TOP, SAFE_BOTTOM = 300, 1450
 
@@ -167,7 +167,7 @@ def ffmpeg_bin():
 def render(job, out, kbps=3300):
     photos = [p for p in job.get('photos', []) if p.get('b64') or p.get('path')][:8]
     if len(photos) < 3: raise ValueError('мало фото: %d' % len(photos))
-    hook = clean(job.get('hook')) or 'Sudah pernah ke Asia Tengah?'
+    hook = clean(job.get('hook')) or 'Pernah ke Kazakhstan?'
     lines = [clean(x, 40) for x in (job.get('lines') or [])]
     lines = [x for x in lines if x][:3]
     imgs = [load(p) for p in photos]
@@ -184,7 +184,7 @@ def render(job, out, kbps=3300):
     end = new_layer(0.45)
     text_block(end, END_Q, 800, 104, maxlines=3, stroke=10)
     plate(end, END_CTA, 1090, 84)
-    d = ImageDraw.Draw(end); f = font(40); t = 'KING WINGS TRAVEL · Asia Tengah'; w = d.textlength(t, font=f)
+    d = ImageDraw.Draw(end); f = font(40); t = 'KING WINGS TRAVEL · Almaty'; w = d.textlength(t, font=f)
     d.text(((W - w) / 2, 1330), t, font=f, fill=(255, 255, 255, 235), stroke_width=4, stroke_fill=(0, 0, 0, 200))
     ov_end = prep(end)
     white = np.full((H, W, 3), 255, np.uint8)
