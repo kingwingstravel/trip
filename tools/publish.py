@@ -52,7 +52,13 @@ ROLE_JS=('<script>(function(){var c="'+code+'",N='+json.dumps(RN,ensure_ascii=Fa
  'icons:[{src:b+"icon-192-"+r+".png",sizes:"192x192",type:"image/png"},{src:b+"icon-512-"+r+".png",sizes:"512x512",type:"image/png"}]});'
  'if(e&&j===J0)return;var h=URL.createObjectURL(new Blob([j],{type:"application/manifest+json"}));'
  'if(!e){e=document.createElement("link");e.rel="manifest";document.head.appendChild(e)}e.href=h;if(B)try{URL.revokeObjectURL(B)}catch(_){}B=h;J0=j}catch(_){}}'
- 'window.kwRoleIcon=function(u){var r=k();if(u)try{var pn=localStorage.getItem("kw_pin_"+c),sc=JSON.parse(localStorage.getItem("kw_"+c+"_sc")||\'""\');var lg=JSON.parse(localStorage.getItem("kw_"+c+"_lang")||\'""\');/* 10.12.2026 владелец: PIN и коды НИКОГДА не в адресе */history.replaceState(null,"",location.pathname+(lg?"?l="+encodeURIComponent(lg):""))}catch(e){}L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");if(I)M(r);else if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};kwRoleIcon()})()</script>')
+ # 31.12.2026 владелец: значок гида открывался через PIN и как турист — iPhone не берёт manifest из телефона (blob). Теперь на iPhone manifest нет вовсе,
+ # а вход (p, s/m, l) стоит в адресе ТОЛЬКО пока открыта подсказка «На экран Домой» (banner.html → kwIconUrl) — iPhone кладёт в значок адрес страницы.
+ 'window.kwRoleIcon=function(u){var r=k();if(u)try{var E=encodeURIComponent,pn=localStorage.getItem("kw_pin_"+c),g=function(x,d){try{var v=JSON.parse(localStorage.getItem("kw_"+c+"_"+x)||"null");return v==null?d:v}catch(_){return d}},sc=g("sc",""),lg=g("lang",""),me=g("me",[]),q="";'
+ 'if(window.__kwIc&&pn){q="?p="+E(pn);if(r!=="t"&&sc)q+="&s="+E(sc);else if(me&&me.length)q+="&m="+E(me.join(","));if(lg)q+="&l="+E(lg)}else if(lg)q="?l="+E(lg);'
+ '/* 10.12.2026 владелец: в обычное время PIN и кодов в адресе нет */history.replaceState(null,"",location.pathname+q)}catch(e){}L("apple-touch-icon","icon-192-"+r+".png");L("icon","icon-192-"+r+".png");'
+ 'if(I){var e0=document.querySelector(\'link[rel="manifest"]\');if(e0)e0.remove()}else if(document.querySelector(\'link[rel="manifest"]\'))L("manifest","manifest-"+r+".webmanifest");var m=document.querySelector(\'meta[name="apple-mobile-web-app-title"]\');if(m)m.content=N[r]};'
+ 'window.kwIconUrl=function(on){window.__kwIc=!!on;kwRoleIcon(1)};kwRoleIcon()})()</script>')
 inj=inj+ROLE_JS
 # 09.12.2026: превью ссылки в WhatsApp/Telegram — og.jpg + теги (только открытое: тур, даты, страны, логотип)
 import ogcard

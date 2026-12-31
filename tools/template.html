@@ -346,7 +346,7 @@ function claim(confirm){
 }
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 /* 21.12.2026: на iPhone остаётся только manifest, собранный в телефоне (blob:) — в нём вход для значка «Домой», см. publish.py */if(IOS)document.querySelectorAll('link[rel="manifest"]:not([href^="blob:"])').forEach(x=>x.remove());
-function syncUrl(){/* 10.12.2026 владелец: PIN и коды НИКОГДА не в адресе (ссылку могут переслать конкурентам). Только язык и «кто я». */if(!IOS)return;const q=new URLSearchParams();q.set("l",S.lang);if(!(typeof seeAll==="function"&&seeAll())&&typeof meIds==="function"){const m=meIds();if(m&&m.length)q.set("m",m.join(","))}try{history.replaceState(null,"",location.pathname+"?"+q.toString())}catch(e){}}
+function syncUrl(){/* 10.12.2026 владелец: PIN и коды НИКОГДА не в адресе (ссылку могут переслать конкурентам). Только язык и «кто я». */if(!IOS)return;if(window.__kwIc)return;/* 31.12: пока открыта подсказка «На экран Домой», адрес держит вход для значка */const q=new URLSearchParams();q.set("l",S.lang);if(!(typeof seeAll==="function"&&seeAll())&&typeof meIds==="function"){const m=meIds();if(m&&m.length)q.set("m",m.join(","))}try{history.replaceState(null,"",location.pathname+"?"+q.toString())}catch(e){}}
 /* ---- 📷 Фото группы: гид добавляет (режим гида), туристы смотрят и сохраняют. Фото лежат у бота на Диске, страница грузит их только когда их открывают ---- */
 const PH={items:null,staff:false,busy:false,shown:24,thumbs:{},fulls:{},ready:{},up:"",cur:0,delArm:0};
 function phKey(){let k="";try{k=localStorage.getItem("kw_pin_"+G.code)||""}catch(e){}return k}

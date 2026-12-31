@@ -99,8 +99,11 @@
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,function(){prompt("",u)});else prompt("",u)});return true}
   return false; // desktop without install support: nothing to show
  }
- function show(){if(!fill())return;pill.style.display="none";box.style.display="block"}
- function hide(){box.style.display="none";arrow.style.display="none"}
+ // 31.12.2026: iPhone кладёт в значок «Домой» адрес страницы. Пока подсказка открыта, в адресе стоит вход (PIN, код команды/партнёра или имя туриста) —
+ // значок открывается сразу в своей роли, без PIN и кода. Закрыли подсказку или прошло 3 минуты — адрес снова чистый.
+ var icT=null;function icon(on){try{if(window.kwIconUrl)kwIconUrl(on)}catch(e){}}
+ function show(){if(!fill())return;pill.style.display="none";box.style.display="block";if(ios&&(safari||crios)){icon(1);clearTimeout(icT);icT=setTimeout(function(){hide();pill.style.display="block"},180000)}}
+ function hide(){box.style.display="none";arrow.style.display="none";clearTimeout(icT);icon(0)}
  later.onclick=function(){hide();ls_(NK,String((+lg_(NK)||0)+1));pill.style.display="block"};
  pill.onclick=show;
 
