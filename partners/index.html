@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Partner page | King Wings Travel DMC</title>
+<meta name="description" content="Partner page of King Wings Travel DMC. Enter your personal code.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F0F6FF;color:#252E56;font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5}
+header{background:#1C2642;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}header b{display:block;color:#fff;letter-spacing:.08em;font-size:17px}header span{font-size:11.5px;letter-spacing:.2em;color:#4EB1C1}
+header button{background:none;border:1px solid #56608A;color:#DCE6F7;border-radius:9px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:26px 18px 60px}h1{margin:0 0 6px;font-size:29px;line-height:1.15}.lead{margin:0 0 20px;font-size:16.5px;color:#3B4470}
+.card{background:#fff;border-radius:14px;padding:18px;margin:0 0 16px}h2{margin:0 0 4px;font-size:19px}.mut{color:#56608A;font-size:14.5px}
+input[type=text],input[type=email],input[type=tel]{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid #9FB1D1;border-radius:10px;font:inherit;color:#252E56;background:#fff}
+#pin{font-size:22px;letter-spacing:.2em;text-transform:uppercase;text-align:center;font-weight:700}
+:focus-visible{outline:3px solid #E9B13F;outline-offset:2px}
+.go{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:#E9B13F;color:#1C2642;font:inherit;font-weight:700;font-size:17px;cursor:pointer;margin-top:12px;text-align:center;text-decoration:none;padding:13px}
+.go.w{background:#fff;border:1.5px solid #9FB1D1;font-weight:600}.go:disabled{opacity:.6}
+.seg{display:flex;background:#DDE5F3;border-radius:12px;padding:4px;margin:0 0 10px;gap:4px}.seg button{flex:1;border:0;background:none;padding:11px 4px;border-radius:9px;font:inherit;font-weight:600;color:#56608A;cursor:pointer;min-height:44px}.seg button.on{background:#fff;color:#1C2642;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.step{display:flex;align-items:center;gap:10px;margin:6px 0 2px}.step button{width:52px;height:52px;border-radius:12px;border:1.5px solid #9FB1D1;background:#fff;font-size:26px;font-weight:700;color:#1C2642;cursor:pointer}.step b{flex:1;text-align:center;font-size:24px}
+.price{background:#1C2642;color:#fff;border-radius:14px;padding:18px;margin:14px 0 0;position:relative;overflow:hidden;-webkit-user-select:none;user-select:none}.price small{color:#B9C7E3;font-size:14px;display:block}#plabel{padding-top:14px}.price b{font-size:44px;line-height:1.1;display:block;margin:2px 0}.price em{font-style:normal;color:#E9B13F;font-weight:600}
+.wm{position:absolute;right:12px;top:8px;font-size:11px;color:#56608A;letter-spacing:.04em}
+ol.days{margin:8px 0 0;padding:0;list-style:none}ol.days li{padding:9px 0;border-bottom:1px solid #EEF2F9}ol.days li:last-child{border:0}ol.days b{color:#2667A8}
+ul{margin:6px 0 0;padding-left:20px}li{margin:3px 0}.note{background:#FFF8E6;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:15px}
+.err{background:#FBE1E1;color:#7A1212;border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:600}
+label.l{display:block;font-weight:600;margin:10px 0 4px;font-size:15px}.ok{background:#E3F5EC;color:#16693A;border-radius:12px;padding:14px;font-weight:600}
+footer{text-align:center;color:#56608A;font-size:13.5px;padding:0 18px 30px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div><b>KING WINGS</b><span>TRAVEL DMC · PARTNER PAGE</span></div><button id="out" hidden>Sign out</button></header>
+<main>
+<section id="gate">
+ <h1>Partner page</h1>
+ <p class="lead">Ready Almaty packages with net prices for travel agents. Enter the personal code from our message.</p>
+ <div class="card">
+  <label class="l" for="pin">Your personal code</label>
+  <input type="text" id="pin" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KW7RX2">
+  <button class="go" id="enter">Show my prices</button>
+  <p class="err" id="gerr" role="alert" hidden></p>
+  <p class="mut" style="margin:12px 0 0">No code yet? Write to us: partnerships@kingwingstravel-dmc.com or WhatsApp +7 778 313 8201.</p>
+ </div>
+</section>
+
+<section id="cab" hidden>
+ <h1 id="ttl">Almaty packages</h1>
+ <p class="lead" id="who"></p>
+ <div class="seg" id="season" hidden><button data-x="w" class="on">Winter</button><button data-x="s">Summer</button></div>
+ <div class="seg" id="days"><button data-x="4" class="on">4 days</button><button data-x="5">5 days</button><button data-x="6">6 days</button></div>
+
+ <div class="card">
+  <h2>Your price</h2><p class="mut" style="margin:0 0 10px">Choose the number of guests and the hotel. Net price per person, twin sharing.</p>
+  <div class="step"><button id="minus" aria-label="Fewer guests">−</button><b><span id="n">10</span> guests</b><button id="plus" aria-label="More guests">+</button></div>
+  <p class="mut" id="veh" style="margin:0 0 12px;text-align:center"></p>
+  <div class="seg" id="hotel"></div>
+  <div class="price"><small id="plabel"></small><b><span id="pp"></span> <em>USD</em></b><small>per person · group total <span id="tot"></span> USD</small><span class="wm" id="wm"></span></div>
+  <p class="mut" style="margin:10px 0 0">For more than 40 guests or single rooms, please use «Request a customized tour».</p>
+ </div>
+
+ <div class="card"><h2 id="pname"></h2><p class="mut" id="psub" style="margin:0"></p><ol class="days" id="plan"></ol></div>
+ <div class="card"><h2>Included</h2><ul id="inc"></ul><h2 style="margin-top:14px">Not included</h2><ul id="exc"></ul><div class="note" id="notes"></div></div>
+ <div class="card" id="optc" hidden><h2>Optional</h2><ul id="opt"></ul></div>
+
+ <button class="go" id="book">Book this package</button>
+ <a class="go w" id="custom" href="../request/">Request a customized tour</a>
+
+ <div class="card" id="bform" hidden style="margin-top:16px">
+  <h2>Booking request</h2><p class="mut" id="bsum" style="margin:0 0 6px"></p>
+  <label class="l" for="b1">Your name</label><input type="text" id="b1" maxlength="80" autocomplete="name">
+  <label class="l" for="b2">Email</label><input type="email" id="b2" maxlength="120" autocomplete="email">
+  <label class="l" for="b3">WhatsApp</label><input type="tel" id="b3" maxlength="40" autocomplete="tel">
+  <label class="l" for="b4">Travel dates or month</label><input type="text" id="b4" maxlength="40" placeholder="e.g. 14–18 March 2027">
+  <button class="go" id="bsend">Send booking request</button>
+  <p class="err" id="berr" role="alert" hidden></p>
+ </div>
+ <p class="ok" id="bok" hidden>Thank you. Your booking request is sent. We will confirm and send the invoice within 24 hours.</p>
+</section>
+</main>
+<footer>King Wings Travel DMC · Almaty, Kazakhstan · Prices are confidential and personal to your agency.</footer>
+<script>
+/* Кабинет агента King Wings (v1, 30.12.2026). В коде страницы ЦЕН НЕТ: их отдаёт скрипт «KW Цены по PIN» после проверки кода.
+   Какой прайс видит агент (Индия или арабские страны), решает его код, а не страница. */
+var API='https://script.google.com/macros/s/AKfycbyTRoxbw9rRlwUbWw06zlaZxLTizIoYfIYXwujAWFemXn_5wO6IukS6QlVaL-qjMa7x/exec';
+var CITY='Panfilov Park, Zenkov Cathedral, Green Bazaar, Republic Square, Astana Square';
+var LAST='Breakfast. Check-out by 12:00. Transfer to the airport 3 hours before the flight.';
+var P={
+ india:{name:'Almaty Snow & Shopping',sub:'Lunches and dinners included. Indian vegetarian, Indian non-vegetarian, Jain or Halal.',hotels:[['mp','Mildom Premium 3★'],['rc','Renion City 4★']],
+  days:{4:['Arrival, meet and transfer to the hotel, check-in from 14:00. Dinner.','09:30 Shymbulak mountain resort by cable car (snow), photo stop at Medeu. Lunch. Kok-Tobe hill by cable car. Dinner.','09:30 Almaty city tour by vehicle: '+CITY+'. Lunch. Shopping at a mall. Dinner.',LAST],
+   5:['Arrival, meet and transfer to the hotel, check-in from 14:00. Dinner.','09:30 Shymbulak mountain resort by cable car (snow), photo stop at Medeu. Lunch. Kok-Tobe hill by cable car. Dinner.','09:30 Almaty city tour by vehicle: '+CITY+'. Lunch. Shopping at a mall. Dinner.','09:30 Alma-Arasan gorge and the hot spring area. Optional: Tau SPA, pay on the spot. Lunch. Free time. Dinner.',LAST],
+   6:['Arrival, meet and transfer to the hotel, check-in from 14:00. Dinner.','09:30 Shymbulak mountain resort by cable car (snow), photo stop at Medeu. Lunch. Kok-Tobe hill by cable car. Dinner.','09:30 Almaty city tour by vehicle: '+CITY+'. Lunch. Shopping at a mall. Dinner.','09:30 Alma-Arasan gorge and the hot spring area. Optional: Tau SPA, pay on the spot. Lunch. Free time. Dinner.','Shopping and leisure day with vehicle and guide in the city. Central Park if time allows. Lunch. Dinner.',LAST]},
+  inc:['Hotel with breakfast, twin sharing','Airport transfers','Vehicle and English-speaking guide as per programme','Lunches and dinners as listed','Shymbulak and Kok-Tobe cable car tickets','National park fee','1 bottle of water per guest per day'],
+  exc:['Flights and visa','Casino trip (optional)','Tau SPA entrance','Tips','Early check-in and late check-out'],
+  note:function(o){return '<b>Night flights.</b> Hotel check-in is from 14:00. If your flight lands at night or early morning, the room is not ready on arrival. To have the room from arrival, add one extra night: USD '+o.nightMp+' per room at Mildom Premium, USD '+o.nightRc+' per room at Renion City.<br><br>Price is based on 1 suitcase (up to 23 kg) and 1 cabin bag per guest.'},
+  opt:function(o){return ['Casino evening instead of the day programme, vehicle waits 3 hours: USD '+o.casinoIn+' per vehicle (coach USD '+o.casinoInBus+').','Casino evening after the day programme, as a separate trip, vehicle waits 3 hours: USD '+o.casinoCar+' car or minivan, USD '+o.casinoHi+' Hiace, USD '+o.casinoSp+' Sprinter, USD '+o.casinoBus+' coach.']}},
+ arab:{hotels:[['rc','Renion City'],['kp','Kazzhol Park'],['ra','Resident Hotel Abay']],
+  w:{name:'Almaty Snow & City',sub:'One place a day, no walking routes, free time every afternoon.',days:{
+   4:['Arrival, meet and transfer to the hotel. Your room is ready on arrival.','09:30 Shymbulak mountain resort by cable car (snow). Then free time with the vehicle in the city.','09:30 Almaty city tour by vehicle with short photo stops: '+CITY+'. Shopping at a mall.',LAST],
+   5:['Arrival, meet and transfer to the hotel. Your room is ready on arrival.','09:30 Shymbulak mountain resort by cable car (snow). Then free time with the vehicle in the city.','09:30 Almaty city tour by vehicle with short photo stops: '+CITY+'. Shopping at a mall.','09:30 Alma-Arasan gorge and the hot spring area. Optional: Tau SPA. Free time.',LAST],
+   6:['Arrival, meet and transfer to the hotel. Your room is ready on arrival.','09:30 Shymbulak mountain resort by cable car (snow). Then free time with the vehicle in the city.','09:30 Almaty city tour by vehicle with short photo stops: '+CITY+'. Shopping at a mall.','09:30 Alma-Arasan gorge and the hot spring area. Optional: Tau SPA. Free time.','Free day with vehicle and guide in the city.',LAST]}},
+  s:{name:'Almaty Lakes & Farms',sub:'Water, lakes and trout farms. One place a day, no walking routes.',days:{
+   4:['Arrival, meet and transfer to the hotel. Your room is ready on arrival.','09:30 Issyk Lake and the trout farm. Fishing and fish lunch at own expense. Return to the hotel.','09:30 Shymbulak by cable car. Shopping at a mall.',LAST],
+   5:['Arrival, meet and transfer to the hotel. Your room is ready on arrival.','09:30 Issyk Lake and the trout farm. Fishing and fish lunch at own expense. Return to the hotel.','09:30 Shymbulak by cable car. Shopping at a mall.','09:30 Trout farm in Zhandosov village or the hippodrome. Free time.',LAST],
+   6:['Arrival, meet and transfer to the hotel. Your room is ready on arrival.','09:30 Issyk Lake and the trout farm. Fishing and fish lunch at own expense. Return to the hotel.','09:30 Shymbulak by cable car. Shopping at a mall.','09:30 Trout farm in Zhandosov village or the hippodrome. Free time.','09:30 Alma-Arasan gorge and the hot spring area. Optional: Tau SPA.',LAST]}},
+  inc:['Hotel with breakfast, twin sharing','Early check-in: your room is ready when you arrive, also at night','Airport transfers','Vehicle and English-speaking guide as per programme','National park fee','1 bottle of water per guest per day'],
+  exc:['Lunches and dinners','Cable car tickets and all entrance tickets: guests pay on the spot','Tau SPA','Flights and visa','Tips','Late check-out'],
+  note:function(){return 'Price is based on 1 suitcase (up to 23 kg) and 1 cabin bag per guest. If your group has more luggage, tell us and we will arrange the right vehicle.'}}};
+var ERR={bad:'This code is not valid. Please check it.',off:'This code is switched off. Please ask King Wings for a new one.',expired:'This code has expired. Please ask King Wings for a new one.',locked:'Too many attempts. Please try again in 15 minutes.',net:'No connection. Please try again.',none:'Prices are being updated. Please try again later or write to us.'};
+var $=function(i){return document.getElementById(i)},D=null,S={n:10,d:4,se:'w',h:''},dev;
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+dev=ls('kw_dev');if(!dev){dev=Math.random().toString(36).slice(2,14);ls('kw_dev',dev)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function gerr(k){var e=$('gerr');e.textContent=ERR[k]||ERR.net;e.hidden=false}
+function enter(pin,quiet){pin=String(pin||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(pin.length<4){if(!quiet)gerr('bad');return}
+ var b=$('enter');b.disabled=true;b.textContent='Checking…';$('gerr').hidden=true;
+ fetch(API+'?act=cab&pin='+encodeURIComponent(pin)+'&d='+dev).then(function(r){return r.json()}).then(function(j){b.disabled=false;b.textContent='Show my prices';
+  if(!j||!j.ok){ls('kw_cab',null);if(!quiet||(j&&j.err!=='bad'))gerr(j&&j.err||'net');return}
+  if(!j.prices||!j.prices.m){gerr('none');return}
+  D=j;ls('kw_cab',pin);open_()}).catch(function(){b.disabled=false;b.textContent='Show my prices';if(!quiet)gerr('net')})}
+function pack(){return D.prices.m==='india'?P.india:P.arab[S.se]}
+function grid(){var p=D.prices;return p.m==='india'?p.d:p[S.se]}
+function open_(){var m=D.prices.m,H=(m==='india'?P.india:P.arab).hotels;$('gate').hidden=true;$('cab').hidden=false;$('out').hidden=false;
+ $('who').textContent='Net prices for '+D.agent+'. Almaty, Kazakhstan.';$('season').hidden=m!=='arab';
+ if(m==='arab'){var mo=new Date().getMonth();S.se=(mo>=4&&mo<=8)?'s':'w'}
+ S.h=H[0][0];$('hotel').innerHTML=H.map(function(x){return '<button data-x="'+x[0]+'">'+esc(x[1])+'</button>'}).join('');
+ $('wm').textContent=D.agent+' · '+D.pin;draw();window.scrollTo(0,0)}
+function draw(){var m=D.prices.m,pk=pack(),g=grid()[S.d]||{},from=D.prices.from||2,arr=g[S.h]||[],pp=arr[S.n-from],o=D.prices.opt||{},base=m==='india'?P.india:P.arab;
+ [['season',S.se],['days',String(S.d)],['hotel',S.h]].forEach(function(x){[].forEach.call($(x[0]).querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.x===x[1])})});
+ $('n').textContent=S.n;$('veh').textContent=S.n<=6?'Private car or minivan with a guide-driver':S.n<=10?'Toyota Hiace with driver and guide':S.n<=20?'Mercedes Sprinter with driver and guide':'Coach with driver and guide';
+ var hn=base.hotels.filter(function(x){return x[0]===S.h})[0][1];
+ $('plabel').textContent=pk.name+' · '+S.d+' days · '+hn+' · '+S.n+' guests';
+ $('pp').textContent=pp?pp:'—';$('tot').textContent=pp?String(pp*S.n).replace(/\B(?=(\d{3})+(?!\d))/g,','):'—';
+ $('ttl').textContent=pk.name;$('pname').textContent=pk.name+', '+S.d+' days';$('psub').textContent=pk.sub+(m==='arab'?' '+S.d+' hotel nights: early check-in is included.':' '+(S.d-1)+' hotel nights.');
+ $('plan').innerHTML=pk.days[S.d].map(function(t,i){return '<li><b>Day '+(i+1)+'.</b> '+esc(t)+'</li>'}).join('');
+ $('inc').innerHTML=base.inc.map(function(t){return '<li>'+esc(t)+'</li>'}).join('');$('exc').innerHTML=base.exc.map(function(t){return '<li>'+esc(t)+'</li>'}).join('');
+ $('notes').innerHTML=base.note(o);
+ if(base.opt){$('optc').hidden=false;$('opt').innerHTML=base.opt(o).map(function(t){return '<li>'+esc(t)+'</li>'}).join('')}else $('optc').hidden=true;
+ $('bsum').textContent=$('plabel').textContent+' · USD '+(pp||'—')+' per person';$('book').disabled=!pp}
+function seg(id,fn){$(id).addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fn(b.dataset.x);draw()})}
+seg('season',function(x){S.se=x});seg('days',function(x){S.d=+x});seg('hotel',function(x){S.h=x});
+$('minus').onclick=function(){if(S.n>2){S.n--;draw()}};$('plus').onclick=function(){if(S.n<40){S.n++;draw()}};
+$('enter').onclick=function(){enter($('pin').value)};$('pin').addEventListener('keydown',function(e){if(e.key==='Enter')enter($('pin').value)});
+$('out').onclick=function(){ls('kw_cab',null);D=null;$('cab').hidden=true;$('gate').hidden=false;$('out').hidden=true;$('pin').value='';$('bform').hidden=true;$('bok').hidden=true};
+$('book').onclick=function(){$('bform').hidden=false;$('bok').hidden=true;$('b1').focus();$('bform').scrollIntoView({behavior:'smooth',block:'start'})};
+$('bsend').onclick=function(){var v=[$('b1').value.trim(),$('b2').value.trim(),$('b3').value.trim(),$('b4').value.trim()],e=$('berr');e.hidden=true;
+ if(!v[0]||!v[3]||(!v[1]&&!v[2])){e.textContent='Please write your name, the travel dates, and an email or WhatsApp number.';e.hidden=false;return}
+ if(v[1]&&!/^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test(v[1])){e.textContent='This email does not look right. Please check it.';e.hidden=false;return}
+ var pk=pack(),pp=(grid()[S.d][S.h]||[])[S.n-(D.prices.from||2)]||0,slug='almaty-'+D.prices.m+(D.prices.m==='arab'?'-'+S.se:'')+'-'+S.d+'d';
+ var q={act:'book',pin:D.pin,p:slug,t:pk.name+' '+S.d+' days · '+S.h,n:S.n,h:S.h,m:D.prices.m==='india'?'fb':'bo',pp:pp,ag:D.agent,nm:v[0],em:v[1],wa:v[2],mo:v[3],l:'en',d:dev};
+ try{fetch(API+'?'+Object.keys(q).map(function(k){return k+'='+encodeURIComponent(q[k])}).join('&'),{mode:'no-cors',keepalive:true})}catch(x){}
+ $('bform').hidden=true;$('bok').hidden=false;$('bok').scrollIntoView({behavior:'smooth',block:'center'})};
+/* цены гаснут, когда страницу сворачивают или уводят с экрана: меньше шансов, что их снимут с чужого телефона */
+document.addEventListener('visibilitychange',function(){var p=document.querySelector('.price');if(p)p.style.filter=document.hidden?'blur(14px)':''});
+var saved=ls('kw_cab');if(saved){$('pin').value=saved;enter(saved,true)}
+</script>
+</body>
+</html>
