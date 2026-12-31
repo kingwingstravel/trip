@@ -1,0 +1,88 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><title>King Wings Travel · цены партнёра</title>
+<link rel="icon" href="../logo.png">
+<style>
+:root{--navy:#1a1f47;--teal:#2f8fa8;--bg:#f4f6fa;--line:#e2e7f0;--ok:#1b8a4b;--mut:#6b7390;--yel:#fff6d6;--red:#b3261e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1c2140}
+header{background:var(--navy);color:#fff;padding:16px 16px 14px}
+header small{opacity:.7;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+header h1{margin:2px 0 10px;font-size:22px}
+.bar{height:8px;background:rgba(255,255,255,.2);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:#5fd08f;width:0;transition:width .3s}
+.cnt{font-size:13px;margin-top:6px;opacity:.9}
+.how{margin:12px 12px 0;background:var(--yel);border-radius:12px;padding:10px 12px;font-size:14px}
+.msg{margin:40px 16px;text-align:center;color:var(--mut)}.msg b{display:block;color:var(--navy);font-size:18px;margin-bottom:6px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:12px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font:inherit;font-size:14px;color:var(--navy);white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+nav button b{font-weight:600;opacity:.6;margin-left:4px}
+main{padding:0 12px 96px;max-width:760px;margin:0 auto}
+.city{margin:16px 4px 6px;font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+.row{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.row.done{border-color:#bfe5cd}.row.err{border-color:var(--red)}
+.hd{display:flex;align-items:center;gap:10px;padding:13px 12px;cursor:pointer;width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #cfd6e4;display:grid;place-items:center;font-size:13px;color:#fff}
+.done .dot{background:var(--ok);border-color:var(--ok)}
+.nm{flex:1;font-weight:600;font-size:15px;min-width:0;overflow-wrap:anywhere}.nm span{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.sum{font-size:13px;color:var(--ok);font-weight:600;white-space:nowrap}
+.chev{color:#9aa3bb;transition:transform .2s}.open .chev{transform:rotate(90deg)}
+.bd{display:none;padding:2px 12px 14px;border-top:1px solid var(--line);background:#fafbfe}.open .bd{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+label{font-size:12px;color:var(--mut);display:block}
+input,textarea,select{width:100%;margin-top:3px;border:1px solid #cfd6e4;border-radius:9px;padding:10px;font:inherit;background:#fff;color:inherit}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+textarea{min-height:44px;resize:vertical}.full{grid-column:1/-1}
+.add{width:100%;border:1.5px dashed #b9c2d6;background:none;border-radius:12px;padding:13px;color:var(--navy);font:inherit;margin-top:6px;cursor:pointer}
+.newf{background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 12px 14px;margin-top:8px}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:13px 22px;font:inherit;font-weight:600;cursor:pointer}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:10px;align-items:center}
+footer span{flex:1;font-size:13px;color:var(--mut)}footer span.bad{color:var(--red);font-weight:600}
+[hidden]{display:none!important}
+</style></head><body>
+<header><small>King Wings Travel · цены партнёра</small><h1 id="h">Загрузка…</h1><div class="bar"><i id="pb"></i></div><div class="cnt" id="pc"></div></header>
+<div class="how" id="how" hidden>Нажмите на строку и впишите цену нетто. Что не знаете — оставьте пустым. Всё сохраняется само, к странице можно вернуться по этой же ссылке.</div>
+<div class="msg" id="msg"><b>Открываю список…</b>Несколько секунд.</div>
+<nav id="nav" hidden></nav><main id="m"></main>
+<footer id="ft" hidden><span id="sv">Сохранено</span><button class="btn" id="send">Готово</button></footer>
+<script>
+var API='https://script.google.com/macros/s/AKfycbyTRoxbw9rRlwUbWw06zlaZxLTizIoYfIYXwujAWFemXn_5wO6IukS6QlVaL-qjMa7x/exec';
+var K=(new URLSearchParams(location.search).get('k')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),D=null,cur=0,Q=[],busy=false,timers={};
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function vals(r){return r.x||(r.x=['','','','','','',''])}
+function filled(r){return vals(r).some(function(v){return v!==''&&v!=null})}
+function sum(r){var a=vals(r).filter(function(v){return v!==''&&v!=null});return a.length?a.slice(0,2).join(' / ')+(a.length>2?' …':''):''}
+function say(t,d){$('#msg').hidden=false;$('#msg').innerHTML='<b>'+esc(t)+'</b>'+esc(d||'')}
+function stat(){var t=0,f=0;D.secs.forEach(function(s){s.r.forEach(function(r){t++;if(filled(r))f++})});
+ $('#pb').style.width=(t?100*f/t:0)+'%';$('#pc').textContent='Заполнено '+f+' из '+t;
+ $('#nav').innerHTML=D.secs.map(function(s,i){var n=s.r.filter(filled).length;return '<button class="'+(i==cur?'on':'')+'" data-s="'+i+'">'+esc(s.t)+'<b>'+n+'/'+s.r.length+'</b></button>'}).join('')}
+function rowHtml(s,r,i){var v=vals(r),h='<div class="row'+(filled(r)?' done':'')+'" data-i="'+i+'"><button type="button" class="hd"><span class="dot">'+(filled(r)?'✓':'')+'</span><span class="nm">'+esc(r.n)+'<span>'+esc(r.v)+' · за '+esc(r.u)+'</span></span><span class="sum">'+esc(sum(r))+'</span><span class="chev">›</span></button><div class="bd"><div class="grid">';
+ s.c.forEach(function(c,j){if(c)h+='<label>'+esc(c)+'<input data-j="'+j+'" value="'+esc(v[j])+'" placeholder="'+esc(r.v)+'" autocomplete="off"></label>'});
+ return h+'<label class="full">Комментарий (что включено, сезон, условия)<textarea data-j="m">'+esc(r.m)+'</textarea></label></div></div></div>'}
+function draw(){var s=D.secs[cur],h='',g=null;
+ s.r.forEach(function(r,i){if(r.g!==g){g=r.g;h+='<div class="city">'+esc(g)+'</div>'}h+=rowHtml(s,r,i)});
+ h+='<button type="button" class="add" id="add">+ Добавить свою позицию</button><div class="newf" id="newf" hidden><div class="grid"><label>Город / маршрут<input id="ng" maxlength="80"></label><label>Название<input id="nn" maxlength="160"></label><label>Валюта<select id="nc"><option>USD</option><option>KGS</option><option>UZS</option><option>TJS</option><option>TMT</option><option>EUR</option></select></label><label>За что цена<input id="nu" maxlength="30" placeholder="номер/ночь, день, чел."></label><div class="full"><button type="button" class="btn" id="nok">Добавить</button></div></div></div>';
+ $('#m').innerHTML=h;stat()}
+function setSv(){var el=$('#sv'),w=Q.length+(busy?1:0)+Object.keys(timers).length;el.className=window.failed?'bad':'';el.textContent=window.failed?'Нет связи. Повторю сам…':w?'Сохраняю…':'Сохранено'}
+function push(si,i){var r=D.secs[si].r[i],id=si+'.'+i;clearTimeout(timers[id]);timers[id]=setTimeout(function(){delete timers[id];Q=Q.filter(function(q){return q.id!==id});Q.push({id:id,si:si,i:i});pump()},900);setSv()}
+function pump(){if(busy||!Q.length){setSv();return}busy=true;var q=Q.shift(),s=D.secs[q.si],r=s.r[q.i],v=vals(r),u=API+'?act=rsave&k='+K+'&g='+encodeURIComponent(r.g)+'&n='+encodeURIComponent(r.n)+'&m='+encodeURIComponent(r.m||'');
+ v.forEach(function(x,j){u+='&v'+j+'='+encodeURIComponent(x==null?'':x)});if(r.nw)u+='&sec='+encodeURIComponent(s.t)+'&u='+encodeURIComponent(r.u)+'&cur='+encodeURIComponent(r.v);setSv();
+ fetch(u).then(function(x){return x.json()}).then(function(j){busy=false;if(!j.ok)throw 0;window.failed=false;pump()}).catch(function(){busy=false;window.failed=true;Q.unshift(q);setSv();setTimeout(pump,6000)})}
+document.addEventListener('click',function(e){var b=e.target.closest('nav button');if(b){cur=+b.dataset.s;draw();scrollTo(0,0);return}
+ var hd=e.target.closest('.hd');if(hd){hd.parentNode.classList.toggle('open');return}
+ if(e.target.id=='add'){$('#newf').hidden=false;$('#ng').focus();return}
+ if(e.target.id=='nok'){var g=$('#ng').value.trim(),n=$('#nn').value.trim();if(!g||!n){(g?$('#nn'):$('#ng')).focus();return}
+  var s=D.secs[cur];if(s.r.some(function(r){return r.g==g&&r.n==n})){$('#nn').focus();return}
+  s.r.push({g:g,n:n,u:$('#nu').value.trim()||'шт.',v:$('#nc').value,x:null,m:'',nw:1});draw();var rows=document.querySelectorAll('.row'),last=rows[rows.length-1];last.classList.add('open');last.scrollIntoView({block:'center'});push(cur,s.r.length-1);return}
+ if(e.target.id=='send'){Object.keys(timers).forEach(function(id){clearTimeout(timers[id]);delete timers[id];var p=id.split('.');Q.push({id:id,si:+p[0],i:+p[1]})});pump();$('#nav').hidden=true;$('#m').innerHTML='';$('#how').hidden=true;
+  say('Спасибо! Цены сохранены.','Дополнить или исправить можно в любое время по этой же ссылке.');$('#send').textContent='Вернуться';$('#send').id='back';return}
+ if(e.target.id=='back'){$('#msg').hidden=true;$('#nav').hidden=false;$('#how').hidden=false;e.target.textContent='Готово';e.target.id='send';draw()}});
+document.addEventListener('input',function(e){var el=e.target.closest('.row');if(!el)return;var i=+el.dataset.i,r=D.secs[cur].r[i],j=e.target.dataset.j;
+ if(j=='m')r.m=e.target.value.trim();else vals(r)[+j]=e.target.value.trim();
+ el.classList.toggle('done',filled(r));el.querySelector('.dot').textContent=filled(r)?'✓':'';el.querySelector('.sum').textContent=sum(r);stat();push(cur,i)});
+window.addEventListener('beforeunload',function(e){if(Q.length||busy||Object.keys(timers).length){e.preventDefault();e.returnValue=''}});
+if(K.length<8){$('#h').textContent='Цены партнёра';say('Ссылка неполная','Откройте ссылку целиком, как её прислал King Wings Travel.')}
+else fetch(API+'?act=rates&k='+K).then(function(r){return r.json()}).then(function(j){if(!j.ok){$('#h').textContent='Цены партнёра';say('Ссылка не работает','Попросите новую ссылку у King Wings Travel.');return}
+ D=j;D.secs.forEach(function(s){s.r.forEach(function(r){if(r.x)r.x=r.x.map(function(v){return v==null?'':v})})});$('#h').textContent=j.country;$('#msg').hidden=true;$('#how').hidden=false;$('#nav').hidden=false;$('#ft').hidden=false;draw()})
+ .catch(function(){$('#h').textContent='Цены партнёра';say('Нет связи','Проверьте интернет и обновите страницу.')});
+</script></body></html>
