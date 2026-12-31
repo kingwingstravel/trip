@@ -361,6 +361,8 @@ var RULES = [
   'QUALITY BAR: the result must look exactly like the EXAMPLE (a finished guide of another group, approved by the owner): same level of detail, same style, every day full. Read EVERY file completely before answering — programs, rooming lists, tickets, hotel confirmations, «Вводные данные» (owner\'s notes in Russian), screenshots of messages.',
   'NEWEST INFORMATION WINS: if files disagree, take the newest (see "updated" date and dates inside the document); folders named «Initial Info», «old» hold older versions. A hotel confirmation beats the program; a later agent message beats both.',
   'WHOLE ROUTE: one item per calendar day, from the day the group leaves home / arrives in Central Asia until the flight home — all countries, not only Kazakhstan. date_from/date_to dd.mm.yyyy, days[].date dd.mm. countries: e.g. "Uzbekistan 26–27.11, Kyrgyzstan 27–29.11, Kazakhstan 29.11–01.12".',
+  'group: SHORT name of the group for the tourists, max 40 characters: route or family/leader name, e.g. "Almaty & Kolsai Family", "Kazakhstan & Uzbekistan 7 Pax". NEVER the guest count with rooms, never the agent name.',
+  'date_from / date_to ALWAYS as dd.mm.yyyy with the full year (e.g. 31.12.2026, 07.01.2027). days[].date as dd.mm. The first item of days must be exactly date_from, the last exactly date_to, one item per calendar day, no gaps and no repeats.',
   'guests: count, rooms and origin, e.g. "11 guests: 10 adults + tour leader (6 rooms: 1 SGL, 2 TWN, 3 DBL), Singapore". Infants up to 2 years are not counted: "6 adults + 1 infant (2 y.)".',
   'leader: tour leader name and phone if present. arrival/departure: "Airline FLIGHT · dd.mm.yyyy · HH:MM City (IATA) → City (IATA) HH:MM", every leg; several legs separated by "; ".',
   'hotels: every hotel with city and nights; for Kazakhstan hotels also the exact street address. booking: hotel booking numbers. guide / guide_phone / driver: names (and phone) per country/days if in the files.',
@@ -446,6 +448,9 @@ function fillOne_(folderId, partner, testFolderId) {
   }
   if (!parts.length) return 'файлы не прочитались';
   var d = gemini_(parts, langName, current);
+  // 31.12.2026: Gemini иногда отдаёт даты как «2026-12-31» или без года — дни недели января считались по прошлому году,
+  // а название группы — как состав («Indonesia — 5 guests: 4 adults …»). Приводим к одному виду до записи в таблицу.
+  fixDates_(d, new Date()); d.group = shortName_(d.group, gf.getName());
   // тур уже прошёл — ничего не создаём (28.11 автопилот сделал таблицы для июньских и октябрьских туров)
   var to = parseDate_(d.date_to), today = new Date(); today.setHours(0, 0, 0, 0);
   if (!testFolderId && to && to < today) { props.setProperty('fill_' + folderId, sig_(src)); return 'тур уже прошёл (' + d.date_to + ') — пропущено'; }
@@ -509,10 +514,74 @@ function fillOne_(folderId, partner, testFolderId) {
     used.map(function (f) { return '«' + f.getName() + '»'; }).join(', ') + '. Клеток: ' + did.length + '.' + (upd.length ? ' Обновлено по новым файлам: ' + upd.join(', ') + '.' : '') +
     (published && did.length ? ' Путеводитель уже опубликован — робот дописал только пустые клетки и «?»; остальное по новым файлам проверьте сами.' : '') +
     (miss.length ? ' Не хватает: ' + miss.join('; ') + '.' : '') + ' Проверьте всё; потом галочка «Опубликовать».';
+  if (!testFolderId) { try { tellOwner_(file, gf.getName(), created, miss, d); } catch (x) {} }
   var b24 = sh.getRange('B24'); b24.setValue((String(b24.getValue() || '') ? b24.getValue() + '\n' : '') + note);
   if (!testFolderId) props.setProperty('fill_' + folderId, sig_(src));
   if (!testFolderId) { try { props.setProperty('auto_' + file.getId(), JSON.stringify(auto)); } catch (x) {} }
   return (created ? 'создана таблица, ' : '') + 'заполнено клеток: ' + did.length + (miss.length ? ', не хватает: ' + miss.length : '') + ' · ' + file.getUrl();
+}
+
+/* 31.12.2026 — даты от Gemini в один вид «дд.мм.гггг».
+   Понимает: 31.12.2026 · 2026-12-31 · 31 Dec 2026 · 31.12 (без года). Без года: год тот, при котором дата ближе всего к сегодняшнему дню;
+   у date_to — год начала, а если месяц конца меньше месяца начала — следующий. Первый и последний день сверяются с днями (days). */
+function parseAny_(s) {
+  s = String(s || '').trim(); var m;
+  if ((m = s.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/))) return { d: +m[1], m: +m[2], y: +m[3] };
+  if ((m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))) return { d: +m[3], m: +m[2], y: +m[1] };
+  if ((m = s.match(/(\d{1,2})\s+([A-Za-zА-Яа-я]{3,})\.?\s*(\d{4})?/))) { var mi = monthIdx_(m[2]); if (mi >= 0) return { d: +m[1], m: mi + 1, y: m[3] ? +m[3] : 0 }; }
+  if ((m = s.match(/(\d{1,2})\.(\d{1,2})/))) return { d: +m[1], m: +m[2], y: 0 };
+  return null;
+}
+function fmtD_(o) { return ('0' + o.d).slice(-2) + '.' + ('0' + o.m).slice(-2) + '.' + o.y; }
+function fixDates_(d, now) {
+  var a = parseAny_(d.date_from), b = parseAny_(d.date_to), days = d.days || [];
+  var f = days.length ? parseAny_(days[0].date) : null, l = days.length ? parseAny_(days[days.length - 1].date) : null;
+  if (!a && f) a = { d: f.d, m: f.m, y: 0 };
+  if (!a) return d;
+  if (!a.y) {   // год не написан — ближайший к сегодня
+    var best = 0, bd = 1e18;
+    [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].forEach(function (y) {
+      var df = Math.abs(new Date(y, a.m - 1, a.d).getTime() - now.getTime()); if (df < bd) { bd = df; best = y; }
+    });
+    a.y = best;
+  }
+  if (f && (f.d !== a.d || f.m !== a.m)) {   // первый день в программе не совпал с началом — верим дням, если разница до 3 дней
+    var fy = (f.m < a.m && a.m - f.m > 6) ? a.y + 1 : (f.m > a.m && f.m - a.m > 6) ? a.y - 1 : a.y;
+    if (Math.abs(new Date(fy, f.m - 1, f.d) - new Date(a.y, a.m - 1, a.d)) <= 3 * 864e5) a = { d: f.d, m: f.m, y: fy };
+  }
+  if (!b && l) b = { d: l.d, m: l.m, y: 0 };
+  if (b) { if (!b.y || b.y < a.y) b.y = a.y + (b.m < a.m ? 1 : 0); d.date_to = fmtD_(b); }
+  d.date_from = fmtD_(a);
+  return d;
+}
+// короткое название группы; если Gemini поставил состав группы — берём название папки без дат
+function shortName_(n, folder) {
+  n = String(n || '').trim();
+  if (n && n.length <= 60 && !/\b(guests?|adults?|child(ren)?|infants?|tamu)\b|гост|взросл|:/i.test(n)) return n;
+  var f = String(folder || '').replace(/^\s*\d{1,2}(?:\s*[A-Za-zА-Яа-я]{3,9}\.?)?\s*[-–]\s*\d{1,2}\s*[A-Za-zА-Яа-я]{3,9}\.?\s*/, '')
+    .replace(/\s*\([^)]*\)/g, '').replace(/\s*\d+\s*rooms?\b/i, '').replace(/^[\s.·-]+|[\s.·-]+$/g, '');
+  return f || n.slice(0, 60) || String(folder || '');
+}
+/* 31.12.2026 (владелец): если в папке группы нет программы / рейсов / отелей — сообщение в бот, а не только строка в таблице.
+   Пишем строку в очередь бота (лист «Путеводитель» таблицы «Взаиморасчёты King Wings», Статус «Ждёт») — бот сам отправит администраторам.
+   Одно сообщение на один и тот же список «не хватает» (свойство miss_<id таблицы>), чтобы бот не засорялся. */
+function tellOwner_(file, folderName, created, miss, d) {
+  miss = (miss || []).slice(0, 8);
+  var noProg = !(d.days || []).length || (d.days || []).every(function (x) { return !String(x.plan || '').replace(/\?/g, '').trim(); });
+  if (!miss.length && !noProg) return 'нечего сообщать';
+  var props = PropertiesService.getScriptProperties(), key = 'miss_' + file.getId();
+  var sig = cellHash_((noProg ? 'P|' : '') + miss.join('|'));
+  if (props.getProperty(key) === sig) return 'уже сообщали';
+  var text = '🟡 Путеводитель «' + folderName + '»: ' + (created ? 'робот создал таблицу' : 'робот дочитал новые файлы') + '.\n' +
+    (noProg ? '❗ В папке группы нет программы по дням — путеводитель будет пустым. Положите программу в папку.\n' : '') +
+    (miss.length ? 'Не хватает:\n• ' + miss.join('\n• ') + '\n' : '') +
+    'Когда файлы появятся в папке группы, робот дочитает их сам в течение часа.';
+  var sh = SpreadsheetApp.openById(SETTLE_ID).getSheetByName('Путеводитель');
+  if (!sh) return 'нет листа очереди';
+  var last = sh.getLastRow(), n = last > 1 ? (parseInt(sh.getRange(last, 1).getDisplayValue(), 10) || last - 1) + 1 : 1;
+  sh.appendRow([String(n), Utilities.formatDate(new Date(), 'Asia/Almaty', 'dd.MM.yyyy HH:mm'), 'Путеводитель', folderName, 'Сообщение King Wings', text, file.getUrl(), 'Ждёт', '', '', '', 'автопилот: не хватает|' + file.getId()]);
+  props.setProperty(key, sig);
+  return 'сообщение в очереди';
 }
 
 /* Что робот делает с клеткой. cur — что в клетке сейчас, v — что прочитано из файлов, mark — отпечаток того, что робот сам

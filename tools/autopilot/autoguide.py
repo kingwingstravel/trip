@@ -179,19 +179,70 @@ def day_rows(g):
         elif rows: break
     return g[hdr], rows
 
-def dates_of(g, rows):
+WARN = set()
+def warn(msg):
+    if msg not in WARN: WARN.add(msg); log('ВНИМАНИЕ:', msg)
+
+def b7_range(b7):
+    """начало и конец тура из B7: «дд.мм.гггг – дд.мм.гггг» или «гггг-мм-дд – гггг-мм-дд» (так иногда пишет Gemini)"""
+    m = re.search(r'(\d{1,2})\.(\d{1,2})\.(\d{4})\s*[–—-]\s*(\d{1,2})\.(\d{1,2})\.(\d{4})', b7)
+    try:
+        if m: return datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1))), datetime.date(int(m.group(6)), int(m.group(5)), int(m.group(4)))
+        m = re.search(r'(\d{4})-(\d{1,2})-(\d{1,2})\s*[–—-]\s*(\d{4})-(\d{1,2})-(\d{1,2})', b7)
+        if m: return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3))), datetime.date(int(m.group(4)), int(m.group(5)), int(m.group(6)))
+    except ValueError: pass
+    return None, None
+
+def row_first(rows, near, y):
+    """Дата первого дня по колонке «Дата» («31.12 чт», «31.12.2026»), если все дни идут подряд. Иначе None.
+    Год: написан в клетке, либо ближайший к началу из B7 (near), либо y."""
+    dm = []
+    for r in rows:
+        m = re.match(r'\s*(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?', at(r, 1))
+        if not m: return None
+        dm.append((int(m.group(1)), int(m.group(2)), int(m.group(3)) if m.group(3) else None))
+    if not dm: return None
+    d0, m0, y0 = dm[0]
+    cands = []
+    for yy in ([y0] if y0 else ([near.year - 1, near.year, near.year + 1] if near else [y])):
+        try: cands.append(datetime.date(yy, m0, d0))
+        except ValueError: pass
+    if not cands: return None
+    first = min(cands, key=lambda c: abs((c - near).days)) if near else cands[0]
+    for k, (d, mth, _) in enumerate(dm):
+        e = first + datetime.timedelta(days=k)
+        if (e.day, e.month) != (d, mth): return None
+    return first
+
+def dates_of(g, rows, name=''):
     b7 = C(g, 'B7')
-    m = re.search(r'(\d{1,2})\.(\d{1,2})\.(\d{4})\s*[–-]\s*(\d{1,2})\.(\d{1,2})\.(\d{4})', b7)
+    a, _ = b7_range(b7)
     years = re.findall(r'20\d\d', b7 + ' ' + C(g, 'A1')) or [str(TODAY.year)]
     y = int(years[0])
-    if m:
-        a = datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
-    else:
-        mm = re.match(r'(\d{1,2})\.(\d{1,2})', at(rows[0], 1)) if rows else None
-        if not mm: return None, None, []
-        a = datetime.date(y, int(mm.group(2)), int(mm.group(1)))
+    # 31.12.2026: дни показываются по своим датам из колонки «Дата», а не «начало из B7 + номер дня».
+    # У группы KZ-UZ B7 начинался 30.12, первый день в таблице — 31.12: весь путеводитель был сдвинут на день.
+    first = row_first(rows, a, y)
+    if a and first and first != a:
+        if abs((first - a).days) <= 3:
+            warn(f'{name}: в B7 начало {a:%d.%m.%Y}, а первый день в таблице {first:%d.%m.%Y} — взял дату первого дня. Исправьте B7.')
+            a = first
+        else: warn(f'{name}: в B7 начало {a:%d.%m.%Y}, первый день в таблице {first:%d.%m.%Y} — слишком далеко, оставил B7. Проверьте даты.')
+    elif a and rows and not first and any(re.match(r'\s*\d{1,2}\.\d{1,2}', at(r, 1)) for r in rows):
+        warn(f'{name}: даты дней в таблице идут не подряд (пропуск или повтор дня) — дни показаны по порядку от {a:%d.%m.%Y}. Проверьте колонку «Дата».')
+    if not a:
+        if not first: return None, None, []
+        a = first
     ds = [a + datetime.timedelta(days=i) for i in range(len(rows))]
     return a, ds[-1] if ds else a, ds
+
+def short_name(a1, folder):
+    """Короткое название группы для туристов. Gemini иногда ставит в название состав группы
+    («Indonesia — 5 guests: 4 adults + 1 child … (3 rooms: 1 DBL») — тогда берём название папки группы без дат."""
+    n = re.sub(r'^.*?—\s*', '', a1 or '').split(',')[0].strip()
+    if n and len(n) <= 60 and not re.search(r'\b(guests?|adults?|child(ren)?|infants?|tamu)\b|гост|взросл|:', n, re.I): return n
+    f = re.sub(r'^\s*\d{1,2}(?:\s*[A-Za-zА-Яа-я]{3,9}\.?)?\s*[-–]\s*\d{1,2}\s*[A-Za-zА-Яа-я]{3,9}\.?\s*', '', folder or '')
+    f = re.sub(r'\s*\([^)]*\)', '', f); f = re.sub(r'\s*\d+\s*rooms?\b', '', f, flags=re.I).strip(' .·-')
+    return f or n[:60] or (folder or '')
 
 def guests_of(g):
     b5 = C(g, 'B5')
@@ -317,7 +368,7 @@ def build_group(grp):
     lang = LANG.get(low(C(g, 'B8')), 'en')
     hdr, rows = day_rows(g)
     if not rows: raise ValueError('нет дней (строка «День»)')
-    start, end, ds = dates_of(g, rows)
+    start, end, ds = dates_of(g, rows, grp.get('name', ''))
     if not start: raise ValueError('нет дат (B7)')
     home = 'kz'
     stays, hidx = parse_stays(rows, g, home)
@@ -364,7 +415,7 @@ def build_group(grp):
         if back and re.search(r'-?\d{1,2}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}|@-?\d|[?&]q=-?\d', back): d['back'] = back
         days.append(d); prev_city = city or prev_city
     G = {'lang': lang, 'langs': [lang, 'en'] if lang != 'en' else ['en'], 'start': start.isoformat(), 'countries': countries, 'home': home}
-    grp_name = re.sub(r'^.*?—\s*', '', C(g, 'A1')).split(',')[0].strip() or grp.get('folder', '')
+    grp_name = short_name(C(g, 'A1'), grp.get('folder', ''))   # 31.12.2026
     translate(need_txt(lang), lang)
     G['title'] = f'{txt("guide", lang)} · {grp_name} · {fmt_range(start, end)}'
     n = guests_of(g)
@@ -388,8 +439,8 @@ def build_group(grp):
     drs = []
     for e in re.split(r'\s*;\s*', C(g, 'B19') or ''):
         ph = PHONE.search(e)
-        t = re.sub(r'[\s—–\-·]+$', '', noq(re.sub(r'\+.*$', '', e)))
-        bits = [x.strip(' ·') for x in re.split(r'\s+·\s+', t) if x.strip(' ·')]
+        dtx = re.sub(r'[\s—–\-·]+$', '', noq(re.sub(r'\+.*$', '', e)))   # 31.12.2026: было «t» — затирало лист «Туристы», окно «Кто вы?» пропадало
+        bits = [x.strip(' ·') for x in re.split(r'\s+·\s+', dtx) if x.strip(' ·')]
         if not bits or re.search(r'только\s+гид', low(bits[0])): continue
         dr = {'name': bits[0]}
         if len(bits) > 1 and not PHONE.fullmatch(bits[1]): dr['car'] = bits[1]
@@ -567,7 +618,7 @@ def main():
         if ONLY and grp.get('id') != ONLY: continue
         if not tru(C(g, 'B23')): continue
         try:
-            hdr, rows = day_rows(g); start, end, ds = dates_of(g, rows)
+            hdr, rows = day_rows(g); start, end, ds = dates_of(g, rows, name)
         except Exception as e: log('-', name, ': даты не читаются', e); continue
         if not end or end < TODAY: continue
         b25 = C(g, 'B25')
