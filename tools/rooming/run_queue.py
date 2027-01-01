@@ -41,11 +41,23 @@ print('рилсов ждёт видео:', len(j.get('reels') or []), '' if 'ree
 for rj in j.get('reels') or []:
     res = {'op': 'rcr', 'k': K, 'j': rj.get('j', '')}
     try:
-        subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'opencv-python-headless', 'numpy', 'pillow>=10', 'imageio-ffmpeg'])
+        subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', 'opencv-python-headless', 'numpy', 'pillow>=10', 'imageio-ffmpeg', 'pillow-heif'])
         sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'reels'))
-        from render import render
-        out = os.path.join(tempfile.mkdtemp(), 'video.mp4')
-        info = render(rj, out)
+        from render import render, render_overlay, prepare_photo, prepare_clip, download_chunks
+        tmp = tempfile.mkdtemp(); out = os.path.join(tmp, 'video.mp4')
+        # 01.01.2027 (бот 4.159): кадры из папки Диска «Медиа для соцсетей» приходят ссылками (fid) — качаем кусками через бота
+        # (тот же путь rcr, j = file:<id>:<с>:<сколько>), приводим фото и видео с телефона к обычному виду.
+        overlay = rj.get('style') == 'overlay'
+        for i, ph in enumerate(rj.get('photos') or []):
+            if not ph.get('fid'): continue
+            raw = os.path.join(tmp, 'raw%02d' % i)
+            off = download_chunks(lambda jj: requests.post(BASE, data=json.dumps({'op': 'rcr', 'k': K, 'j': jj}), headers={'Content-Type': 'application/json'}, timeout=300).json(),
+                                  ph['fid'], int(ph.get('size') or 0), raw)
+            print('  скачал', ph.get('n'), off, 'байт')
+            if ph.get('video'): ph['path'] = prepare_clip(raw, os.path.join(tmp, 'c%02d.mp4' % i), seconds=90 if overlay else 20, audio=overlay)
+            else: ph['path'] = prepare_photo(raw, os.path.join(tmp, 'p%02d.jpg' % i))
+            os.remove(raw)
+        info = render_overlay(rj, out) if overlay else render(rj, out)
         res['b64'] = base64.b64encode(open(out, 'rb').read()).decode()
         print('reel ok', rj.get('j'), info)
     except Exception as e:

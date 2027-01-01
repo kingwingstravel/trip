@@ -7,6 +7,7 @@
     python tools/reels/render.py job.json out.mp4
 job = {"hook": "...", "lines": ["...", ...], "photos": [{"n": "01.jpg", "b64": "..."} или {"path": "..."}]}
 "style": "list" + ровно 3 строки в lines + минимум 4 кадра — формат «список»: кадр 1 — заголовок, кадры 2–4 — ответы 1, 2, 3, без концовки.
+"style": "overlay" — готовый ролик (один кадр-видео с "path"): только хук в начале и ник, монтаж и звук сохраняются (render_overlay).
 С 01.01.2027 ролик может быть и только из видео владельца (3–4 коротких видео, без фото): кадры с "video": true.
 """
 import base64, io, json, os, re, shutil, subprocess, sys
@@ -303,6 +304,66 @@ def render(job, out, kbps=3300):
     return {'seconds': round(total / FPS, 1), 'bytes': size, 'photos': n, 'hook': hook, 'lines': lines, 'style': 'list' if is_list else 'plain'}
 
 
+# ===== 01.01.2027: исходники с телефона (папка Диска «Медиа для соцсетей») и хук на готовый ролик =====
+def download_chunks(ask, fid, size, dst, chunk=6_000_000):
+    """Файл с Диска кусками. ask(j) → ответ бота на j = file:<id>:<с>:<сколько> ({ok, b64} или {ok: False, e})."""
+    off = 0
+    with open(dst, 'wb') as f:
+        while True:
+            rr = ask('file:%s:%d:%d' % (fid, off, chunk))
+            if not rr.get('ok'): raise ValueError('файл с Диска: %s' % (rr.get('e') or 'нет ответа'))
+            b = base64.b64decode(rr.get('b64') or '')
+            f.write(b); off += len(b)
+            if len(b) < chunk or (size and off >= size): break
+    if size and off != size: raise ValueError('файл с Диска скачан не полностью: %d из %d' % (off, size))
+    return off
+
+
+def prepare_photo(src, dst):
+    """Фото с телефона (HEIC, PNG, большой JPEG) → JPEG не шире 2400, с правильным поворотом."""
+    try:
+        import pillow_heif; pillow_heif.register_heif_opener()
+    except Exception: pass
+    im = ImageOps.exif_transpose(Image.open(src)).convert('RGB')
+    im.thumbnail((2400, 2400))
+    im.save(dst, 'JPEG', quality=90)
+    return dst
+
+
+def prepare_clip(src, dst, seconds=20, audio=False):
+    """Видео с телефона (4K, HEVC, повёрнутое) → обычный mp4 1080 по короткой стороне, 30 к/с, первые seconds секунд."""
+    cmd = [ffmpeg_bin(), '-y', '-loglevel', 'error', '-i', src, '-t', str(seconds),
+           '-vf', "scale='if(gt(iw,ih),-2,min(1080,iw))':'if(gt(iw,ih),min(1080,ih),-2)',fps=30,format=yuv420p",
+           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20']
+    cmd += ['-c:a', 'aac', '-b:a', '160k'] if audio else ['-an']
+    cmd += ['-movflags', '+faststart', dst]
+    if subprocess.run(cmd).returncode != 0 or not os.path.exists(dst) or os.path.getsize(dst) < 1000:
+        raise RuntimeError('не смог прочитать видео ' + os.path.basename(src))
+    return dst
+
+
+def render_overlay(job, out, seconds=90):
+    """Готовый (уже смонтированный) ролик: ставим хук на первые 2,6 с и ник; монтаж и звук не трогаем."""
+    src = [p for p in job.get('photos', []) if p.get('path')]
+    if not src: raise ValueError('нет готового видео')
+    path = src[0]['path']
+    hook = clean(job.get('hook')) or 'Ever been to Kazakhstan?'
+    d = os.path.dirname(os.path.abspath(out)) or '.'
+    lay = new_layer(0.18); text_block(lay, hook, 560, 118, maxlines=3, stroke=10); handle(lay)
+    hk = os.path.join(d, 'ov_hook.png'); lay.save(hk)
+    hd = os.path.join(d, 'ov_handle.png'); handle(new_layer()).save(hd)
+    cap = cv2.VideoCapture(path); fps = cap.get(cv2.CAP_PROP_FPS) or 30.0; nfr = cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0; cap.release()
+    dur = min(seconds, nfr / fps if nfr else seconds)
+    kbps = int(max(1800, min(6000, 28_000_000 * 8 / max(dur, 1) / 1000 - 160)))
+    fc = ('[0:v]scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=%d[v0];'
+          "[v0][1:v]overlay=enable='lte(t,2.6)'[v1];[v1][2:v]overlay=enable='gt(t,2.6)'[v]") % (W, H, W, H, FPS)
+    cmd = [ffmpeg_bin(), '-y', '-loglevel', 'error', '-i', path, '-loop', '1', '-i', hk, '-loop', '1', '-i', hd, '-t', '%.2f' % dur,
+           '-filter_complex', fc, '-map', '[v]', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'medium', '-pix_fmt', 'yuv420p',
+           '-b:v', '%dk' % kbps, '-maxrate', '%dk' % int(kbps * 1.3), '-bufsize', '%dk' % (kbps * 2), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out]
+    if subprocess.run(cmd).returncode != 0: raise RuntimeError('ffmpeg не поставил хук на готовый ролик')
+    return {'seconds': round(dur, 1), 'bytes': os.path.getsize(out), 'photos': 1, 'hook': hook, 'lines': [], 'style': 'overlay'}
+
+
 if __name__ == '__main__':
     job = json.load(open(sys.argv[1], encoding='utf-8'))
-    print(render(job, sys.argv[2]))
+    print(render_overlay(job, sys.argv[2]) if job.get('style') == 'overlay' else render(job, sys.argv[2]))
