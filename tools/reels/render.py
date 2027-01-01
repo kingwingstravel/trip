@@ -6,6 +6,7 @@
 Вызов из tools/rooming/run_queue.py (очередь бота, ключ reels) или вручную:
     python tools/reels/render.py job.json out.mp4
 job = {"hook": "...", "lines": ["...", ...], "photos": [{"n": "01.jpg", "b64": "..."} или {"path": "..."}]}
+"style": "list" + ровно 3 строки в lines + минимум 4 кадра — формат «список»: кадр 1 — заголовок, кадры 2–4 — ответы 1, 2, 3, без концовки.
 С 01.01.2027 ролик может быть и только из видео владельца (3–4 коротких видео, без фото): кадры с "video": true.
 """
 import base64, io, json, os, re, shutil, subprocess, sys
@@ -237,17 +238,31 @@ def render(job, out, kbps=3300):
             imgs.append(load(p))
     n = len(imgs)
     if n < 3: raise ValueError('мало кадров: %d' % n)
+    # 01.01.2027: формат «список» (разбор топовых роликов: список и польза сильнее «настроения»): кадр 1 — хук-заголовок,
+    # кадры 2–4 — три пронумерованных ответа; концовки-плашки нет (призыв — в подписи), ролик зацикливается на первый кадр.
+    is_list = job.get('style') == 'list' and len(lines) == 3 and n >= 4
     mid = 1.2 if n >= 7 else 1.3
-    durs = [2.0] + [mid] * (n - 2) + [2.6]
+    if is_list:
+        durs = [2.2] + [2.6 if 1 <= i <= 3 else mid for i in range(1, n)]
+    else:
+        durs = [2.0] + [mid] * (n - 2) + [2.6]
     for i, it in enumerate(imgs):              # видео: начало ролика — до 3 с, в середине — до 2,4 с; не длиннее самого видео
         if isinstance(it, Clip):
             want = 3.0 if i == 0 else 2.6 if i == n - 1 else 2.4
-            durs[i] = max(durs[i], min(want, max(1.2, it.seconds)))
+            if is_list: want = 2.2 if i == 0 else 2.6 if i <= 3 else 1.6
+            durs[i] = max(durs[i], min(want, max(1.2, it.seconds))) if not is_list else min(durs[i], max(1.2, it.seconds)) if it.seconds < durs[i] else durs[i]
 
     ov_handle = prep(handle(new_layer()))
     ov_hook = prep(text_block(new_layer(0.22), hook, 640, 124, maxlines=4, stroke=11))
     ov_line = {}
     for k, txt in enumerate(lines):
+        if is_list:                          # ответ k+1 на кадре k+2: жёлтая цифра + крупный текст, сверху мелко — заголовок списка
+            lay = new_layer(0.18)
+            text_block(lay, hook, 400, 46, maxlines=2, stroke=5)
+            plate(lay, str(k + 1), 640, 110)
+            text_block(lay, txt, 860, 100, maxlines=3, stroke=10)
+            ov_line[k + 1] = prep(lay)
+            continue
         idx = 2 + 2 * k                      # фото 3, 5, 7
         if idx < n - 1: ov_line[idx] = prep(text_block(new_layer(), txt, 520, 88, maxlines=2))
     end = new_layer(0.45)
@@ -272,11 +287,13 @@ def render(job, out, kbps=3300):
             fr = next(gen).copy() if gen is not None else shot(img, k / max(1, nf - 1), i)
             if i == 0:
                 fr = over(fr, ov_hook, min(1.0, (k + 1) / 5))
-            elif i == n - 1:
+            elif i in ov_line and is_list:
+                fr = over(fr, ov_line[i], min(1.0, (k + 1) / 4))
+            elif i == n - 1 and not is_list:
                 fr = over(fr, ov_end, min(1.0, (k + 1) / 8))
             elif i in ov_line:
                 fr = over(fr, ov_line[i], min(1.0, (k + 1) / 4))
-            if i < n - 1: fr = over(fr, ov_handle)
+            if i < n - 1 or is_list: fr = over(fr, ov_handle)
             if i > 0 and k < 3:              # белая вспышка на стыке
                 a = (0.6, 0.35, 0.15)[k]
                 fr = cv2.addWeighted(fr, 1 - a, white, a, 0)
@@ -286,7 +303,7 @@ def render(job, out, kbps=3300):
     size = os.path.getsize(out)
     if size > 6_800_000 and kbps > 1800:      # держим файл лёгким
         return render(job, out, kbps=int(kbps * 6_300_000 / size))
-    return {'seconds': round(total / FPS, 1), 'bytes': size, 'photos': n, 'hook': hook, 'lines': lines}
+    return {'seconds': round(total / FPS, 1), 'bytes': size, 'photos': n, 'hook': hook, 'lines': lines, 'style': 'list' if is_list else 'plain'}
 
 
 if __name__ == '__main__':
