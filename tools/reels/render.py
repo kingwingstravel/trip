@@ -6,6 +6,7 @@
 Вызов из tools/rooming/run_queue.py (очередь бота, ключ reels) или вручную:
     python tools/reels/render.py job.json out.mp4
 job = {"hook": "...", "lines": ["...", ...], "photos": [{"n": "01.jpg", "b64": "..."} или {"path": "..."}]}
+С 01.01.2027 ролик может быть и только из видео владельца (3–4 коротких видео, без фото): кадры с "video": true.
 """
 import base64, io, json, os, re, shutil, subprocess, sys
 import cv2, numpy as np
@@ -176,12 +177,14 @@ class Clip:
         self.seconds = n / self.fps if n > 1 else 1.0
         cap.release()
 
-    def frames(self, nf):
+    def frames(self, nf, skip=0.0):
+        """skip (01.01.2027): сколько секунд пропустить в начале — первые мгновения съёмки с телефона обычно дрожат."""
         cap = cv2.VideoCapture(self.path); last = None; idx = 0; out = 0
         while out < nf:
             ok, fr = cap.read()
             if not ok: break
-            t = idx / self.fps; idx += 1
+            t = idx / self.fps - skip; idx += 1
+            if t < -1e-6: continue
             cur = None
             while out < nf and out / FPS <= t + 1e-6:
                 if cur is None: cur = fit_frame(fr)
@@ -263,7 +266,8 @@ def render(job, out, kbps=3300):
     total = 0
     for i, img in enumerate(imgs):
         nf = round(durs[i] * FPS)
-        gen = img.frames(nf) if isinstance(img, Clip) else None
+        # видео длиннее нужного куска — берём не самое начало, а чуть дальше (до 1 с), чтобы кадр был спокойнее
+        gen = img.frames(nf, min(1.0, max(0.0, (img.seconds - durs[i]) / 2))) if isinstance(img, Clip) else None
         for k in range(nf):
             fr = next(gen).copy() if gen is not None else shot(img, k / max(1, nf - 1), i)
             if i == 0:
