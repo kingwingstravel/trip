@@ -153,8 +153,13 @@ def fit_frame(a):
     if w / h < 0.80: return np.ascontiguousarray(cov)
     small = cv2.GaussianBlur(cv2.resize(cov, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 9)
     bg = cv2.convertScaleAbs(cv2.resize(small, (W, H), interpolation=cv2.INTER_LINEAR), alpha=0.55)
-    fh = min(H, round(h * W / w))
-    fg = cv2.resize(a, (W, fh), interpolation=cv2.INTER_AREA if W < w else cv2.INTER_LINEAR)
+    # 01.01.2027: горизонтальное видео было мелким (треть экрана). Увеличиваем в 1,7 раза и срезаем края по бокам:
+    # остаётся ~60% ширины кадра (люди в центре целы), картинка занимает больше половины экрана. На весь экран не тянем — срежет людей и замылит.
+    z = min(1.7, H / max(1.0, h * W / w))
+    fw, fh = round(W * z), min(H, round(h * W / w * z))
+    fg = cv2.resize(a, (fw, fh), interpolation=cv2.INTER_AREA if fw < w else cv2.INTER_LINEAR)
+    x0 = (fw - W) // 2
+    fg = fg[:, x0:x0 + W]
     y = max(0, min(H - fh, round((H - fh) * 0.46)))
     bg[y:y + fh] = fg
     return bg
@@ -244,11 +249,11 @@ def render(job, out, kbps=3300):
     mid = 1.2 if n >= 7 else 1.3
     if is_list:
         durs = [2.2] + [2.6 if 1 <= i <= 3 else mid for i in range(1, n)]
-    else:
-        durs = [2.0] + [mid] * (n - 2) + [2.6]
+    else:                                      # 01.01.2027: концовки-плашки больше нет (призыв — в подписи), ролик зацикливается на первый кадр
+        durs = [2.0] + [mid] * (n - 1)
     for i, it in enumerate(imgs):              # видео: начало ролика — до 3 с, в середине — до 2,4 с; не длиннее самого видео
         if isinstance(it, Clip):
-            want = 3.0 if i == 0 else 2.6 if i == n - 1 else 2.4
+            want = 3.0 if i == 0 else 2.4
             if is_list: want = 2.2 if i == 0 else 2.6 if i <= 3 else 1.6
             durs[i] = max(durs[i], min(want, max(1.2, it.seconds))) if not is_list else min(durs[i], max(1.2, it.seconds)) if it.seconds < durs[i] else durs[i]
 
@@ -264,13 +269,7 @@ def render(job, out, kbps=3300):
             ov_line[k + 1] = prep(lay)
             continue
         idx = 2 + 2 * k                      # фото 3, 5, 7
-        if idx < n - 1: ov_line[idx] = prep(text_block(new_layer(), txt, 520, 88, maxlines=2))
-    end = new_layer(0.45)
-    text_block(end, END_Q, 800, 104, maxlines=3, stroke=10)
-    plate(end, END_CTA, 1090, 84)
-    d = ImageDraw.Draw(end); f = font(40); t = 'KING WINGS TRAVEL · Almaty'; w = d.textlength(t, font=f)
-    d.text(((W - w) / 2, 1330), t, font=f, fill=(255, 255, 255, 235), stroke_width=4, stroke_fill=(0, 0, 0, 200))
-    ov_end = prep(end)
+        if idx < n: ov_line[idx] = prep(text_block(new_layer(), txt, 520, 88, maxlines=2))
     white = np.full((H, W, 3), 255, np.uint8)
 
     cmd = [ffmpeg_bin(), '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', '%dx%d' % (W, H), '-r', str(FPS), '-i', '-',
@@ -289,11 +288,9 @@ def render(job, out, kbps=3300):
                 fr = over(fr, ov_hook, min(1.0, (k + 1) / 5))
             elif i in ov_line and is_list:
                 fr = over(fr, ov_line[i], min(1.0, (k + 1) / 4))
-            elif i == n - 1 and not is_list:
-                fr = over(fr, ov_end, min(1.0, (k + 1) / 8))
             elif i in ov_line:
                 fr = over(fr, ov_line[i], min(1.0, (k + 1) / 4))
-            if i < n - 1 or is_list: fr = over(fr, ov_handle)
+            fr = over(fr, ov_handle)
             if i > 0 and k < 3:              # белая вспышка на стыке
                 a = (0.6, 0.35, 0.15)[k]
                 fr = cv2.addWeighted(fr, 1 - a, white, a, 0)
